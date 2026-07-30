@@ -1,7 +1,6 @@
 import {
   mockConversations,
   mockCsKpis,
-  mockCustomers,
   mockMacros,
   mockMessages,
   mockRolePermissions,
@@ -10,19 +9,17 @@ import {
 import type { Conversation, Message } from '@/shared/types/chat'
 import type { CsMetricsSummary } from '@/shared/types/metrics'
 import type { Macro, RolePermission, Tag } from '@/shared/types/ops'
-import type { Customer, UserStatus } from '@/shared/types/user'
 import { delay } from '@/shared/lib/utils'
 
 let conversations = structuredClone(mockConversations)
 let messages = structuredClone(mockMessages)
-let customers = structuredClone(mockCustomers)
 let macros = structuredClone(mockMacros)
 let tags = structuredClone(mockTags)
 let rolePermissions = structuredClone(mockRolePermissions)
 
 const MACROS_KEY = 'brit_admin_macros'
 const TAGS_KEY = 'brit_admin_tags'
-const ROLES_KEY = 'brit_admin_roles'
+const ROLES_KEY = 'brit_admin_roles_v2'
 
 function loadPersisted<T>(key: string, fallback: T): T {
   try {
@@ -41,49 +38,6 @@ function persist(key: string, value: unknown) {
 macros = loadPersisted(MACROS_KEY, macros)
 tags = loadPersisted(TAGS_KEY, tags)
 rolePermissions = loadPersisted(ROLES_KEY, rolePermissions)
-
-export type CustomerListParams = {
-  q?: string
-  status?: UserStatus | 'ALL'
-}
-
-export const customersApi = {
-  async list(params: CustomerListParams = {}): Promise<Customer[]> {
-    await delay()
-    const q = params.q?.trim().toLowerCase() ?? ''
-    const status = params.status ?? 'ALL'
-    return customers.filter((c) => {
-      const matchStatus = status === 'ALL' || c.status === status
-      const matchQ =
-        !q ||
-        c.name.toLowerCase().includes(q) ||
-        c.nickname.toLowerCase().includes(q) ||
-        c.loginId.toLowerCase().includes(q)
-      return matchStatus && matchQ
-    })
-  },
-
-  async get(id: string): Promise<Customer | null> {
-    await delay()
-    return customers.find((c) => c.id === id) ?? null
-  },
-
-  async updateMemo(id: string, memo: string): Promise<Customer> {
-    await delay()
-    const idx = customers.findIndex((c) => c.id === id)
-    if (idx < 0) throw new Error('Customer not found')
-    customers[idx] = { ...customers[idx], memo }
-    return customers[idx]
-  },
-
-  async setTags(id: string, tagIds: string[]): Promise<Customer> {
-    await delay()
-    const idx = customers.findIndex((c) => c.id === id)
-    if (idx < 0) throw new Error('Customer not found')
-    customers[idx] = { ...customers[idx], tagIds }
-    return customers[idx]
-  },
-}
 
 export type InboxFilter = {
   status?: Conversation['status'] | 'ALL'

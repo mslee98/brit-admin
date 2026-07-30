@@ -1,42 +1,114 @@
 /** Aligned with brit-api UserStatus */
-export type UserStatus = 'PENDING' | 'ACTIVE' | 'SUSPENDED' | 'WITHDRAWN'
+export type UserStatus =
+  | 'PENDING'
+  | 'ACTIVE'
+  | 'SUSPENDED'
+  | 'WITHDRAWN'
+  | 'REJECTED'
 
-/** Aligned with brit-api UserRoleType */
-export type UserRole =
-  | 'CONSUMER'
-  | 'PARTNER_MEMBER'
-  | 'PARTNER_ADMIN'
-  | 'CS_OPERATOR'
-  | 'DISPUTE_OPERATOR'
-  | 'PLATFORM_ADMIN'
+/** Aligned with brit-api UserRole */
+export type UserRole = 'USER' | 'ADMIN' | 'SYS_ADMIN'
 
-export const USER_ROLES: UserRole[] = [
-  'CONSUMER',
-  'PARTNER_MEMBER',
-  'PARTNER_ADMIN',
-  'CS_OPERATOR',
-  'DISPUTE_OPERATOR',
-  'PLATFORM_ADMIN',
-]
+export type GenderCode = 'M' | 'F'
 
-export const OPERATOR_ROLES: UserRole[] = [
-  'CS_OPERATOR',
-  'DISPUTE_OPERATOR',
-  'PARTNER_ADMIN',
-  'PLATFORM_ADMIN',
-]
+export type MobileCarrier =
+  | 'SKT'
+  | 'KT'
+  | 'LGU'
+  | 'SKT_MVNO'
+  | 'KT_MVNO'
+  | 'LGU_MVNO'
 
-/** Admin-facing customer view — fields from brit-api User + Profile */
-export type Customer = {
+export type UserBankAccountStatus =
+  | 'PENDING_APPROVAL'
+  | 'ACTIVE'
+  | 'SUSPENDED'
+  | 'RETIRED'
+  | 'CLOSED'
+  | 'REJECTED'
+
+/** AdminUserListItemDto */
+export type AdminUserListItem = {
   id: string
   loginId: string
   phoneE164: string
   status: UserStatus
+  registrationSubmittedAt: string
   lastLoginAt: string | null
   name: string
-  nickname: string
-  roles: UserRole[]
-  tagIds: string[]
-  memo: string
-  createdAt: string
+  nickname: string | null
 }
+
+/** AdminUserDetailDto */
+export type AdminUserDetail = AdminUserListItem & {
+  residentRegistrationNumberMasked: string
+  birthDate: string
+  genderCode: GenderCode
+  mobileCarrier: MobileCarrier
+  approvedAt: string | null
+  approvedByUserId: string | null
+  rejectedAt: string | null
+  rejectionReason: string | null
+  suspendedAt: string | null
+  suspensionReason: string | null
+  suspendedByUserId: string | null
+  withdrawnAt: string | null
+  withdrawalReason: string | null
+  roles?: UserRole[]
+}
+
+/** UserApprovalBankAccountDto */
+export type UserApprovalBankAccount = {
+  id: string
+  bankCode: string
+  accountNumberMasked: string
+  holderName: string
+  status: UserBankAccountStatus
+}
+
+/** UserApprovalListItemDto */
+export type UserApprovalListItem = {
+  id: string
+  loginId: string
+  phoneE164: string
+  status: UserStatus
+  registrationSubmittedAt: string
+  name: string
+  nickname: string | null
+  bankAccount: UserApprovalBankAccount | null
+}
+
+/** UserApprovalDetailDto */
+export type UserApprovalDetail = UserApprovalListItem & {
+  residentRegistrationNumberMasked: string
+  birthDate: string
+  genderCode: GenderCode
+  mobileCarrier: MobileCarrier
+  approvedAt: string | null
+  approvedByUserId: string | null
+  rejectedAt: string | null
+  rejectionReason: string | null
+}
+
+export type ApproveRegistrationBody = {
+  identityChecked: boolean
+  phoneChecked: boolean
+  bankAccountChecked: boolean
+  holderNameMatched: boolean
+  reviewReason?: string
+}
+
+export type RejectRegistrationBody = {
+  identityChecked?: boolean
+  phoneChecked?: boolean
+  bankAccountChecked?: boolean
+  holderNameMatched?: boolean
+  rejectionReason: string
+}
+
+export type StatusChangeResult = {
+  id: string
+  status: UserStatus
+}
+
+export type { PageResult, PaginationMeta } from '@/shared/api/types'

@@ -1,5 +1,7 @@
 import { HeaderMetrics } from '@/app/HeaderMetrics'
-import { MOCK_SESSION } from '@/mocks/data'
+import { NotificationBell } from '@/features/notifications/NotificationBell'
+import { authApi } from '@/shared/api/auth'
+import { getSessionUser } from '@/shared/auth/session'
 import { cn } from '@/shared/lib/utils'
 import {
   MessageSquare,
@@ -7,9 +9,11 @@ import {
   Tags,
   Users,
   Shield,
+  UserCheck,
   type LucideIcon,
 } from 'lucide-react'
-import { Link, NavLink, Outlet } from 'react-router-dom'
+import { useState } from 'react'
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 
 type NavItem = {
   to: string
@@ -24,12 +28,15 @@ type NavGroup = {
 
 const navGroups: NavGroup[] = [
   {
-    label: '상담',
-    items: [{ to: '/inbox', label: '인박스', icon: MessageSquare }],
+    label: '사용자 관리',
+    items: [
+      { to: '/users', label: '사용자', icon: Users },
+      { to: '/users/approvals', label: '가입 승인', icon: UserCheck },
+    ],
   },
   {
-    label: '고객',
-    items: [{ to: '/customers', label: '사용자 목록', icon: Users }],
+    label: '상담',
+    items: [{ to: '/inbox', label: '인박스', icon: MessageSquare }],
   },
   {
     label: '운영',
@@ -42,14 +49,27 @@ const navGroups: NavGroup[] = [
 ]
 
 export function AppShell() {
-  const initial = MOCK_SESSION.name.slice(0, 1)
+  const navigate = useNavigate()
+  const user = getSessionUser()
+  const displayName = user?.nickname || user?.loginId || '관리자'
+  const initial = displayName.slice(0, 1)
+  const [loggingOut, setLoggingOut] = useState(false)
+
+  async function onLogout() {
+    setLoggingOut(true)
+    try {
+      await authApi.logout()
+    } finally {
+      navigate('/login', { replace: true })
+      setLoggingOut(false)
+    }
+  }
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-surface">
-      {/* Full-width top header (Toss layout) */}
       <header className="flex h-14 shrink-0 items-center gap-4 border-b border-border bg-surface px-5">
         <Link
-          to="/inbox"
+          to="/users"
           className="flex w-[var(--nav-width)] shrink-0 items-baseline gap-1.5"
         >
           <span className="text-lg font-bold tracking-tight text-text">Brit</span>
@@ -58,13 +78,11 @@ export function AppShell() {
 
         <HeaderMetrics />
 
-        <div className="flex shrink-0 items-center gap-3">
-          <span className="hidden text-label text-text-secondary lg:inline">
-            {MOCK_SESSION.role}
-          </span>
-          <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
+          <NotificationBell />
+          <div className="flex items-center gap-2 pl-1">
             <span className="hidden text-sm text-text-body sm:inline">
-              {MOCK_SESSION.name}
+              {user?.loginId ?? displayName}
             </span>
             <span
               className="inline-flex size-8 items-center justify-center rounded-full bg-brand text-sm font-semibold text-white"
@@ -72,6 +90,14 @@ export function AppShell() {
             >
               {initial}
             </span>
+            <button
+              type="button"
+              className="hidden text-caption text-text-secondary hover:text-text sm:inline"
+              disabled={loggingOut}
+              onClick={() => void onLogout()}
+            >
+              로그아웃
+            </button>
           </div>
         </div>
       </header>
@@ -89,6 +115,7 @@ export function AppShell() {
                     <NavLink
                       key={to}
                       to={to}
+                      end={to === '/users'}
                       className={({ isActive }) =>
                         cn(
                           'flex items-center gap-2.5 rounded-ds-sm px-3 py-2 text-sm transition-colors',

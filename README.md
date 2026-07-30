@@ -6,46 +6,63 @@ Brit 서비스 운영 어드민 (React + Tailwind). Toss Admin 스타일의 **�
 
 ```bash
 npm install
+cp .env.example .env   # 필요 시 수정
 npm run dev
 ```
+
+## 환경 변수
+
+| 변수 | 설명 | 기본 |
+|------|------|------|
+| `VITE_API_BASE_URL` | brit-api prefix (`/v1` 포함) | `http://localhost:3000/v1` |
+| `VITE_USE_MOCK` | `true`면 사용자·승인·알림·로그인을 로컬 mock으로 | `false` (`.env.example`) |
+
+오프라인만 확인할 때: `VITE_USE_MOCK=true`
 
 ## 스택
 
 - Vite + React + TypeScript
 - Tailwind CSS v4
 - React Router
-- TanStack Query / Table 패턴(DataTable)
+- TanStack Query
 - Lucide icons
 
-## 데이터
+## 인증 · API
 
-현재는 **mock** (`src/shared/api/mock.ts`, `src/mocks/data.ts`)입니다.
+로그인 필수. 미인증 시 `/login`으로 이동합니다.
 
-- 사용자 필드/역할은 인접 [`brit-api`](../brit-api) 스키마에 맞춤  
-  (`UserStatus`, `UserRoleType`, profile 필드)
-- 채팅·매크로·태그 API는 brit-api에 아직 없으므로 admin 전용 mock 도메인
-- 매크로/태그/권한은 `localStorage`에 유지
-- 향후 HTTP 연동 자리: `httpApi` in `src/shared/api/mock.ts` (`VITE_API_BASE_URL`)
+1. `POST /auth/login` → access/refresh 토큰을 localStorage 세션에 저장
+2. 이후 요청에 `Authorization: Bearer {accessToken}`
+3. `401`이면 세션 클리어 후 `/login`
+4. 로그아웃: `POST /auth/logout`(가능 시) + 로컬 세션 클리어
+
+시드 계정 (brit-api):
+
+- ID: `sysadmin`
+- 비밀번호: `.env`의 `SEED_SYS_ADMIN_PASSWORD` (기본 `SysAdmin123!`)
+
+페이지는 mock/http를 직접 쓰지 않고 파사드만 import합니다.
+
+- `src/shared/api/auth.ts`
+- `src/shared/api/users.ts`
+- `src/shared/api/notifications.ts`
+
+인박스·매크로/태그/권한은 아직 brit-api에 없으므로 `src/shared/api/mock.ts` mock을 유지합니다.
 
 ## 화면
 
 | 경로 | 설명 |
 |------|------|
-| `/inbox` | 상담 3열 (큐 / 채팅 / 고객 컨텍스트) |
-| `/customers` | 고객 목록 |
-| `/customers/:id` | 고객 상세 + 상담 이력 |
-| `/ops/macros` | 퀵 답변 매크로 |
-| `/ops/tags` | 태그 |
-| `/ops/roles` | 역할 권한 매트릭스 |
+| `/login` | 관리자 로그인 |
+| `/users` | 사용자 목록 |
+| `/users/:userId` | 사용자 360 상세 |
+| `/users/approvals` | 가입 승인 대기 |
+| `/users/approvals/:userId` | 가입 승인·반려 |
+| `/inbox` | 상담 3열 (mock) |
+| `/ops/macros` · `/tags` · `/roles` | 운영 (mock) |
 
 ## 디자인 토큰
 
-색상·타이포는 [`src/styles/tokens.css`](src/styles/tokens.css)의 CSS 변수만 사용합니다.  
-모니터링 후 수정할 때는 이 파일만 바꾸면 됩니다.
+색상·타이포는 [`src/styles/tokens.css`](src/styles/tokens.css)의 CSS 변수만 사용합니다.
 
 컴포넌트 목록: [`src/design-system`](src/design-system)
-
-## 인증
-
-1차는 로그인 없이 mock 세션(`CS_OPERATOR`, 김상담)으로 진입합니다.  
-이후 brit-api `POST /v1/auth/login` + JWT Bearer 연동 예정입니다.

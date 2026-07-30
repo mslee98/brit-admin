@@ -10,13 +10,15 @@ const userStatusTone: Record<
   ACTIVE: 'success',
   SUSPENDED: 'danger',
   WITHDRAWN: 'neutral',
+  REJECTED: 'danger',
 }
 
 const userStatusLabel: Record<UserStatus, string> = {
-  PENDING: '대기',
+  PENDING: '승인대기',
   ACTIVE: '활성',
   SUSPENDED: '정지',
   WITHDRAWN: '탈퇴',
+  REJECTED: '반려',
 }
 
 const convTone: Record<

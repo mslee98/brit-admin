@@ -1,4 +1,5 @@
 import { Button } from './Button'
+import { useState } from 'react'
 
 type Props = {
   open: boolean
@@ -7,7 +8,8 @@ type Props = {
   confirmLabel?: string
   cancelLabel?: string
   danger?: boolean
-  onConfirm: () => void
+  error?: string
+  onConfirm: () => void | Promise<void>
   onClose: () => void
 }
 
@@ -18,9 +20,12 @@ export function ConfirmDialog({
   confirmLabel = '확인',
   cancelLabel = '취소',
   danger,
+  error,
   onConfirm,
   onClose,
 }: Props) {
+  const [pending, setPending] = useState(false)
+
   if (!open) return null
 
   return (
@@ -30,22 +35,39 @@ export function ConfirmDialog({
         className="absolute inset-0 bg-text/40"
         aria-label="닫기"
         onClick={onClose}
+        disabled={pending}
       />
       <div className="relative w-full max-w-sm rounded-ds border border-border bg-surface p-5 shadow-sm">
         <h2 className="text-base font-semibold text-text">{title}</h2>
         {description ? (
           <p className="mt-2 text-sm text-text-secondary">{description}</p>
         ) : null}
+        {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}
         <div className="mt-5 flex justify-end gap-2">
-          <Button variant="secondary" size="sm" onClick={onClose}>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={onClose}
+            disabled={pending}
+          >
             {cancelLabel}
           </Button>
           <Button
             variant={danger ? 'danger' : 'primary'}
             size="sm"
+            disabled={pending}
             onClick={() => {
-              onConfirm()
-              onClose()
+              void (async () => {
+                setPending(true)
+                try {
+                  await onConfirm()
+                  onClose()
+                } catch {
+                  // keep open
+                } finally {
+                  setPending(false)
+                }
+              })()
             }}
           >
             {confirmLabel}

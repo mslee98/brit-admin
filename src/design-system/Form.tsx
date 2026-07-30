@@ -1,5 +1,10 @@
 import { cn } from '@/shared/lib/utils'
-import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react'
+import type {
+  InputHTMLAttributes,
+  ReactNode,
+  SelectHTMLAttributes,
+  TextareaHTMLAttributes,
+} from 'react'
 
 export function Input({
   className,
@@ -49,10 +54,32 @@ export function Select({
   )
 }
 
-export function FilterBar({ children }: { children: ReactNode }) {
+export function FilterBar({
+  children,
+  onReset,
+  className,
+}: {
+  children: ReactNode
+  onReset?: () => void
+  className?: string
+}) {
   return (
-    <div className="flex flex-wrap items-center gap-2 border-b border-border bg-surface px-3 py-2.5">
+    <div
+      className={cn(
+        'mb-4 flex flex-wrap items-center gap-2 border-b border-border pb-3',
+        className,
+      )}
+    >
       {children}
+      {onReset ? (
+        <button
+          type="button"
+          onClick={onReset}
+          className="ml-auto text-label text-text-secondary hover:text-text"
+        >
+          초기화
+        </button>
+      ) : null}
     </div>
   )
 }

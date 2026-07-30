@@ -33,23 +33,38 @@ Brit Admin 공통 UI. 페이지에서 임의 hex/색상 유틸을 쓰지 말고 
 | Component | 용도 |
 |-----------|------|
 | `Button` | primary / secondary / ghost / danger |
-| `Badge` | 상태·태그 칩 |
-| `StatusBadge` / `UserStatusBadge` / `ConversationStatusBadge` | 도메인 상태 |
+| `Badge` / `StatusBadge` | 상태·태그 |
 | `PageHeader` | 페이지 제목 + CTA |
-| `Surface` | 흰 캔버스 위 보더 섹션 (필터·목록 그룹) |
-| `EmptyState` | 빈 목록/선택 없음 |
-| `DataTable` | 밀도 높은 테이블 |
-| `FilterBar` / `Input` / `Select` / `Textarea` | 필터·폼 |
-| `ConfirmDialog` | 위험 액션 확인 |
+| `BackLink` | 목록으로 돌아가기 |
+| `FilterBar` | 검색·필터 툴바 (+ 초기화) |
+| `Input` / `Select` / `Textarea` | 폼 |
+| `DataTable` | 목록 테이블 |
+| `Pagination` | 페이지 이동 |
+| `LinkCell` | 테이블 드릴다운 링크 |
+| `Tabs` | 360·설정 탭 |
+| `Section` | 섹션 제목 + 본문 |
+| `DefinitionList` | 라벨/값 키-값 |
+| `Surface` | 보더 섹션 (필터 묶음·액션 패널·모달 내용) |
+| `Checklist` | 승인 등 확인 체크 |
+| `RelativeTime` | 경과 시간 |
+| `EmptyState` | 빈 상태 |
+| `ConfirmDialog` | 단순 확인 |
+| `ActionDialog` | 사유 포함 위험/중요 조치 |
+
+## Page templates
+
+- **A List**: PageHeader → FilterBar → DataTable → Pagination
+- **B Work detail**: BackLink → PageHeader → DefinitionList/Section → Actions (ActionDialog)
+- **C Entity 360**: BackLink → PageHeader → Tabs → Section + DefinitionList + ActionsPanel
+- **D Inbox**: full-bleed 3열 (예외)
 
 ## Layout
 
 - Shell: full-width header + sidebar below; header/main = `--surface`, sidebar = `--bg-sidebar`
-- Inbox: full-bleed 3열
-- 고객·운영: `PageHeader` + `Surface` 보더 섹션
 
 ## Rules
 
 1. Brand/상태 색·타이포는 CSS 변수만
-2. `Surface`는 hairline border만 — 다중 shadow 금지
-3. 새 화면은 위 컴포넌트 조합으로만 구성
+2. 흰 캔버스에서 카드 남발 금지 — FilterBar는 border-b, Surface는 조치 패널·모달에
+3. 정지/반려/탈퇴 등 위험 조치는 `ActionDialog` + 필수 사유
+4. 새 화면은 위 템플릿 + 컴포넌트 조합으로만 구성

@@ -8,29 +8,35 @@ export type Macro = {
 export type Tag = {
   id: string
   name: string
-  /** CSS variable key or token color name */
   color: 'brand' | 'success' | 'warning' | 'danger' | 'secondary'
 }
 
 export type PermissionKey =
   | 'inbox.read'
   | 'inbox.reply'
-  | 'customers.read'
-  | 'customers.edit'
+  | 'users.read'
+  | 'users.edit'
   | 'ops.macros'
   | 'ops.tags'
   | 'ops.roles'
 
+/** Internal staff roles for ops matrix (not brit-api UserRole) */
+export type StaffRole =
+  | 'CS_OPERATOR'
+  | 'DISPUTE_OPERATOR'
+  | 'ADMIN'
+  | 'SYS_ADMIN'
+
 export type RolePermission = {
-  role: import('./user').UserRole
+  role: StaffRole
   permissions: Record<PermissionKey, boolean>
 }
 
 export const PERMISSION_KEYS: PermissionKey[] = [
   'inbox.read',
   'inbox.reply',
-  'customers.read',
-  'customers.edit',
+  'users.read',
+  'users.edit',
   'ops.macros',
   'ops.tags',
   'ops.roles',
@@ -39,8 +45,8 @@ export const PERMISSION_KEYS: PermissionKey[] = [
 export const PERMISSION_LABELS: Record<PermissionKey, string> = {
   'inbox.read': '상담 조회',
   'inbox.reply': '상담 답변',
-  'customers.read': '고객 조회',
-  'customers.edit': '고객 수정',
+  'users.read': '사용자 조회',
+  'users.edit': '사용자 조치',
   'ops.macros': '매크로 관리',
   'ops.tags': '태그 관리',
   'ops.roles': '권한 관리',
