@@ -1,0 +1,57 @@
+/**
+ * Brit Admin design tokens (Toss Admin aligned)
+ * Change colors/typography here after monitoring — components should only use CSS variables.
+ */
+:root {
+  /* surfaces
+   * --surface: header + main canvas (same white)
+   * --bg / --bg-sidebar: muted gray for sidebar, table headers, hovers
+   */
+  --surface: #ffffff;
+  --bg: #f2f4f6;
+  --bg-sidebar: #f2f4f6;
+  --border: #e5e8eb;
+  --border-strong: #d1d6db;
+
+  /* text */
+  --text: #191f28;
+  --text-body: #333d4b;
+  --text-secondary: #6b7684;
+  --text-tertiary: #8b95a1;
+
+  /* brand — Toss blue */
+  --brand: #3182f6;
+  --brand-hover: #1b64da;
+  --brand-soft: #e8f3ff;
+
+  /* status */
+  --danger: #f04452;
+  --danger-soft: #fef2f2;
+  --success: #03b26c;
+  --success-soft: #ecfdf5;
+  --warning: #f59e0b;
+  --warning-soft: #fffbeb;
+
+  /* radius */
+  --radius: 12px;
+  --radius-sm: 8px;
+
+  /* spacing / layout */
+  --space-page: 32px;
+  --space-card: 24px;
+  --nav-width: 240px;
+
+  /* typography */
+  --font: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  --font-size-page-title: 24px;
+  --font-weight-page-title: 700;
+  --font-size-section: 17px;
+  --font-weight-section: 600;
+  --font-size-body: 14px;
+  --font-size-label: 13px;
+  --font-size-caption: 12px;
+  --line-height-body: 1.5;
+  --line-height-tight: 1.35;
+
+  --shadow-sm: 0 1px 2px rgba(25, 31, 40, 0.04);
+}
