@@ -1,5 +1,10 @@
 import { ApiError, type ApiErrorBody } from '@/shared/api/types'
-import { clearSession, getAccessToken } from '@/shared/auth/session'
+import { refreshAccessToken } from '@/shared/api/auth'
+import {
+  clearSession,
+  getAccessToken,
+  getRefreshToken,
+} from '@/shared/auth/session'
 
 const baseUrl =
   import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '') ??
@@ -8,32 +13,77 @@ const baseUrl =
 type RequestOptions = {
   method?: string
   body?: unknown
+  headers?: Record<string, string>
   auth?: boolean
   /** Skip JSON parse for 204 */
   empty?: boolean
+  /** Prevent refresh recursion on login/refresh/logout */
+  skipRefresh?: boolean
+}
+
+let refreshPromise: Promise<void> | null = null
+
+async function ensureRefreshed(): Promise<void> {
+  if (!refreshPromise) {
+    refreshPromise = refreshAccessToken()
+      .then(() => undefined)
+      .finally(() => {
+        refreshPromise = null
+      })
+  }
+  await refreshPromise
 }
 
 export async function httpRequest<T>(
   path: string,
   options: RequestOptions = {},
 ): Promise<T> {
-  const { method = 'GET', body, auth = true, empty = false } = options
-  const headers: Record<string, string> = {}
+  const {
+    method = 'GET',
+    body,
+    headers: extraHeaders,
+    auth = true,
+    empty = false,
+    skipRefresh = false,
+  } = options
 
-  if (body !== undefined) {
-    headers['Content-Type'] = 'application/json'
+  const doFetch = async (): Promise<Response> => {
+    const headers: Record<string, string> = { ...extraHeaders }
+
+    if (body !== undefined) {
+      headers['Content-Type'] = 'application/json'
+    }
+
+    if (auth) {
+      const token = getAccessToken()
+      if (token) headers.Authorization = `Bearer ${token}`
+    }
+
+    return fetch(`${baseUrl}${path.startsWith('/') ? path : `/${path}`}`, {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    })
   }
 
-  if (auth) {
-    const token = getAccessToken()
-    if (token) headers.Authorization = `Bearer ${token}`
-  }
+  let res = await doFetch()
 
-  const res = await fetch(`${baseUrl}${path.startsWith('/') ? path : `/${path}`}`, {
-    method,
-    headers,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  })
+  if (res.status === 401 && !skipRefresh && getRefreshToken()) {
+    try {
+      await ensureRefreshed()
+      res = await doFetch()
+    } catch {
+      clearSession()
+      if (window.location.pathname !== '/login') {
+        window.location.assign('/login')
+      }
+      throw new ApiError({
+        statusCode: 401,
+        code: 'UNAUTHORIZED',
+        message: '인증이 만료됐어요. 다시 로그인해 주세요.',
+      })
+    }
+  }
 
   if (res.status === 401) {
     clearSession()

@@ -27,6 +27,8 @@ export type UserBankAccountStatus =
   | 'CLOSED'
   | 'REJECTED'
 
+export type WalletStatus = 'NORMAL' | 'LOCKED' | 'RESTRICTED'
+
 /** AdminUserListItemDto */
 export type AdminUserListItem = {
   id: string
@@ -109,6 +111,46 @@ export type RejectRegistrationBody = {
 export type StatusChangeResult = {
   id: string
   status: UserStatus
+}
+
+export type UserRecentActivityType =
+  | 'login'
+  | 'coin_purchase'
+  | 'partner_charge'
+  | 'order'
+  | 'dispute'
+  | 'other'
+
+export type UserRecentActivity = {
+  at: string
+  type: UserRecentActivityType
+  label: string
+  amount?: number
+}
+
+export type UserOpsSnapshot = {
+  userId: string
+  bankStatus: UserBankAccountStatus
+  walletStatus: WalletStatus
+  /** Total held coin (string bigint) */
+  totalCoin: string
+  availableCoin: string
+  sellableCoin: string
+  lockedCoin: string
+  ongoingTrades: number
+  /** KRW amount for ongoing trades when known (string bigint) */
+  ongoingTradeAmount: string | null
+  lifetimeTrades: number
+  completedTrades: number
+  ongoingDisputes: number
+  lifetimeDisputes: number
+  activeSessions: number
+  needsPinUnlock: boolean
+  bankName: string | null
+  accountNumberMasked: string | null
+  recentActivities: UserRecentActivity[]
+  /** true when values come from mock / hash fallback — not production ops data */
+  provisional?: boolean
 }
 
 export type { PageResult, PaginationMeta } from '@/shared/api/types'

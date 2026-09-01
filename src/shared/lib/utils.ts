@@ -10,6 +10,13 @@ export function maskPhone(phoneE164: string): string {
   return `+${digits.slice(0, 2)}-****-****-${last4}`
 }
 
+export function formatCoinAmount(amount: string | number | null | undefined): string {
+  if (amount === null || amount === undefined || amount === '') return '—'
+  const raw = String(amount)
+  if (!/^-?\d+$/.test(raw)) return raw
+  return BigInt(raw).toLocaleString('ko-KR')
+}
+
 export function formatDateTime(iso: string | null): string {
   if (!iso) return '—'
   const d = new Date(iso)

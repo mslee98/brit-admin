@@ -15,6 +15,8 @@ import type {
   StatusChangeResult,
   UserApprovalDetail,
   UserApprovalListItem,
+  UserOpsSnapshot,
+  UserRecentActivity,
 } from '@/shared/types/user'
 
 let users = structuredClone(mockAdminUsers)
@@ -194,6 +196,95 @@ export const usersMockApi = {
     }
     return { id: userId, status: 'WITHDRAWN' }
   },
+
+  async getOpsSnapshot(userId: string): Promise<UserOpsSnapshot> {
+    await delay()
+    const user = users.find((u) => u.id === userId)
+    if (!user) {
+      throw new ApiError({
+        statusCode: 404,
+        code: 'USER_NOT_FOUND',
+        message: '사용자를 찾을 수 없어요.',
+      })
+    }
+    const ongoingTrades = Math.abs(hashFromId(user.id + 'trade')) % 5
+    const ongoingDisputes = Math.abs(hashFromId(user.id + 'dispute')) % 3
+    const availableCoin = String(
+      10000 + (Math.abs(hashFromId(user.id + 'coin')) % 200000),
+    )
+    const sellableCoin = String(
+      Math.abs(hashFromId(user.id + 'sellable')) % 50000,
+    )
+    const lockedCoin = String(
+      Math.abs(hashFromId(user.id + 'locked-coin')) % 50000,
+    )
+    const totalCoin = (
+      BigInt(availableCoin) + BigInt(lockedCoin)
+    ).toString()
+    const activeSessions = 1 + (Math.abs(hashFromId(user.id + 'session')) % 4)
+    const lifetimeTrades =
+      5 + (Math.abs(hashFromId(user.id + 'lifetime-trade')) % 80)
+    const completedTrades = Math.max(
+      0,
+      lifetimeTrades - ongoingTrades - (Math.abs(hashFromId(user.id + 'fail')) % 4),
+    )
+    const ongoingTradeAmount =
+      ongoingTrades > 0
+        ? String(50_000 + (Math.abs(hashFromId(user.id + 'trade-amt')) % 500_000))
+        : null
+    const lifetimeDisputes =
+      ongoingDisputes + (Math.abs(hashFromId(user.id + 'lifetime-dispute')) % 4)
+    const bank = bankAccounts[user.id]
+    const bankName = bank
+      ? getBankDisplayName(bank.bankCode)
+      : mockBankNames['088'] ?? '신한'
+    const accountNumberMasked =
+      bank?.accountNumberMasked ??
+      `****${String(Math.abs(hashFromId(user.id + 'acct')) % 10000).padStart(4, '0')}`
+
+    const now = Date.now()
+    const recentActivities = buildRecentActivities(user, { now })
+
+    return {
+      userId,
+      bankStatus: getBankStatus(user.status),
+      walletStatus:
+        user.status === 'SUSPENDED'
+          ? 'LOCKED'
+          : user.status === 'PENDING' || user.status === 'REJECTED'
+            ? 'RESTRICTED'
+            : 'NORMAL',
+      totalCoin,
+      availableCoin,
+      sellableCoin,
+      lockedCoin,
+      ongoingTrades,
+      ongoingTradeAmount,
+      lifetimeTrades,
+      completedTrades,
+      ongoingDisputes,
+      lifetimeDisputes,
+      activeSessions,
+      needsPinUnlock: user.status === 'SUSPENDED' || ongoingDisputes > 1,
+      bankName,
+      accountNumberMasked,
+      recentActivities,
+      provisional: true,
+    }
+  },
+
+  async terminateAllSessions(userId: string): Promise<{ provisional: true }> {
+    await delay()
+    const user = users.find((u) => u.id === userId)
+    if (!user) {
+      throw new ApiError({
+        statusCode: 404,
+        code: 'USER_NOT_FOUND',
+        message: '사용자를 찾을 수 없어요.',
+      })
+    }
+    return { provisional: true }
+  },
 }
 
 export const approvalsMockApi = {
@@ -309,5 +400,69 @@ export const approvalsMockApi = {
 }
 
 export function getBankDisplayName(bankCode: string): string {
-  return mockBankNames[bankCode] ?? bankCode
+  const name = mockBankNames[bankCode]
+  if (name) return name
+  return bankCode ? `은행(${bankCode})` : '—'
+}
+
+function getBankStatus(status: AdminUserDetail['status']): UserOpsSnapshot['bankStatus'] {
+  if (status === 'PENDING') return 'PENDING_APPROVAL'
+  if (status === 'REJECTED') return 'REJECTED'
+  if (status === 'SUSPENDED') return 'SUSPENDED'
+  if (status === 'WITHDRAWN') return 'CLOSED'
+  return 'ACTIVE'
+}
+
+function buildRecentActivities(
+  user: AdminUserDetail,
+  opts: { now: number },
+): UserRecentActivity[] {
+  const hours = (h: number) => new Date(opts.now - h * 3_600_000).toISOString()
+  const activities: UserRecentActivity[] = []
+  if (user.lastLoginAt) {
+    activities.push({
+      at: user.lastLoginAt,
+      type: 'login',
+      label: '로그인',
+    })
+  } else {
+    activities.push({
+      at: hours(2),
+      type: 'login',
+      label: '로그인',
+    })
+  }
+  const purchase = 10_000 + (Math.abs(hashFromId(user.id + 'buy')) % 90_000)
+  activities.push({
+    at: hours(8),
+    type: 'coin_purchase',
+    label: `Coin ${purchase.toLocaleString('ko-KR')} 구매`,
+    amount: purchase,
+  })
+  const charge = 10_000 + (Math.abs(hashFromId(user.id + 'charge')) % 50_000)
+  activities.push({
+    at: hours(10),
+    type: 'partner_charge',
+    label: `A업체 CHARGE ${charge.toLocaleString('ko-KR')}`,
+    amount: charge,
+  })
+  const orderAmt = 50_000 + (Math.abs(hashFromId(user.id + 'order')) % 150_000)
+  activities.push({
+    at: hours(12),
+    type: 'order',
+    label: `판매 주문 등록 ${orderAmt.toLocaleString('ko-KR')}`,
+    amount: orderAmt,
+  })
+  return activities.sort(
+    (a, b) => new Date(b.at).getTime() - new Date(a.at).getTime(),
+  )
+}
+
+function hashFromId(value: string): number {
+  let hash = 0
+  for (let i = 0; i < value.length; i += 1) {
+    hash = (hash << 5) - hash + value.charCodeAt(i)
+    hash |= 0
+  }
+  return hash
 }

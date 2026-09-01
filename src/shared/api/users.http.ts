@@ -8,6 +8,7 @@ import type {
   StatusChangeResult,
   UserApprovalDetail,
   UserApprovalListItem,
+  UserOpsSnapshot,
   UserStatus,
 } from '@/shared/types/user'
 
@@ -59,31 +60,42 @@ export const usersHttpApi = {
       body: { reason },
     })
   },
+
+  getOpsSnapshot(userId: string) {
+    return httpRequest<UserOpsSnapshot>(`/admin/users/${userId}/ops-snapshot`)
+  },
+
+  terminateAllSessions(userId: string) {
+    return httpRequest<void>(`/admin/users/${userId}/sessions/terminate-all`, {
+      method: 'POST',
+      empty: true,
+    })
+  },
 }
 
 export const approvalsHttpApi = {
   listPending(page = 1, size = 20) {
     return httpRequest<PageResult<UserApprovalListItem>>(
-      `/admin/user-approvals?page=${page}&size=${size}`,
+      `/admin/registration-reviews?page=${page}&size=${size}`,
     )
   },
 
   getDetail(userId: string) {
     return httpRequest<UserApprovalDetail>(
-      `/admin/user-approvals/${userId}`,
+      `/admin/registration-reviews/${userId}`,
     )
   },
 
   approve(userId: string, body: ApproveRegistrationBody) {
     return httpRequest<StatusChangeResult>(
-      `/admin/user-approvals/${userId}/approve`,
+      `/admin/registration-reviews/${userId}/approve`,
       { method: 'POST', body },
     )
   },
 
   reject(userId: string, body: RejectRegistrationBody) {
     return httpRequest<StatusChangeResult>(
-      `/admin/user-approvals/${userId}/reject`,
+      `/admin/registration-reviews/${userId}/reject`,
       { method: 'POST', body },
     )
   },

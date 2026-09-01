@@ -1,4 +1,4 @@
-import { useMockApi } from '@/shared/api/types'
+import { ApiError, useMockApi as mockApiEnabled } from '@/shared/api/types'
 import {
   approvalsHttpApi,
   usersHttpApi,
@@ -12,8 +12,8 @@ import {
 
 export type { UserSearchParams }
 
-const usersImpl = () => (useMockApi() ? usersMockApi : usersHttpApi)
-const approvalsImpl = () => (useMockApi() ? approvalsMockApi : approvalsHttpApi)
+const usersImpl = () => (mockApiEnabled() ? usersMockApi : usersHttpApi)
+const approvalsImpl = () => (mockApiEnabled() ? approvalsMockApi : approvalsHttpApi)
 
 export const usersApi = {
   search: (params?: UserSearchParams) => usersImpl().search(params),
@@ -23,6 +23,25 @@ export const usersApi = {
   unsuspend: (userId: string) => usersImpl().unsuspend(userId),
   withdraw: (userId: string, reason: string) =>
     usersImpl().withdraw(userId, reason),
+  async getOpsSnapshot(userId: string) {
+    if (mockApiEnabled()) {
+      const snapshot = await usersMockApi.getOpsSnapshot(userId)
+      return { ...snapshot, provisional: true }
+    }
+    const snapshot = await usersHttpApi.getOpsSnapshot(userId)
+    return { ...snapshot, provisional: false }
+  },
+  async terminateAllSessions(userId: string) {
+    if (mockApiEnabled()) return usersMockApi.terminateAllSessions(userId)
+    try {
+      return await usersHttpApi.terminateAllSessions(userId)
+    } catch (error) {
+      if (!canFallback(error)) throw error
+      // Endpoint missing: surface as soft success so UI can toast a limited notice.
+      await usersMockApi.terminateAllSessions(userId)
+      return { provisional: true as const }
+    }
+  },
 }
 
 export const approvalsApi = {
@@ -41,4 +60,13 @@ export const approvalsApi = {
 
 export function getBankDisplayName(bankCode: string): string {
   return mockBankName(bankCode)
+}
+
+function canFallback(error: unknown): boolean {
+  if (error instanceof ApiError) {
+    return error.statusCode === 404 || error.statusCode === 501
+  }
+  if (!(error instanceof Error)) return false
+  const message = error.message.toLowerCase()
+  return message.includes('not found')
 }
