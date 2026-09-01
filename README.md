@@ -31,10 +31,10 @@ npm run dev
 
 로그인 필수. 미인증 시 `/login`으로 이동합니다.
 
-1. `POST /auth/login` → access/refresh 토큰을 localStorage 세션에 저장
+1. `POST /admin/auth/login` → access/refresh 토큰을 localStorage 세션에 저장
 2. 이후 요청에 `Authorization: Bearer {accessToken}`
-3. `401`이면 세션 클리어 후 `/login`
-4. 로그아웃: `POST /auth/logout`(가능 시) + 로컬 세션 클리어
+3. `401`이면 shared refresh Promise로 `/admin/auth/refresh` 1회 재시도, 실패 시 세션 클리어 후 `/login`
+4. 로그아웃: `POST /admin/auth/logout`(가능 시) + 로컬 세션 클리어
 
 시드 계정 (brit-api):
 
