@@ -15,7 +15,7 @@ export function Pagination({ page, size, total, onPageChange }: Props) {
 
   return (
     <div className="mt-4 flex items-center justify-between gap-3">
-      <p className="text-caption text-text-secondary">
+      <p className="text-sm text-text-secondary">
         총 {total.toLocaleString('ko-KR')}건 · {safePage} / {totalPages}
       </p>
       <div className="flex gap-2">

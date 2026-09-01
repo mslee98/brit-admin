@@ -36,9 +36,21 @@
   --radius: 12px;
   --radius-sm: 8px;
 
-  /* spacing / layout */
+  /* spacing / layout
+   * --space-1 label↔control, hint under field
+   * --space-2 FilterBar / inline checkbox gap
+   * --space-3 field↔field (FormStack default)
+   * --space-4 drawer section rhythm
+   * --space-6 section↔section / card padding alias
+   */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
   --space-page: 32px;
-  --space-card: 24px;
+  --space-card: var(--space-6);
   --nav-width: 240px;
 
   /* typography */
@@ -54,4 +66,8 @@
   --line-height-tight: 1.35;
 
   --shadow-sm: 0 1px 2px rgba(25, 31, 40, 0.04);
+
+  /* motion */
+  --duration-drawer: 200ms;
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }

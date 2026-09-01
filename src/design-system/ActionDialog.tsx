@@ -1,4 +1,5 @@
 import { Button } from './Button'
+import { FormField, FormStack } from './FormField'
 import { Textarea } from './Form'
 import { useEffect, useState } from 'react'
 
@@ -58,56 +59,58 @@ export function ActionDialog({
         disabled={busy}
       />
       <div className="relative w-full max-w-sm rounded-ds border border-border bg-surface p-5">
-        <h2 className="text-base font-semibold text-text">{title}</h2>
-        {description ? (
-          <p className="mt-2 text-sm text-text-secondary">{description}</p>
-        ) : null}
-        {reasonRequired ? (
-          <>
-            <label className="mt-4 block text-caption text-text-tertiary">
-              {reasonLabel} (필수)
-            </label>
-            <Textarea
-              className="mt-1"
-              rows={3}
-              value={reason}
-              placeholder={reasonPlaceholder}
-              onChange={(e) => setReason(e.target.value)}
+        <FormStack gap="4">
+          <div>
+            <h2 className="text-base font-semibold text-text">{title}</h2>
+            {description ? (
+              <p className="mt-[var(--space-2)] text-sm text-text-secondary">
+                {description}
+              </p>
+            ) : null}
+          </div>
+          {reasonRequired ? (
+            <FormField label={`${reasonLabel} (필수)`}>
+              <Textarea
+                rows={3}
+                value={reason}
+                placeholder={reasonPlaceholder}
+                onChange={(e) => setReason(e.target.value)}
+                disabled={busy}
+              />
+            </FormField>
+          ) : null}
+          {error ? <p className="text-sm text-danger">{error}</p> : null}
+          <div className="flex justify-end gap-[var(--space-2)]">
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={onClose}
               disabled={busy}
-            />
-          </>
-        ) : null}
-        {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}
-        <div className="mt-5 flex justify-end gap-2">
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={onClose}
-            disabled={busy}
-          >
-            {cancelLabel}
-          </Button>
-          <Button
-            variant={danger ? 'danger' : 'primary'}
-            size="sm"
-            disabled={!canConfirm || busy}
-            onClick={() => {
-              void (async () => {
-                setPending(true)
-                try {
-                  await onConfirm(reason.trim())
-                  onClose()
-                } catch {
-                  // caller sets error; keep dialog open
-                } finally {
-                  setPending(false)
-                }
-              })()
-            }}
-          >
-            {confirmLabel}
-          </Button>
-        </div>
+            >
+              {cancelLabel}
+            </Button>
+            <Button
+              variant={danger ? 'danger' : 'primary'}
+              size="sm"
+              disabled={!canConfirm || busy}
+              onClick={() => {
+                void (async () => {
+                  setPending(true)
+                  try {
+                    await onConfirm(reason.trim())
+                    onClose()
+                  } catch {
+                    // caller sets error; keep dialog open
+                  } finally {
+                    setPending(false)
+                  }
+                })()
+              }}
+            >
+              {confirmLabel}
+            </Button>
+          </div>
+        </FormStack>
       </div>
     </div>
   )

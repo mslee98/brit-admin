@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
 
 type Props = {
-  title: string
-  description?: string
+  title: ReactNode
+  description?: ReactNode
   actions?: ReactNode
 }
 
@@ -14,7 +14,7 @@ export function PageHeader({ title, description, actions }: Props) {
           {title}
         </h1>
         {description ? (
-          <p className="mt-1.5 text-sm text-text-secondary">{description}</p>
+          <div className="mt-1.5 text-sm text-text-secondary">{description}</div>
         ) : null}
       </div>
       {actions ? (

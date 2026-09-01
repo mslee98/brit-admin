@@ -65,3 +65,20 @@
     text-decoration: none;
   }
 }
+
+/* Drawer motion — AdminActionDrawer also sets inline transition for reliability.
+   Keep these as fallbacks / reduced-motion. */
+@layer components {
+  .ds-drawer-overlay,
+  .ds-drawer-panel {
+    transition-timing-function: var(--ease-drawer);
+    transition-duration: var(--duration-drawer);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ds-drawer-overlay,
+    .ds-drawer-panel {
+      transition: none !important;
+    }
+  }
+}

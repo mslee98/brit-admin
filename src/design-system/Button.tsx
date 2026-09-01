@@ -1,5 +1,5 @@
 import { cn } from '@/shared/lib/utils'
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger'
 
@@ -19,20 +19,24 @@ const variants: Record<Variant, string> = {
     'bg-danger text-white hover:opacity-90 disabled:opacity-50',
 }
 
-export function Button({
-  variant = 'primary',
-  size = 'md',
-  className,
-  children,
-  type = 'button',
-  ...rest
-}: Props) {
+export const Button = forwardRef<HTMLButtonElement, Props>(function Button(
+  {
+    variant = 'primary',
+    size = 'md',
+    className,
+    children,
+    type = 'button',
+    ...rest
+  },
+  ref,
+) {
   return (
     <button
+      ref={ref}
       type={type}
       className={cn(
-        'inline-flex items-center justify-center gap-1.5 rounded-ds-sm font-medium transition-colors',
-        size === 'sm' ? 'px-2.5 py-1.5 text-xs' : 'px-3.5 py-2 text-sm',
+        'inline-flex h-9 items-center justify-center gap-1.5 rounded-ds-sm text-sm font-medium transition-colors',
+        size === 'sm' ? 'px-3 py-1.5' : 'px-3.5 py-2',
         variants[variant],
         className,
       )}
@@ -41,4 +45,4 @@ export function Button({
       {children}
     </button>
   )
-}
+})

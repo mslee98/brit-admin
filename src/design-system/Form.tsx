@@ -1,3 +1,4 @@
+import { Button } from './Button'
 import { cn } from '@/shared/lib/utils'
 import type {
   InputHTMLAttributes,
@@ -13,7 +14,7 @@ export function Input({
   return (
     <input
       className={cn(
-        'w-full rounded-ds-sm border border-border bg-surface px-3 py-2 text-sm text-text outline-none placeholder:text-text-tertiary focus:border-brand',
+        'h-9 w-full rounded-ds-sm border border-border bg-surface px-3 py-2 text-sm text-text outline-none placeholder:text-text-tertiary focus:border-brand',
         className,
       )}
       {...rest}
@@ -44,7 +45,7 @@ export function Select({
   return (
     <select
       className={cn(
-        'rounded-ds-sm border border-border bg-surface px-3 py-2 text-sm text-text outline-none focus:border-brand',
+        'h-9 rounded-ds-sm border border-border bg-surface px-3 py-2 text-sm text-text outline-none focus:border-brand',
         className,
       )}
       {...rest}
@@ -66,19 +67,20 @@ export function FilterBar({
   return (
     <div
       className={cn(
-        'mb-4 flex flex-wrap items-center gap-2 border-b border-border pb-3',
+        'mb-4 flex flex-wrap items-center gap-[var(--space-2)] border-b border-border pb-3',
         className,
       )}
     >
       {children}
       {onReset ? (
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="sm"
           onClick={onReset}
-          className="ml-auto text-label text-text-secondary hover:text-text"
+          className="ml-auto"
         >
           초기화
-        </button>
+        </Button>
       ) : null}
     </div>
   )

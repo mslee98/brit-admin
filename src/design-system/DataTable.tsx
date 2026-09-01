@@ -58,7 +58,7 @@ export function DataTable<T>({
                 <th
                   key={col.key}
                   className={cn(
-                    'sticky top-0 px-4 py-3.5 text-label font-medium text-text-secondary',
+                    'sticky top-0 px-4 py-3.5 text-sm font-medium text-text-secondary',
                     col.className,
                   )}
                 >
