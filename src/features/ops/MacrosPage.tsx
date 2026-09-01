@@ -2,6 +2,8 @@ import {
   Button,
   ConfirmDialog,
   EmptyState,
+  FormField,
+  FormStack,
   Input,
   PageHeader,
   Surface,
@@ -95,7 +97,7 @@ export function MacrosPage() {
                     <p className="mt-1 whitespace-pre-wrap text-sm text-text-body">
                       {m.body}
                     </p>
-                    <p className="mt-2 text-caption text-text-tertiary">
+                    <p className="mt-2 text-sm text-text-tertiary">
                       수정 {formatDateTime(m.updatedAt)}
                     </p>
                   </div>
@@ -131,40 +133,38 @@ export function MacrosPage() {
             onClick={() => setEditing(null)}
           />
           <Surface className="relative z-10 w-full max-w-md">
-            <h2 className="text-base font-semibold text-text">매크로 편집</h2>
-            <label className="mt-4 block text-caption text-text-tertiary">
-              제목
-            </label>
-            <Input
-              className="mt-1"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-            />
-            <label className="mt-3 block text-caption text-text-tertiary">
-              내용
-            </label>
-            <Textarea
-              className="mt-1"
-              rows={5}
-              value={body}
-              onChange={(e) => setBody(e.target.value)}
-            />
-            <div className="mt-4 flex justify-end gap-2">
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => setEditing(null)}
-              >
-                취소
-              </Button>
-              <Button
-                size="sm"
-                disabled={!title.trim() || !body.trim() || save.isPending}
-                onClick={() => save.mutate()}
-              >
-                저장
-              </Button>
-            </div>
+            <FormStack gap="4">
+              <h2 className="text-base font-semibold text-text">매크로 편집</h2>
+              <FormField label="제목">
+                <Input
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                />
+              </FormField>
+              <FormField label="내용">
+                <Textarea
+                  rows={5}
+                  value={body}
+                  onChange={(e) => setBody(e.target.value)}
+                />
+              </FormField>
+              <div className="flex justify-end gap-[var(--space-2)]">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setEditing(null)}
+                >
+                  취소
+                </Button>
+                <Button
+                  size="sm"
+                  disabled={!title.trim() || !body.trim() || save.isPending}
+                  onClick={() => save.mutate()}
+                >
+                  저장
+                </Button>
+              </div>
+            </FormStack>
           </Surface>
         </div>
       ) : null}

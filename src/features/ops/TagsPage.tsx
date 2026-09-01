@@ -3,6 +3,7 @@ import {
   Button,
   ConfirmDialog,
   EmptyState,
+  FormField,
   Input,
   PageHeader,
   Select,
@@ -60,20 +61,16 @@ export function TagsPage() {
       />
 
       <Surface className="mb-5">
-        <div className="flex flex-wrap items-end gap-2">
-          <div className="min-w-[200px] flex-1">
-            <label className="text-caption text-text-tertiary">태그 이름</label>
+        <div className="flex flex-wrap items-end gap-[var(--space-3)]">
+          <FormField label="태그 이름" className="min-w-[200px] flex-1">
             <Input
-              className="mt-1"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="예: 환불요청"
             />
-          </div>
-          <div>
-            <label className="text-caption text-text-tertiary">색상</label>
+          </FormField>
+          <FormField label="색상" fullWidth={false}>
             <Select
-              className="mt-1 block"
               value={color}
               onChange={(e) => setColor(e.target.value as Tag['color'])}
             >
@@ -83,7 +80,7 @@ export function TagsPage() {
                 </option>
               ))}
             </Select>
-          </div>
+          </FormField>
           <Button
             size="sm"
             disabled={!name.trim() || save.isPending}

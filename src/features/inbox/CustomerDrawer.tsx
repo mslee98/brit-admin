@@ -25,7 +25,7 @@ export function CustomerDrawer({ customerId }: Props) {
   return (
     <div className="flex h-full min-h-0 flex-col overflow-y-auto">
       <div className="border-b border-border px-4 py-3">
-        <p className="text-xs font-medium text-text-tertiary">사용자 정보</p>
+        <p className="text-sm font-medium text-text-tertiary">사용자 정보</p>
         <h3 className="mt-1 text-base font-semibold text-text">{user.name}</h3>
         <p className="text-sm text-text-secondary">
           {user.nickname ? `@${user.nickname}` : user.loginId}
@@ -36,7 +36,7 @@ export function CustomerDrawer({ customerId }: Props) {
         <Field label="로그인 ID" value={user.loginId} />
         <Field label="전화번호" value={maskPhone(user.phoneE164)} />
         <div>
-          <dt className="text-xs text-text-tertiary">상태</dt>
+          <dt className="text-sm text-text-tertiary">상태</dt>
           <dd className="mt-1">
             <UserStatusBadge status={user.status} />
           </dd>
@@ -50,7 +50,7 @@ export function CustomerDrawer({ customerId }: Props) {
       <div className="mt-auto border-t border-border p-4">
         <Link
           to={`/users/${user.id}`}
-          className="inline-flex w-full items-center justify-center rounded-ds-sm border border-border bg-surface px-3.5 py-2 text-sm font-medium text-text hover:bg-bg"
+          className="inline-flex h-9 w-full items-center justify-center rounded-ds-sm border border-border bg-surface px-3.5 text-sm font-medium text-text hover:bg-bg"
         >
           사용자 상세로
         </Link>
@@ -62,7 +62,7 @@ export function CustomerDrawer({ customerId }: Props) {
 function Field({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-xs text-text-tertiary">{label}</dt>
+      <dt className="text-sm text-text-tertiary">{label}</dt>
       <dd className="mt-0.5 text-text">{value}</dd>
     </div>
   )

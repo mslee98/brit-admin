@@ -64,7 +64,7 @@ export function ChatPane({ conversation }: Props) {
           <h2 className="truncate text-base font-semibold text-text">
             {conversation.subject}
           </h2>
-          <p className="text-xs text-text-tertiary">
+          <p className="text-sm text-text-tertiary">
             최근 {formatDateTime(conversation.lastMessageAt)}
           </p>
         </div>
@@ -147,7 +147,7 @@ export function ChatPane({ conversation }: Props) {
           }}
         />
         <div className="mt-2 flex items-center justify-between">
-          <p className="text-xs text-text-tertiary">Ctrl/⌘ + Enter 전송</p>
+          <p className="text-sm text-text-tertiary">Ctrl/⌘ + Enter 전송</p>
           <Button
             size="sm"
             disabled={!draft.trim() || send.isPending}

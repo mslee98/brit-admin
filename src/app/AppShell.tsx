@@ -1,14 +1,20 @@
+import { Button } from '@/design-system'
 import { HeaderMetrics } from '@/app/HeaderMetrics'
 import { NotificationBell } from '@/features/notifications/NotificationBell'
 import { authApi } from '@/shared/api/auth'
 import { getSessionUser } from '@/shared/auth/session'
 import { cn } from '@/shared/lib/utils'
 import {
+  ArrowLeftRight,
+  Building2,
+  ClipboardList,
   MessageSquare,
   Settings2,
+  SlidersHorizontal,
   Tags,
   Users,
   Shield,
+  ShieldCheck,
   UserCheck,
   type LucideIcon,
 } from 'lucide-react'
@@ -32,11 +38,24 @@ const navGroups: NavGroup[] = [
     items: [
       { to: '/users', label: '사용자', icon: Users },
       { to: '/users/approvals', label: '가입 승인', icon: UserCheck },
+      { to: '/admins', label: '관리자', icon: ShieldCheck },
+    ],
+  },
+  {
+    label: '거래 운영',
+    items: [
+      { to: '/trades', label: '거래', icon: ArrowLeftRight },
+      { to: '/orders', label: '주문', icon: ClipboardList },
+      { to: '/matching-policy', label: '매칭 정책', icon: SlidersHorizontal },
     ],
   },
   {
     label: '상담',
     items: [{ to: '/inbox', label: '인박스', icon: MessageSquare }],
+  },
+  {
+    label: '기준정보',
+    items: [{ to: '/banks', label: '은행', icon: Building2 }],
   },
   {
     label: '운영',
@@ -73,7 +92,7 @@ export function AppShell() {
           className="flex w-[var(--nav-width)] shrink-0 items-baseline gap-1.5"
         >
           <span className="text-lg font-bold tracking-tight text-text">Brit</span>
-          <span className="text-caption text-text-tertiary">Admin</span>
+          <span className="text-sm text-text-tertiary">Admin</span>
         </Link>
 
         <HeaderMetrics />
@@ -90,14 +109,15 @@ export function AppShell() {
             >
               {initial}
             </span>
-            <button
-              type="button"
-              className="hidden text-caption text-text-secondary hover:text-text sm:inline"
+            <Button
+              variant="ghost"
+              size="sm"
+              className="hidden sm:inline-flex"
               disabled={loggingOut}
               onClick={() => void onLogout()}
             >
               로그아웃
-            </button>
+            </Button>
           </div>
         </div>
       </header>
@@ -107,7 +127,7 @@ export function AppShell() {
           <nav className="flex flex-1 flex-col gap-5 overflow-y-auto p-3 pt-4">
             {navGroups.map((group) => (
               <div key={group.label}>
-                <p className="mb-1.5 px-3 text-caption font-medium text-text-secondary">
+                <p className="mb-1.5 px-3 text-sm font-medium text-text-secondary">
                   {group.label}
                 </p>
                 <div className="flex flex-col gap-0.5">
@@ -115,7 +135,7 @@ export function AppShell() {
                     <NavLink
                       key={to}
                       to={to}
-                      end={to === '/users'}
+                      end={to === '/users' || to === '/admins'}
                       className={({ isActive }) =>
                         cn(
                           'flex items-center gap-2.5 rounded-ds-sm px-3 py-2 text-sm transition-colors',

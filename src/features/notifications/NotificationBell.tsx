@@ -9,7 +9,7 @@ import { useNavigate } from 'react-router-dom'
 
 function resolveNotificationPath(item: NotificationListItem): string | null {
   if (item.event.referenceType === 'USER') {
-    return `/users/approvals/${item.event.referenceId}`
+    return `/users/approvals?review=${item.event.referenceId}`
   }
   return null
 }
@@ -94,7 +94,7 @@ export function NotificationBell() {
             <p className="text-sm font-semibold text-text">알림</p>
             <button
               type="button"
-              className="text-caption text-brand hover:underline disabled:opacity-50"
+              className="text-sm text-brand hover:underline disabled:opacity-50"
               disabled={count === 0 || markAllRead.isPending}
               onClick={() => markAllRead.mutate()}
             >
@@ -129,12 +129,12 @@ export function NotificationBell() {
                       <span className="mt-1 size-1.5 shrink-0 rounded-full bg-brand" />
                     ) : null}
                   </div>
-                  <p className="line-clamp-2 text-caption text-text-secondary">
+                  <p className="line-clamp-2 text-sm text-text-secondary">
                     {item.event.message}
                   </p>
                   <RelativeTime
                     iso={item.event.occurredAt}
-                    className="text-caption text-text-tertiary"
+                    className="text-sm text-text-tertiary"
                   />
                 </button>
               ))

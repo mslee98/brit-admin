@@ -20,7 +20,7 @@ export function HeaderMetrics() {
 
   if (isLoading && !data) {
     return (
-      <div className="flex items-center gap-4 text-label text-text-tertiary">
+      <div className="flex items-center gap-4 text-sm text-text-tertiary">
         지표 불러오는 중…
       </div>
     )
@@ -37,7 +37,7 @@ export function HeaderMetrics() {
       {data.metrics.map((m, i) => {
         const content = (
           <>
-            <span className="text-caption text-text-secondary">{m.label}</span>
+            <span className="text-sm text-text-secondary">{m.label}</span>
             <span
               className={cn(
                 'text-sm font-bold tabular-nums',

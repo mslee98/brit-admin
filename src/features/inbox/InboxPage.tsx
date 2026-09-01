@@ -113,11 +113,11 @@ export function InboxPage() {
                   <p className="truncate text-sm font-medium text-text">
                     {c.subject}
                   </p>
-                  <span className="shrink-0 text-xs text-text-tertiary">
+                  <span className="shrink-0 text-sm text-text-tertiary">
                     {formatTime(c.lastMessageAt)}
                   </span>
                 </div>
-                <p className="mt-1 truncate text-xs text-text-secondary">
+                <p className="mt-1 truncate text-sm text-text-secondary">
                   {c.lastMessagePreview}
                 </p>
                 <div className="mt-2 flex items-center gap-1.5">
@@ -169,7 +169,7 @@ function FilterChip({
       type="button"
       onClick={onClick}
       className={cn(
-        'rounded-ds-sm px-2.5 py-1 text-xs font-medium transition-colors',
+        'h-9 rounded-ds-sm px-3 text-sm font-medium transition-colors',
         active
           ? 'bg-brand text-white'
           : 'bg-bg text-text-secondary hover:text-text',

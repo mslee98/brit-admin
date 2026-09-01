@@ -43,13 +43,13 @@ export function RolesPage() {
           <table className="w-full min-w-[720px] border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-border bg-bg">
-                <th className="px-4 py-3.5 text-label font-medium text-text-secondary">
+                <th className="px-4 py-3.5 text-sm font-medium text-text-secondary">
                   역할
                 </th>
                 {PERMISSION_KEYS.map((key) => (
                   <th
                     key={key}
-                    className="px-3 py-3.5 text-center text-label font-medium text-text-secondary"
+                    className="px-3 py-3.5 text-center text-sm font-medium text-text-secondary"
                   >
                     {PERMISSION_LABELS[key]}
                   </th>

@@ -1,4 +1,4 @@
-import { Button, Input } from '@/design-system'
+import { Button, FormField, FormStack, Input } from '@/design-system'
 import { authApi } from '@/shared/api/auth'
 import { formatApiError } from '@/shared/api/types'
 import { isAuthenticated } from '@/shared/auth/session'
@@ -49,32 +49,30 @@ export function LoginPage() {
             관리자 계정으로 로그인해 주세요.
           </p>
         </div>
-        <form onSubmit={onSubmit} className="flex flex-col gap-3">
-          <label className="block">
-            <span className="text-caption text-text-tertiary">로그인 ID</span>
-            <Input
-              className="mt-1"
-              autoComplete="username"
-              value={loginId}
-              onChange={(e) => setLoginId(e.target.value)}
-              required
-            />
-          </label>
-          <label className="block">
-            <span className="text-caption text-text-tertiary">비밀번호</span>
-            <Input
-              className="mt-1"
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
-          </label>
-          {error ? <p className="text-sm text-danger">{error}</p> : null}
-          <Button type="submit" className="mt-2 w-full" disabled={pending}>
-            {pending ? '로그인 중…' : '로그인'}
-          </Button>
+        <form onSubmit={onSubmit}>
+          <FormStack gap="3">
+            <FormField label="로그인 ID">
+              <Input
+                autoComplete="username"
+                value={loginId}
+                onChange={(e) => setLoginId(e.target.value)}
+                required
+              />
+            </FormField>
+            <FormField label="비밀번호">
+              <Input
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+            </FormField>
+            {error ? <p className="text-sm text-danger">{error}</p> : null}
+            <Button type="submit" className="w-full" disabled={pending}>
+              {pending ? '로그인 중…' : '로그인'}
+            </Button>
+          </FormStack>
         </form>
       </div>
     </div>
