@@ -72,8 +72,22 @@ const walletLabel: Record<WalletStatus, string> = {
   RESTRICTED: '제한',
 }
 
+export function labelUserStatus(status: UserStatus): string {
+  return userStatusLabel[status] ?? status
+}
+
+export function labelBankAccountStatus(
+  status: UserBankAccountStatus,
+): string {
+  return bankLabel[status] ?? status
+}
+
+export function labelWalletStatus(status: WalletStatus): string {
+  return walletLabel[status] ?? status
+}
+
 export function UserStatusBadge({ status }: { status: UserStatus }) {
-  return <Badge tone={userStatusTone[status]}>{userStatusLabel[status]}</Badge>
+  return <Badge tone={userStatusTone[status]}>{labelUserStatus(status)}</Badge>
 }
 
 export function ConversationStatusBadge({

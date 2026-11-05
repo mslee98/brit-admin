@@ -4,6 +4,7 @@ import {
   DataNotice,
   DataTable,
   FilterBar,
+  FilterChip,
   Input,
   PageHeader,
   Pagination,
@@ -101,10 +102,10 @@ export function ApprovalsPage() {
     <div className="p-[var(--space-page)]">
       <PageHeader
         title="가입 승인"
-        description="가입·신원·계좌 신청을 검토하고 승인/반려합니다."
+        description="가입·신원·계좌 신청을 검토하고 승인/반려해요."
       />
       <DataNotice>
-        요약 숫자는 <strong className="font-medium text-text">현재 페이지</strong> 기준입니다.
+        요약 숫자는 <strong className="font-medium text-text">현재 페이지</strong> 기준이에요.
       </DataNotice>
 
       <div className="mb-4 grid grid-cols-1 gap-3 md:grid-cols-3">
@@ -189,18 +190,13 @@ export function ApprovalsPage() {
       {chips.length > 0 ? (
         <div className="mb-3 flex flex-wrap gap-2">
           {chips.map((chip) => (
-            <span
-              key={chip}
-              className="inline-flex h-8 items-center rounded-full border border-border px-3 text-sm text-text-secondary"
-            >
-              {chip}
-            </span>
+            <FilterChip key={chip} label={chip} />
           ))}
         </div>
       ) : null}
 
       {isLoading ? (
-        <p className="text-sm text-text-secondary">불러오는 중…</p>
+        <p className="text-sm text-text-secondary">불러오는 중이에요…</p>
       ) : (
         <>
           <DataTable<UserApprovalListItem>
@@ -209,7 +205,7 @@ export function ApprovalsPage() {
             onRowClick={(r) => openReview(r.id)}
             empty={
               <p className="px-4 py-10 text-center text-sm text-text-secondary">
-                승인 대기 건이 없습니다.
+                승인 대기 건이 없어요.
               </p>
             }
             columns={[

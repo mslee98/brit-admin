@@ -5,6 +5,7 @@ import type {
   AdminTradeEvent,
   AdminTradeListItem,
   OpenDisputeBody,
+  ResolveDisputeBody,
   TradeSearchParams,
   TradeStatus,
   TradeTimeoutSearchParams,
@@ -69,6 +70,13 @@ let trades: AdminTradeListItem[] = [
   listItem('trade-disputed', '004', 'DISPUTED', {
     sellerConfirmationDueAt: iso(-30 * 1000),
     buyerReportedPaidAt: iso(-4 * 60 * 1000),
+  }),
+  listItem('trade-disputed-2', '007', 'DISPUTED', {
+    sellerConfirmationDueAt: iso(-5 * 60 * 1000),
+    buyerReportedPaidAt: iso(-50 * 60 * 1000),
+    paymentAmount: '200000',
+    coinAmount: '200000',
+    createdAt: iso(-40 * 60 * 1000),
   }),
   listItem('trade-done', '005', 'COMPLETED', {
     sellerConfirmationDueAt: iso(-2 * 60 * 1000),
@@ -148,6 +156,8 @@ function seedDetail(item: AdminTradeListItem): AdminTradeDetail {
             priority: 'NORMAL',
             reasonCode: 'SELLER_CONFIRMATION_TIMEOUT',
             requestedAt: item.createdAt,
+            assignedAdminUserId: null,
+            assignedAt: null,
           }
         : null,
     buyerPaymentTimeoutSeconds: 300,
@@ -252,6 +262,19 @@ export const tradesMockApi = {
     const size = params.size ?? 20
     let rows = trades.filter((row) => matchesKeyword(row, params.keyword))
     if (params.status) rows = rows.filter((row) => row.status === params.status)
+    if (params.buyerUserId) {
+      rows = rows.filter((row) => row.buyer.userId === params.buyerUserId)
+    }
+    if (params.sellerUserId) {
+      rows = rows.filter((row) => row.seller.userId === params.sellerUserId)
+    }
+    if (params.partyUserId) {
+      rows = rows.filter(
+        (row) =>
+          row.buyer.userId === params.partyUserId ||
+          row.seller.userId === params.partyUserId,
+      )
+    }
     if (params.isTimedOut) rows = rows.filter(isTimedOut)
     return delay(pageResult(rows, page, size))
   },
@@ -368,6 +391,8 @@ export const tradesMockApi = {
         priority: 'NORMAL',
         reasonCode: body.reasonCode,
         requestedAt: iso(0),
+        assignedAdminUserId: null,
+        assignedAt: null,
       },
       events: [
         ...trade.events,
@@ -379,6 +404,66 @@ export const tradesMockApi = {
           actorUserId: 'admin-1',
           message: null,
           metadata: { reasonCode: body.reasonCode, reason: body.reason },
+          createdAt: iso(0),
+        },
+      ],
+    }
+    syncList(next)
+    return delay(next)
+  },
+
+  resolveDispute(tradeId: string, body: ResolveDisputeBody) {
+    const trade = requireTrade(tradeId)
+    if (trade.status !== 'DISPUTED') {
+      throw new ApiError({
+        statusCode: 409,
+        code: 'TRADE_INVALID_STATUS',
+        message: '현재 거래 상태에서는 할 수 없는 행동이에요.',
+      })
+    }
+
+    const nextStatus =
+      body.resolution === 'FORCE_COMPLETE'
+        ? 'COMPLETED'
+        : body.resolution === 'FORCE_CANCEL'
+          ? 'CANCELLED'
+          : 'WAITING_BUYER_PAYMENT'
+
+    const eventCode =
+      body.resolution === 'FORCE_COMPLETE'
+        ? 'ADMIN_FORCE_COMPLETED'
+        : body.resolution === 'FORCE_CANCEL'
+          ? 'ADMIN_FORCE_CANCELLED'
+          : 'ADMIN_RESUMED_TRADE'
+
+    const next: AdminTradeDetail = {
+      ...trade,
+      status: nextStatus,
+      completedAt: nextStatus === 'COMPLETED' ? iso(0) : trade.completedAt,
+      cancelledAt: nextStatus === 'CANCELLED' ? iso(0) : trade.cancelledAt,
+      buyerReportedPaidAt:
+        body.resolution === 'RESUME' ? null : trade.buyerReportedPaidAt,
+      sellerConfirmationDueAt:
+        body.resolution === 'RESUME' ? null : trade.sellerConfirmationDueAt,
+      dispute: trade.dispute
+        ? {
+            ...trade.dispute,
+            status: 'RESOLVED',
+          }
+        : null,
+      events: [
+        ...trade.events,
+        {
+          eventCode,
+          previousStatus: trade.status,
+          newStatus: nextStatus,
+          actorType: 'ADMIN',
+          actorUserId: 'admin-1',
+          message: null,
+          metadata: {
+            resolution: body.resolution,
+            reason: body.reason,
+          },
           createdAt: iso(0),
         },
       ],

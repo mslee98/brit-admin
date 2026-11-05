@@ -6,6 +6,7 @@ import type {
   AdminTradeEvent,
   AdminTradeListItem,
   OpenDisputeBody,
+  ResolveDisputeBody,
   TradeSearchParams,
   TradeTimeoutSearchParams,
 } from '@/shared/types/p2p'
@@ -33,6 +34,7 @@ export const tradesHttpApi = {
         createdFrom: params.createdFrom,
         createdTo: params.createdTo,
         isTimedOut: params.isTimedOut,
+        partyUserId: params.partyUserId,
         page: params.page,
         size: params.size,
       })}`,
@@ -80,6 +82,13 @@ export const tradesHttpApi = {
   openDispute(tradeId: string, body: OpenDisputeBody) {
     return httpRequest<AdminTradeDetail>(
       `/admin/trades/${tradeId}/open-dispute`,
+      { method: 'POST', body },
+    )
+  },
+
+  resolveDispute(tradeId: string, body: ResolveDisputeBody) {
+    return httpRequest<AdminTradeDetail>(
+      `/admin/trades/${tradeId}/resolve-dispute`,
       { method: 'POST', body },
     )
   },

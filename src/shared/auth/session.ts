@@ -114,7 +114,15 @@ export function canWriteBanks(
   return isSysAdmin(user)
 }
 
-/** 늦은 입금·미입금·Coin Lot·매칭 이력·정책 이력 — 리더 또는 SYS_ADMIN */
+/** 업체 목록·상세·담당자 — ADMIN / SYS_ADMIN */
+export function canManagePartners(
+  user: SessionUser | null = getSessionUser(),
+): boolean {
+  if (!user) return false
+  return user.roles.includes('ADMIN') || user.roles.includes('SYS_ADMIN')
+}
+
+/** 늦은 입금·미입금·들어온 Coin·매칭 이력·정책 이력 — 리더 또는 SYS_ADMIN */
 export function canManageTradeExceptions(
   user: SessionUser | null = getSessionUser(),
 ): boolean {

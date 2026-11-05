@@ -104,7 +104,7 @@ export function NotificationBell() {
           <div className="max-h-80 overflow-y-auto">
             {listQuery.isLoading ? (
               <p className="px-3 py-6 text-center text-sm text-text-secondary">
-                불러오는 중…
+                불러오는 중이에요…
               </p>
             ) : items.length === 0 ? (
               <p className="px-3 py-6 text-center text-sm text-text-secondary">

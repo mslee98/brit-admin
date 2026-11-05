@@ -40,6 +40,64 @@ export function reviewWorkTone(
   return 'neutral'
 }
 
+export type UserProcessingAction =
+  | { kind: 'tab'; tab: 'accountReview' | 'disputes' | 'coin' | 'security' }
+  | { kind: 'action'; action: 'unsuspend' }
+
+export type UserProcessingItem = {
+  id: string
+  label: string
+  action: UserProcessingAction
+}
+
+export function processingItemsFromUserStatus(
+  status: UserStatus,
+  extras?: {
+    disputes?: number
+    walletStatus?: WalletStatus
+    bankStatus?: UserBankAccountStatus
+  },
+): UserProcessingItem[] {
+  const items: UserProcessingItem[] = []
+  if (status === 'PENDING') {
+    items.push({
+      id: 'join-pending',
+      label: '가입 승인 대기',
+      action: { kind: 'tab', tab: 'accountReview' },
+    })
+  }
+  const bankStatus = extras?.bankStatus ?? deriveBankStatus(status)
+  if (bankStatus === 'PENDING_APPROVAL') {
+    items.push({
+      id: 'bank-pending',
+      label: '계좌 승인 대기',
+      action: { kind: 'tab', tab: 'accountReview' },
+    })
+  }
+  if ((extras?.disputes ?? 0) > 0) {
+    items.push({
+      id: 'dispute',
+      label: '분쟁 진행',
+      action: { kind: 'tab', tab: 'disputes' },
+    })
+  }
+  if (extras?.walletStatus === 'LOCKED') {
+    items.push({
+      id: 'wallet-locked',
+      label: '지갑 잠금',
+      action: { kind: 'tab', tab: 'coin' },
+    })
+  }
+  if (status === 'SUSPENDED') {
+    items.push({
+      id: 'suspended',
+      label: '로그인·거래 제한',
+      action: { kind: 'action', action: 'unsuspend' },
+    })
+  }
+  return items
+}
+
 export function processingReasonsFromUserStatus(
   status: UserStatus,
   extras?: {
@@ -48,20 +106,64 @@ export function processingReasonsFromUserStatus(
     bankStatus?: UserBankAccountStatus
   },
 ): string[] {
-  const reasons: string[] = []
-  if (status === 'PENDING') reasons.push('가입 승인 대기')
-  const bankStatus = extras?.bankStatus ?? deriveBankStatus(status)
-  if (bankStatus === 'PENDING_APPROVAL') {
-    reasons.push('계좌 승인 대기')
-  }
-  if ((extras?.disputes ?? 0) > 0) reasons.push('분쟁 진행')
-  if (extras?.walletStatus === 'LOCKED') reasons.push('지갑 잠금')
-  if (status === 'SUSPENDED') reasons.push('세션/거래 제한')
-  return reasons
+  return processingItemsFromUserStatus(status, extras).map((item) => item.label)
 }
 
 export function userListProcessingReasons(row: AdminUserListItem): string[] {
   return processingReasonsFromUserStatus(row.status)
+}
+
+export type TradeEligibility = {
+  label: '가능' | '제한' | '불가'
+  tone: 'success' | 'warning' | 'danger' | 'neutral'
+  reasons: string[]
+}
+
+/** 요약 「거래 자격」— 회원·계좌·지갑·분쟁을 한 줄로 압축 */
+export function deriveTradeEligibility(input: {
+  status: UserStatus
+  bankStatus: UserBankAccountStatus
+  walletStatus: WalletStatus
+  ongoingDisputes?: number
+}): TradeEligibility {
+  const { status, bankStatus, walletStatus, ongoingDisputes = 0 } = input
+  const reasons: string[] = []
+
+  if (status === 'WITHDRAWN') {
+    return { label: '불가', tone: 'neutral', reasons: ['탈퇴 회원'] }
+  }
+  if (status === 'REJECTED') {
+    return { label: '불가', tone: 'danger', reasons: ['가입 반려'] }
+  }
+  if (status === 'PENDING') {
+    return { label: '불가', tone: 'warning', reasons: ['가입 승인 대기'] }
+  }
+  if (bankStatus === 'PENDING_APPROVAL') {
+    reasons.push('계좌 승인 대기')
+  }
+  if (bankStatus === 'REJECTED' || bankStatus === 'CLOSED') {
+    return {
+      label: '불가',
+      tone: 'danger',
+      reasons: [
+        bankStatus === 'REJECTED' ? '계좌 반려' : '계좌 해지',
+      ],
+    }
+  }
+  if (status === 'SUSPENDED') reasons.push('이용 정지')
+  if (walletStatus === 'LOCKED') reasons.push('지갑 잠금')
+  if (walletStatus === 'RESTRICTED') reasons.push('지갑 제한')
+  if (bankStatus === 'SUSPENDED' || bankStatus === 'RETIRED') {
+    reasons.push(
+      bankStatus === 'SUSPENDED' ? '계좌 정지' : '계좌 은퇴',
+    )
+  }
+  if (ongoingDisputes > 0) reasons.push(`분쟁 ${ongoingDisputes}건`)
+
+  if (reasons.length > 0) {
+    return { label: '제한', tone: 'warning', reasons }
+  }
+  return { label: '가능', tone: 'success', reasons: [] }
 }
 
 export function approvalResultLabel(user: AdminUserDetail): string {

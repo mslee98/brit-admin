@@ -6,21 +6,20 @@ import {
   FormField,
   FormStack,
   ImpactSummary,
-  Input,
   OutcomeNotice,
   ReasonField,
   Select,
+  UserSearchField,
   type ReasonFieldValue,
   useToast,
 } from '@/design-system'
 import { adminActionCopy } from '@/features/admins/lib/adminCopy'
 import { adminsApi } from '@/shared/api/admins'
 import { formatApiError } from '@/shared/api/types'
-import { usersApi } from '@/shared/api/users'
 import type { AdminRole } from '@/shared/types/admin'
 import type { AdminUserListItem } from '@/shared/types/user'
-import { useMutation, useQuery } from '@tanstack/react-query'
-import { useMemo, useState } from 'react'
+import { useMutation } from '@tanstack/react-query'
+import { useState } from 'react'
 
 const EMPTY_REASON: ReasonFieldValue = {
   category: 'OPS',
@@ -47,7 +46,6 @@ export function RegisterAdminDrawer({
   onRegistered: (adminId: string) => void
 }) {
   const toast = useToast()
-  const [q, setQ] = useState('')
   const [selected, setSelected] = useState<AdminUserListItem | null>(null)
   const [role, setRole] = useState<AdminRole>('ADMIN')
   const [adminLevel, setAdminLevel] = useState(1)
@@ -57,14 +55,6 @@ export function RegisterAdminDrawer({
   const [reason, setReason] = useState(EMPTY_REASON)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [error, setError] = useState('')
-
-  const { data: usersData, isFetching } = useQuery({
-    queryKey: ['admins-register-user-search', q],
-    queryFn: () => usersApi.search({ q, status: 'ACTIVE', page: 1, size: 10 }),
-    enabled: open && q.trim().length >= 2,
-  })
-
-  const candidates = useMemo(() => usersData?.items ?? [], [usersData?.items])
 
   const register = useMutation({
     mutationFn: () => {
@@ -82,7 +72,6 @@ export function RegisterAdminDrawer({
   })
 
   function reset() {
-    setQ('')
     setSelected(null)
     setRole('ADMIN')
     setAdminLevel(1)
@@ -142,49 +131,14 @@ export function RegisterAdminDrawer({
               },
             ]}
           />
-          <FormStack gap="2">
-            <FormField
-              label="대상 사용자 검색"
-              hint={isFetching ? '검색 중이에요…' : undefined}
-            >
-              <Input
-                placeholder="로그인 ID·이름 (2자 이상)"
-                value={q}
-                onChange={(e) => {
-                  setQ(e.target.value)
-                  setSelected(null)
-                }}
-              />
-            </FormField>
-            {q.trim().length >= 2 && !isFetching ? (
-              <ul className="max-h-40 overflow-auto rounded-ds-sm border border-border">
-                {candidates.length === 0 ? (
-                  <li className="px-3 py-2 text-sm text-text-tertiary">
-                    검색 결과가 없어요.
-                  </li>
-                ) : (
-                  candidates.map((user) => (
-                    <li key={user.id}>
-                      <button
-                        type="button"
-                        className={`flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-bg ${
-                          selected?.id === user.id ? 'bg-brand-soft' : ''
-                        }`}
-                        onClick={() => setSelected(user)}
-                      >
-                        <span>
-                          {user.name}{' '}
-                          <span className="text-text-tertiary">
-                            ({user.loginId})
-                          </span>
-                        </span>
-                      </button>
-                    </li>
-                  ))
-                )}
-              </ul>
-            ) : null}
-          </FormStack>
+          <UserSearchField
+            label="대상 사용자 검색"
+            hint="로그인 ID·이름·전화로 활성 회원을 찾아요."
+            selected={selected}
+            onSelect={setSelected}
+            status="ACTIVE"
+            resetKey={open}
+          />
           <div className="grid gap-[var(--space-3)] sm:grid-cols-2">
             <FormField label="역할">
               <Select

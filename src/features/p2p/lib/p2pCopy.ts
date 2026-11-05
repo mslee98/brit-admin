@@ -9,7 +9,7 @@ type Tone = 'neutral' | 'brand' | 'success' | 'warning' | 'danger'
 export const tradeLabels = {
   pageTitle: '거래 관리',
   pageDescription:
-    '매칭된 거래를 조회하고, 입금 지연 같은 예외만 처리해요. 강제 완료·취소는 분쟁 단계에서 다뤄요.',
+    '매칭된 거래를 조회하고, 입금 지연·분쟁 예외를 처리해요.',
   emptyNotFoundTitle: '거래를 찾을 수 없어요',
   tabAll: '전체',
   tabWaitingPayment: '입금 대기',
@@ -27,10 +27,13 @@ export const tradeLabels = {
   colCreated: '생성',
   tabSummary: '요약',
   tabEvents: '이벤트',
-  tabLots: 'Coin Lot',
+  tabLots: '들어온 Coin',
   actionLate: '늦은 입금 확인',
   actionUnpaid: '미입금 확정',
   actionDispute: '분쟁 전환',
+  actionForceComplete: '강제 완료',
+  actionForceCancel: '강제 취소',
+  actionResume: '입금 대기로 재개',
 } as const
 
 export const orderLabels = {
@@ -151,6 +154,21 @@ export function sellOrderStatusTone(status: SellOrderStatus): Tone {
   }
 }
 
+export function tradeActorTypeLabel(actorType: string): string {
+  switch (actorType) {
+    case 'BUYER':
+      return '구매자'
+    case 'SELLER':
+      return '판매자'
+    case 'ADMIN':
+      return '관리자'
+    case 'SYSTEM':
+      return '시스템'
+    default:
+      return '알 수 없음'
+  }
+}
+
 export function matchingAttemptResultLabel(result: string): string {
   switch (result) {
     case 'MATCHED':
@@ -167,7 +185,7 @@ export function matchingAttemptResultLabel(result: string): string {
 export function tradeEventLabel(code: string): string {
   const map: Record<string, string> = {
     TRADE_CREATED: '거래 생성',
-    BUYER_REPORTED_PAYMENT: '구매자 입금 선언',
+    BUYER_REPORTED_PAYMENT: '구매자 입금 완료 알림',
     BUYER_PAYMENT_TIMED_OUT: '입금 시간 초과',
     LATE_PAYMENT_ACKNOWLEDGED: '늦은 입금 인정',
     ADMIN_CONFIRMED_LATE_PAYMENT: '관리자 늦은 입금 확인',
@@ -184,9 +202,16 @@ export function tradeEventLabel(code: string): string {
     REFUND_REPORTED: '환불 신고',
     REFUND_CONFIRMED: '환불 확인',
     DISPUTE_OPENED: '분쟁 열림',
+    SELLER_DENIED_PAYMENT: '판매자 미수신 신고',
+    BUYER_OPENED_DISPUTE: '구매자 분쟁 제기',
+    DISPUTE_RESOLVED: '분쟁 종료',
     ADMIN_OPENED_DISPUTE: '관리자 분쟁 접수',
+    ADMIN_FORCE_COMPLETED: '관리자 강제 완료',
+    ADMIN_FORCE_CANCELLED: '관리자 강제 취소',
+    ADMIN_RESUMED_TRADE: '관리자 거래 재개',
+    DISPUTE_ASSIGNED: '분쟁 담당자 배정',
   }
-  return map[code] ?? code
+  return map[code] ?? '알 수 없는 이벤트'
 }
 
 export function formatSeconds(seconds: number): string {

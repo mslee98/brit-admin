@@ -33,7 +33,7 @@ export class ApiError extends Error {
 }
 
 const CODE_MESSAGES: Record<string, string> = {
-  UNAUTHORIZED: '로그인이 필요하거나 세션이 만료됐어요.',
+  UNAUTHORIZED: '로그인이 필요하거나 로그인이 만료됐어요.',
   FORBIDDEN: '권한이 없어요.',
   USER_NOT_FOUND: '사용자를 찾을 수 없어요.',
   USER_APPROVAL_NOT_PENDING: '이미 승인·반려된 요청이에요.',
@@ -61,6 +61,11 @@ const CODE_MESSAGES: Record<string, string> = {
   TRADE_NOT_FOUND: '거래를 찾을 수 없어요.',
   TRADE_INVALID_STATUS: '현재 거래 상태에서는 할 수 없는 행동이에요.',
   TRADE_DISPUTE_ALREADY_EXISTS: '이미 분쟁이 열린 거래예요.',
+  TRADE_DISPUTE_NOT_FOUND: '분쟁을 찾을 수 없어요.',
+  TRADE_DISPUTE_ALREADY_RESOLVED: '이미 처리된 분쟁이에요.',
+  TRADE_DISPUTE_CLOSED: '종료된 분쟁에는 메시지를 보낼 수 없어요.',
+  TRADE_DISPUTE_NOT_ASSIGNED: '담당자가 배정된 뒤에 메시지를 보낼 수 있어요.',
+  DISPUTE_ALREADY_ASSIGNED: '이미 담당자가 배정된 분쟁이에요.',
   TRADE_ALREADY_COMPLETED: '이미 완료된 거래예요.',
   TRADE_ALREADY_CANCELLED: '이미 취소된 거래예요.',
   MATCHING_POLICY_NOT_FOUND: '매칭 정책을 찾을 수 없어요.',

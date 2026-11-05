@@ -5,9 +5,13 @@ import {
   DataNotice,
   DataTable,
   FilterBar,
+  FilterChip,
   FormField,
   FormStack,
   Input,
+  labelBankAccountStatus,
+  labelUserStatus,
+  labelWalletStatus,
   LinkCell,
   PageHeader,
   Pagination,
@@ -23,7 +27,12 @@ import {
 } from '@/features/users/lib/userDisplay'
 import { usersApi } from '@/shared/api/users'
 import { formatDateTime, maskPhone } from '@/shared/lib/utils'
-import type { AdminUserListItem, UserStatus } from '@/shared/types/user'
+import type {
+  AdminUserListItem,
+  UserBankAccountStatus,
+  UserStatus,
+  WalletStatus,
+} from '@/shared/types/user'
 import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -97,21 +106,11 @@ export function UsersPage() {
     <div className="p-[var(--space-page)]">
       <PageHeader
         title="사용자 관리"
-        description="가입·상태·계좌·거래 현황을 조회하고 운영 조치를 처리합니다."
-        actions={
-          <>
-            <Button variant="secondary" size="sm">
-              내보내기
-            </Button>
-            <Button variant="secondary" size="sm">
-              컬럼 설정
-            </Button>
-          </>
-        }
+        description="가입·상태·계좌·거래 현황을 조회하고 운영 조치를 처리해요."
       />
       <DataNotice>
-        요약 숫자는 <strong className="font-medium text-text">현재 페이지</strong> 기준입니다.
-        Coin·거래·분쟁 컬럼은 운영 API 연동 전이므로 표시하지 않습니다.
+        요약 숫자는 <strong className="font-medium text-text">현재 페이지</strong> 기준이에요.
+        Coin·거래·분쟁 컬럼은 운영 API 연동 전이라 표시하지 않아요.
       </DataNotice>
       <div className="mb-4 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
         <SummaryMetricCard
@@ -122,14 +121,14 @@ export function UsersPage() {
           onClick={() => setStatus('ALL')}
         />
         <SummaryMetricCard
-          label="ACTIVE 사용자"
+          label="활성 사용자"
           value={counts.activeCount}
           hint="현재 페이지"
           selected={status === 'ACTIVE'}
           onClick={() => setStatus('ACTIVE')}
         />
         <SummaryMetricCard
-          label="SUSPENDED 사용자"
+          label="정지 사용자"
           value={counts.suspendedCount}
           hint="현재 페이지"
           selected={status === 'SUSPENDED'}
@@ -199,17 +198,12 @@ export function UsersPage() {
       {activeFilterChips.length > 0 ? (
         <div className="mb-3 flex flex-wrap gap-2">
           {activeFilterChips.map((chip) => (
-            <span
-              key={chip}
-              className="inline-flex h-8 items-center rounded-full border border-border px-3 text-sm text-text-secondary"
-            >
-              {chip}
-            </span>
+            <FilterChip key={chip} label={chip} />
           ))}
         </div>
       ) : null}
       {isLoading ? (
-        <p className="text-sm text-text-secondary">불러오는 중…</p>
+        <p className="text-sm text-text-secondary">불러오는 중이에요…</p>
       ) : (
         <>
           <DataTable<AdminUserListItem>
@@ -388,7 +382,7 @@ export function UsersPage() {
               <option value="RESTRICTED">제한</option>
             </Select>
           </FormField>
-          <FormField label="정지(세션 제한) 여부">
+          <FormField label="정지(로그인·거래 제한) 여부">
             <Select
               value={pinLocked}
               onChange={(e) => setPinLocked(e.target.value)}
@@ -436,11 +430,17 @@ function getActiveFilterChips({
 }) {
   const chips: string[] = []
   if (q.trim()) chips.push(`검색: ${q.trim()}`)
-  if (status !== 'ALL') chips.push(`사용자 상태: ${status}`)
+  if (status !== 'ALL') chips.push(`사용자 상태: ${labelUserStatus(status)}`)
   if (needAction === 'NEEDED') chips.push('처리 필요: 예')
   if (needAction === 'NONE') chips.push('처리 필요: 아니오')
-  if (bankStatus !== 'ALL') chips.push(`계좌 상태: ${bankStatus}`)
-  if (walletStatus !== 'ALL') chips.push(`지갑 상태: ${walletStatus}`)
+  if (bankStatus !== 'ALL') {
+    chips.push(
+      `계좌 상태: ${labelBankAccountStatus(bankStatus as UserBankAccountStatus)}`,
+    )
+  }
+  if (walletStatus !== 'ALL') {
+    chips.push(`지갑 상태: ${labelWalletStatus(walletStatus as WalletStatus)}`)
+  }
   if (pinLocked !== 'ALL')
     chips.push(`정지: ${pinLocked === 'LOCKED' ? '예' : '아니오'}`)
   return chips

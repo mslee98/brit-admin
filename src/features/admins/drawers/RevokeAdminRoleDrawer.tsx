@@ -214,7 +214,7 @@ export function RevokeAdminSessionsDrawer({
             items={[
               { label: '대상', value: admin.loginId },
               {
-                label: '로그인 세션',
+                label: '로그인 기기',
                 value: `${admin.activeSessionCount}개`,
               },
             ]}

@@ -13,5 +13,6 @@ alwaysApply: false
 - 주문: `p0-4-orders.md` (생성 시 `Idempotency-Key`)
 - 매칭 폴링: `p0-5-matching.md`
 - Trade: `p0-6-trade.md` (`PAYMENT_TIMEOUT` ≠ 취소, confirm 200 ≠ COMPLETED)
+- 분쟁: `p0-7-disputes.md` (deny/open → DISPUTED, resolve-dispute)
 
 응답 래퍼 `{ success, data }` 없음. 오류는 `code`로 분기한다.

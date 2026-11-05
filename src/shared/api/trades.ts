@@ -3,6 +3,7 @@ import { tradesHttpApi } from '@/shared/api/trades.http'
 import { tradesMockApi } from '@/shared/api/trades.mock'
 import type {
   OpenDisputeBody,
+  ResolveDisputeBody,
   TradeSearchParams,
   TradeTimeoutSearchParams,
 } from '@/shared/types/p2p'
@@ -22,4 +23,6 @@ export const tradesApi = {
     impl().confirmNonPayment(tradeId, reason),
   openDispute: (tradeId: string, body: OpenDisputeBody) =>
     impl().openDispute(tradeId, body),
+  resolveDispute: (tradeId: string, body: ResolveDisputeBody) =>
+    impl().resolveDispute(tradeId, body),
 }

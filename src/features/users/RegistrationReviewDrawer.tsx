@@ -146,7 +146,7 @@ export function RegistrationReviewDrawer({
       }),
     onSuccess: async () => {
       await invalidate()
-      toast('가입을 승인했습니다.')
+      toast('가입을 승인했어요.')
       onCompleted?.()
       onClose()
     },
@@ -163,7 +163,7 @@ export function RegistrationReviewDrawer({
       }),
     onSuccess: async () => {
       await invalidate()
-      toast('가입을 반려했습니다.', 'neutral')
+      toast('가입을 반려했어요.', 'neutral')
       onCompleted?.()
       onClose()
     },
@@ -203,7 +203,7 @@ export function RegistrationReviewDrawer({
         }
       >
         {isLoading || !detail ? (
-          <p className="text-sm text-text-secondary">불러오는 중…</p>
+          <p className="text-sm text-text-secondary">불러오는 중이에요…</p>
         ) : (
           <div className="space-y-3">
             <header className="space-y-1">
@@ -226,7 +226,7 @@ export function RegistrationReviewDrawer({
               </p>
               {!isPending ? (
                 <p className="rounded-ds-sm bg-bg px-3 py-2 text-sm text-text-secondary">
-                  심사 완료 건입니다. 조회만 가능합니다.
+                  심사 완료 건이에요. 조회만 가능해요.
                 </p>
               ) : null}
             </header>
@@ -301,7 +301,7 @@ export function RegistrationReviewDrawer({
                 <span
                   title={
                     !EXTERNAL_AUTH_URL
-                      ? '외부 인증 사이트가 설정되지 않았습니다.'
+                      ? '외부 인증 사이트가 설정되지 않았어요.'
                       : undefined
                   }
                 >
@@ -371,7 +371,7 @@ export function RegistrationReviewDrawer({
         title="가입을 승인할까요?"
         description={
           detail
-            ? `사용자 상태 → ACTIVE · 계좌 상태 → ACTIVE로 각각 기록됩니다.`
+            ? `사용자 상태 → 활성 · 계좌 상태 → 활성으로 각각 기록돼요.`
             : undefined
         }
         confirmLabel="승인 확정"

@@ -21,7 +21,7 @@ export function HeaderMetrics() {
   if (isLoading && !data) {
     return (
       <div className="flex items-center gap-4 text-sm text-text-tertiary">
-        지표 불러오는 중…
+        지표 불러오는 중이에요…
       </div>
     )
   }

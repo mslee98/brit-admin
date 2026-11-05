@@ -80,6 +80,8 @@ export type AdminTradeDispute = {
   priority: string
   reasonCode: string
   requestedAt: string
+  assignedAdminUserId: string | null
+  assignedAt: string | null
 }
 
 export type AdminTradeDetail = {
@@ -115,6 +117,7 @@ export type TradeSearchParams = {
   createdFrom?: string
   createdTo?: string
   isTimedOut?: boolean
+  partyUserId?: string
   page?: number
   size?: number
 }
@@ -250,5 +253,12 @@ export type CreateMatchingPolicyBody = {
 
 export type OpenDisputeBody = {
   reasonCode: string
+  reason: string
+}
+
+export type DisputeResolution = 'FORCE_COMPLETE' | 'FORCE_CANCEL' | 'RESUME'
+
+export type ResolveDisputeBody = {
+  resolution: DisputeResolution
   reason: string
 }

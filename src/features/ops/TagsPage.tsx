@@ -92,7 +92,7 @@ export function TagsPage() {
       </Surface>
 
       {isLoading ? (
-        <p className="text-sm text-text-secondary">불러오는 중…</p>
+        <p className="text-sm text-text-secondary">불러오는 중이에요…</p>
       ) : tags.length === 0 ? (
         <Surface>
           <EmptyState title="태그가 없습니다" />

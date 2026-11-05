@@ -5,6 +5,7 @@ import {
   DataTable,
   EmptyState,
   FilterBar,
+  FilterChip,
   Input,
   LinkCell,
   PageHeader,
@@ -179,12 +180,7 @@ export function BanksPage() {
       {chips.length > 0 ? (
         <div className="mb-3 flex flex-wrap gap-2">
           {chips.map((chip) => (
-            <span
-              key={chip}
-              className="inline-flex h-8 items-center rounded-full border border-border px-3 text-sm text-text-secondary"
-            >
-              {chip}
-            </span>
+            <FilterChip key={chip} label={chip} />
           ))}
         </div>
       ) : null}

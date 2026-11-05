@@ -144,6 +144,8 @@ export type UserOpsSnapshot = {
   completedTrades: number
   ongoingDisputes: number
   lifetimeDisputes: number
+  cancelledTrades: number
+  forceCompletedDisputes: number
   activeSessions: number
   needsPinUnlock: boolean
   bankName: string | null

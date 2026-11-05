@@ -58,25 +58,33 @@ Brit Admin 공통 UI. 페이지에서 임의 hex/색상 유틸을 쓰지 말고 
 | `LinkCell` | 테이블 드릴다운 링크 |
 | `Tabs` | 360·설정 탭 (`count`로 라벨 옆 숫자 Badge) |
 | `ActionMenu` | 헤더 관리 작업 등 경량 드롭다운 메뉴 |
-| `Section` | 섹션 제목 + 본문 |
+| `FilterChip` | 목록 칩 — `onClick`(큐 토글) / `onRemove`(해제) / 둘 다 없으면 읽기 전용 |
+| `AdminActionDrawer` | 운영 조치 Drawer (사유·Confirm과 조합) |
+| `ReasonField` | 조치 사유 입력 (서버 저장 필드만 정직하게 표기) |
+| `Section` | 섹션 제목 + 본문 (카드 없이 제목만 필요할 때) |
+| `WidgetCard` | Entity 360 개요·벤토 셀용 카드 (제목·액션·본문) |
+| `BentoGrid` / `BentoCell` | 12열 벤토 레이아웃 (`span`으로 너비) |
 | `DefinitionList` | 라벨/값 키-값 |
 | `Surface` | 보더 섹션 (필터 묶음·액션 패널·모달 내용) |
 | `Checklist` | 승인 등 확인 체크 |
 | `RelativeTime` | 경과 시간 |
 | `EmptyState` | 빈 상태 |
-| `ConfirmDialog` / `ConfirmationModal` | 단순 확인 (동일 API, ConfirmDialog 권장). `outcomes`로 결과 불릿 가능 |
-| `ActionDialog` | 사유 포함 위험/중요 조치 |
+| `ConfirmDialog` | 단순 확인. `outcomes`로 결과 불릿 가능 (신규 기본) |
+| `ConfirmationModal` | ConfirmDialog 구형 alias — `outcomes` 타입 미지원. 신규는 ConfirmDialog만 |
+| `ActionDialog` | 사유 포함 모달 (레거시). 신규 위험 조치는 AdminActionDrawer + ConfirmDialog |
 | `OutcomeNotice` | Drawer·Confirm용 "이 조치를 하면" 결과 안내 |
 | `FieldHint` | disabled·제한 사유 인라인 안내 |
 | `SummaryMetricCard` | 목록 상단 요약 지표(클릭 필터) |
+| `MetricWidget` | 상세 상단 대시보드 KPI(아이콘·힌트·드릴다운) |
+| `BalanceSummaryCard` | 자산 잔액 요약(총액 + 분해 + 메타). Coin·포인트 등 단위만 주입 |
 | `DataNotice` / `SampleBadge` | 페이지 범위·샘플/미연동 데이터 고지 |
 | `ToastProvider` / `useToast` | `push` + `success` / `error` / `info` |
 
 ## Page templates
 
 - **A List**: PageHeader → FilterBar → DataTable → Pagination
-- **B Work detail**: BackLink → PageHeader → DefinitionList/Section → Actions (ActionDialog)
-- **C Entity 360**: BackLink → PageHeader → (optional KPI row via `SummaryMetricCard`) → Tabs → Section + DefinitionList; 위험 조치는 헤더 `ActionMenu` 또는 ActionsPanel + Drawer
+- **B Work detail**: BackLink → PageHeader → DefinitionList/`Surface` → Actions (`AdminActionDrawer` + Confirm). 주문 상세처럼 조회 중심이면 Tabs + Surface만으로도 가능.
+- **C Entity 360**: BackLink → PageHeader → `MetricWidget` row → Tabs → **개요**는 `BentoGrid` + `WidgetCard`; 부가 탭은 Surface/DataTable 허용. 위험 조치는 헤더 `ActionMenu` (+ Drawer). 목록 필터 KPI는 `SummaryMetricCard` 유지.
 - **D Inbox**: full-bleed 3열 (예외)
 
 ## Layout
@@ -86,8 +94,9 @@ Brit Admin 공통 UI. 페이지에서 임의 hex/색상 유틸을 쓰지 말고 
 ## Rules
 
 1. Brand/상태 색·타이포는 CSS 변수만
-2. 흰 캔버스에서 카드 남발 금지 — FilterBar는 border-b, Surface는 조치 패널·모달에
-3. 정지/반려/탈퇴 등 위험 조치는 `ActionDialog` 또는 Drawer + `ConfirmDialog` + 필수 사유
+2. 흰 캔버스에서 카드 남발 금지 — FilterBar는 border-b, Surface는 조치 패널·모달. **예외**: Entity 360 개요 탭은 `BentoGrid` + `WidgetCard`로 구성
+3. 정지/반려/탈퇴 등 위험 조치는 `AdminActionDrawer` + 필수 사유 + `ConfirmDialog`(`danger` + `outcomes`)
 4. 새 화면은 위 템플릿 + 컴포넌트 조합으로만 구성
 5. 확인창 제목은 `~할까요?`, toast는 해요체 과거(`~했어요`)
 6. 위험 조치는 `danger` + `outcomes`에 되돌리기 경로를 명시
+7. UI 용어: 코드 `CoinLot` → 「들어온 Coin」, ledger → 「내역」, device session → 「로그인 기기」 (영문 enum 금지)

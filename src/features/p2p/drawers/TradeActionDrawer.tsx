@@ -11,14 +11,20 @@ import {
 } from '@/design-system'
 import { tradesApi } from '@/shared/api/trades'
 import { formatApiError } from '@/shared/api/types'
-import type { AdminTradeDetail } from '@/shared/types/p2p'
+import type { AdminTradeDetail, DisputeResolution } from '@/shared/types/p2p'
 import { useMutation } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 
-type ActionKind = 'late' | 'unpaid' | 'dispute'
+export type TradeActionKind =
+  | 'late'
+  | 'unpaid'
+  | 'dispute'
+  | 'forceComplete'
+  | 'forceCancel'
+  | 'resume'
 
 const COPY: Record<
-  ActionKind,
+  TradeActionKind,
   {
     title: string
     description: string
@@ -62,25 +68,78 @@ const COPY: Record<
   dispute: {
     title: '분쟁 전환',
     description:
-      '직접 판단하기 어려운 거래를 분쟁으로 넘겨요. 강제 완료·취소는 다음 단계에서 처리해요.',
+      '직접 판단하기 어려운 거래를 분쟁으로 넘겨요. 접수한 뒤 강제 완료·취소·재개로 판결해요.',
     outcomes: [
       '거래 상태가 분쟁으로 바뀌어요.',
       '분쟁 접수가 생성돼요.',
-      '이 단계에서 Coin을 이전하거나 강제 완료하지 않아요.',
+      'Coin은 이 단계에서 이전되지 않아요.',
     ],
     tone: 'warning',
     confirm: '이 거래를 분쟁으로 전환할까요?',
     next: '분쟁 접수',
     success: '분쟁을 접수했어요.',
   },
+  forceComplete: {
+    title: '강제 완료',
+    description:
+      '구매자 입금이 확인된 경우 Coin을 이전하고 거래를 완료해요.',
+    outcomes: [
+      'Coin이 구매자에게 이전돼요. 되돌리기 어려워요.',
+      '거래가 완료돼요.',
+      '분쟁이 종료돼요.',
+    ],
+    tone: 'danger',
+    confirm: '강제 완료할까요?',
+    next: '강제 완료',
+    success: '거래를 강제 완료했어요.',
+    danger: true,
+  },
+  forceCancel: {
+    title: '강제 취소',
+    description:
+      '입금이 없었거나 허위 신고로 판단되면 거래를 취소하고 예약을 해제해요.',
+    outcomes: [
+      '거래가 취소돼요.',
+      '판매 Coin 예약이 복구돼요.',
+      '분쟁이 종료돼요.',
+    ],
+    tone: 'danger',
+    confirm: '강제 취소할까요?',
+    next: '강제 취소',
+    success: '거래를 강제 취소했어요.',
+    danger: true,
+  },
+  resume: {
+    title: '입금 대기로 재개',
+    description:
+      '허위 신고 등으로 입금을 다시 받을 여지가 있으면 구매자 입금 대기로 돌려요.',
+    outcomes: [
+      '거래가 입금 대기로 바뀌어요.',
+      '입금 제한시간이 다시 계산돼요.',
+      '분쟁이 종료돼요.',
+    ],
+    tone: 'warning',
+    confirm: '입금 대기로 재개할까요?',
+    next: '재개',
+    success: '거래를 입금 대기로 재개했어요.',
+  },
 }
 
 const DISPUTE_REASONS = [
-  { value: 'PAYMENT_CONFIRMATION_REQUIRED', label: '입금 확인이 필요해요' },
-  { value: 'AMOUNT_MISMATCH', label: '입금 금액이 달라요' },
-  { value: 'SELLER_UNRESPONSIVE', label: '판매자가 확인하지 않아요' },
-  { value: 'OTHER', label: '기타' },
+  { value: 'ADMIN_OPENED', label: '관리자 접수' },
+  { value: 'NOT_RECEIVED', label: '입금 미수신' },
+  { value: 'SELLER_NO_CONFIRM', label: '판매자 미확인' },
+  { value: 'WRONG_AMOUNT', label: '입금 금액이 달라요' },
+  { value: 'WRONG_ACCOUNT', label: '계좌가 달라요' },
+  { value: 'FALSE_REPORT', label: '허위 입금 신고' },
 ]
+
+function resolutionOf(kind: TradeActionKind): DisputeResolution | null {
+  if (kind === 'forceComplete') return 'FORCE_COMPLETE'
+  if (kind === 'forceCancel') return 'FORCE_CANCEL'
+  if (kind === 'resume') return 'RESUME'
+  return null
+}
 
 export function TradeActionDrawer({
   open,
@@ -90,8 +149,8 @@ export function TradeActionDrawer({
   onDone,
 }: {
   open: boolean
-  kind: ActionKind | null
-  trade: AdminTradeDetail
+  kind: TradeActionKind | null
+  trade: Pick<AdminTradeDetail, 'id' | 'tradeNumber'>
   onClose: () => void
   onDone: () => Promise<void>
 }) {
@@ -119,8 +178,16 @@ export function TradeActionDrawer({
       if (kind === 'unpaid') {
         return tradesApi.confirmNonPayment(trade.id, reason.trim())
       }
-      return tradesApi.openDispute(trade.id, {
-        reasonCode,
+      if (kind === 'dispute') {
+        return tradesApi.openDispute(trade.id, {
+          reasonCode,
+          reason: reason.trim(),
+        })
+      }
+      const resolution = resolutionOf(kind)
+      if (!resolution) throw new Error('missing resolution')
+      return tradesApi.resolveDispute(trade.id, {
+        resolution,
         reason: reason.trim(),
       })
     },

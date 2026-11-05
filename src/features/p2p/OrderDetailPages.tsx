@@ -176,7 +176,7 @@ export function SellOrderDetailPage() {
       <Tabs
         items={[
           { id: 'summary', label: '요약' },
-          { id: 'lots', label: '잠금 Lot' },
+          { id: 'lots', label: '묶인 Coin' },
           {
             id: 'attempts',
             label: '매칭 시도',
@@ -240,7 +240,7 @@ export function SellOrderDetailPage() {
         </Section>
       ) : null}
       {tab === 'lots' ? (
-        <Section title="판매 주문 잠금 Lot">
+        <Section title="판매 주문에 묶인 Coin">
           {lotsQuery.isLoading ? (
             <p className="text-sm text-text-secondary">불러오는 중이에요…</p>
           ) : (
@@ -250,7 +250,7 @@ export function SellOrderDetailPage() {
               columns={[
                 {
                   key: 'lot',
-                  header: 'Lot',
+                  header: '기록 ID',
                   render: (r) => (
                     <span className="font-mono text-sm">{r.coinLotId}</span>
                   ),

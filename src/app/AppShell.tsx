@@ -8,6 +8,7 @@ import {
   ArrowLeftRight,
   Building2,
   ClipboardList,
+  Handshake,
   MessageSquare,
   Settings2,
   SlidersHorizontal,
@@ -55,7 +56,10 @@ const navGroups: NavGroup[] = [
   },
   {
     label: '기준정보',
-    items: [{ to: '/banks', label: '은행', icon: Building2 }],
+    items: [
+      { to: '/banks', label: '은행', icon: Building2 },
+      { to: '/partners', label: '업체', icon: Handshake },
+    ],
   },
   {
     label: '운영',

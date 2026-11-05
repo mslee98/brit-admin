@@ -11,12 +11,15 @@ import {
 } from 'react'
 
 type DrawerSize = 'sm' | 'md' | 'lg'
+type DrawerChrome = 'default' | 'none'
 
 type Props = {
   open: boolean
-  title: string
+  title?: string
   description?: string
   size?: DrawerSize
+  /** `none` lets the child own header/footer (Inbox Inspector). */
+  chrome?: DrawerChrome
   children: ReactNode
   footer?: ReactNode
   onClose: () => void
@@ -48,6 +51,7 @@ export function AdminActionDrawer({
   title,
   description,
   size = 'md',
+  chrome = 'default',
   children,
   footer,
   onClose,
@@ -55,7 +59,10 @@ export function AdminActionDrawer({
   const titleId = useId()
   const descriptionId = useId()
   const closeRef = useRef<HTMLButtonElement>(null)
+  const panelRef = useRef<HTMLElement>(null)
   const onCloseRef = useRef(onClose)
+  const labelledBy = chrome === 'default' && title ? titleId : undefined
+  const label = chrome === 'none' ? title || '상담 정보' : undefined
   const [mounted, setMounted] = useState(open)
   const [entered, setEntered] = useState(false)
   const closingRef = useRef(false)
@@ -104,8 +111,12 @@ export function AdminActionDrawer({
 
   useEffect(() => {
     if (!open || !entered) return
+    if (chrome === 'none') {
+      panelRef.current?.focus({ preventScroll: true })
+      return
+    }
     closeRef.current?.focus({ preventScroll: true })
-  }, [open, entered])
+  }, [open, entered, chrome])
 
   useEffect(() => {
     if (!mounted) return
@@ -146,42 +157,54 @@ export function AdminActionDrawer({
         onClick={requestClose}
       />
       <aside
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
-        aria-labelledby={titleId}
+        aria-labelledby={labelledBy}
+        aria-label={label}
         aria-describedby={description ? descriptionId : undefined}
+        tabIndex={chrome === 'none' ? -1 : undefined}
         className={cn(
-          'ds-drawer-panel absolute right-0 top-0 flex h-full max-w-full flex-col border-l border-border bg-surface shadow-sm will-change-transform',
+          'ds-drawer-panel absolute right-0 top-0 flex h-full max-w-full flex-col border-l border-border bg-surface shadow-sm outline-none will-change-transform',
           sizeClass[size],
         )}
         style={panelStyle}
       >
-        <header className="border-b border-border px-5 py-4">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <h2 id={titleId} className="text-base font-semibold text-text">
-                {title}
-              </h2>
-              {description ? (
-                <p
-                  id={descriptionId}
-                  className="mt-1 text-sm text-text-secondary"
-                >
-                  {description}
-                </p>
-              ) : null}
+        {chrome === 'default' ? (
+          <header className="border-b border-border px-5 py-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h2 id={titleId} className="text-base font-semibold text-text">
+                  {title}
+                </h2>
+                {description ? (
+                  <p
+                    id={descriptionId}
+                    className="mt-1 text-sm text-text-secondary"
+                  >
+                    {description}
+                  </p>
+                ) : null}
+              </div>
+              <Button
+                ref={closeRef}
+                variant="ghost"
+                size="sm"
+                onClick={requestClose}
+              >
+                닫기
+              </Button>
             </div>
-            <Button
-              ref={closeRef}
-              variant="ghost"
-              size="sm"
-              onClick={requestClose}
-            >
-              닫기
-            </Button>
-          </div>
-        </header>
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+          </header>
+        ) : null}
+        <div
+          className={cn(
+            'min-h-0 flex-1',
+            chrome === 'none'
+              ? 'flex flex-col overflow-hidden'
+              : 'overflow-y-auto px-5 py-4',
+          )}
+        >
           {children}
         </div>
         {footer ? (

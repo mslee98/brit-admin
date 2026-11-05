@@ -1,18 +1,24 @@
 import {
+  ActionMenu,
   AdminActionDrawer,
   BackLink,
   Badge,
+  BentoCell,
+  BentoGrid,
   Button,
   DataNotice,
   DataTable,
   DefinitionList,
   EmptyState,
   FieldHint,
+  labelUserStatus,
+  MetricWidget,
   PageHeader,
   Pagination,
   Section,
   Surface,
   Tabs,
+  WidgetCard,
 } from '@/design-system'
 import {
   ActivateAdminDrawer,
@@ -47,6 +53,7 @@ import type {
   AuditLogListItem,
 } from '@/shared/types/admin'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Monitor, Shield, UserRound } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
@@ -129,39 +136,93 @@ export function AdminDetailPage() {
     <div className="p-[var(--space-page)]">
       <BackLink to="/admins">← 관리자 목록</BackLink>
       <PageHeader
-        title={adminDisplayName(admin)}
-        description={`${admin.loginId} · 관리자 ID ${admin.id}`}
+        title={
+          <span className="inline-flex flex-wrap items-center gap-2">
+            <span>{adminDisplayName(admin)}</span>
+            <Badge tone={profile.isActive ? 'success' : 'warning'}>
+              {adminDutyLabel(profile.isActive)}
+            </Badge>
+            {profile.isLeader ? <Badge tone="brand">리더</Badge> : null}
+          </span>
+        }
+        description={`${admin.loginId} · 최근 로그인 ${formatDateTime(admin.lastLoginAt)}`}
         actions={
           sysAdmin ? (
             <div className="flex flex-col items-end gap-1">
-              {profile.isActive ? (
-                <>
+              <div className="flex flex-wrap justify-end gap-2">
+                {!profile.isActive ? (
                   <Button
-                    variant="danger"
                     size="sm"
-                    disabled={isSelf}
                     onClick={() =>
-                      setSearchParams({ tab: 'summary', action: 'deactivate' })
+                      setSearchParams({ tab: 'summary', action: 'activate' })
                     }
                   >
-                    일시 중지
+                    다시 켜기
                   </Button>
-                  {isSelf ? (
-                    <FieldHint tone="warning">
-                      {adminLabels.selfPauseHint}
-                    </FieldHint>
-                  ) : null}
-                </>
-              ) : (
-                <Button
-                  size="sm"
-                  onClick={() =>
-                    setSearchParams({ tab: 'summary', action: 'activate' })
-                  }
+                ) : null}
+                <ActionMenu
+                  items={[
+                    {
+                      id: 'profile',
+                      label: '등급·리더 바꾸기',
+                      onSelect: () =>
+                        setSearchParams({ tab: 'summary', action: 'profile' }),
+                    },
+                    {
+                      id: 'permissions',
+                      label: '수익·신원 조회 권한',
+                      onSelect: () =>
+                        setSearchParams({
+                          tab: 'summary',
+                          action: 'permissions',
+                        }),
+                    },
+                    {
+                      id: 'sessions',
+                      label: '로그인 강제 종료',
+                      onSelect: () =>
+                        setSearchParams({ tab: 'summary', action: 'sessions' }),
+                    },
+                    ...(profile.isActive && !isSelf
+                      ? [
+                          {
+                            id: 'deactivate',
+                            label: '일시 중지',
+                            onSelect: () =>
+                              setSearchParams({
+                                tab: 'summary',
+                                action: 'deactivate',
+                              }),
+                            tone: 'danger' as const,
+                          },
+                        ]
+                      : []),
+                    ...(!isSelf && admin.roles.length > 0
+                      ? [
+                          {
+                            id: 'revoke',
+                            label: '관리자 권한 빼기',
+                            onSelect: () =>
+                              setSearchParams({
+                                tab: 'summary',
+                                action: 'revoke',
+                              }),
+                            tone: 'danger' as const,
+                          },
+                        ]
+                      : []),
+                  ]}
                 >
-                  다시 켜기
-                </Button>
-              )}
+                  <Button variant="secondary" size="sm">
+                    관리 작업 ▾
+                  </Button>
+                </ActionMenu>
+              </div>
+              {isSelf ? (
+                <FieldHint tone="warning">
+                  {adminLabels.selfPauseHint}
+                </FieldHint>
+              ) : null}
             </div>
           ) : null
         }
@@ -169,33 +230,26 @@ export function AdminDetailPage() {
       {!sysAdmin ? (
         <DataNotice>{adminLabels.readOnlyNotice}</DataNotice>
       ) : null}
-      <Surface className="mb-5">
-        <div className="grid gap-4 lg:grid-cols-[1fr_auto]">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              {admin.roles.map((r) => (
-                <Badge key={r} tone={r === 'SYS_ADMIN' ? 'brand' : 'neutral'}>
-                  {adminRoleLabel(r)}
-                </Badge>
-              ))}
-              <span className="text-text-tertiary">|</span>
-              <Badge tone={profile.isActive ? 'success' : 'warning'}>
-                {adminDutyLabel(profile.isActive)}
-              </Badge>
-              {profile.isLeader ? <Badge tone="brand">리더</Badge> : null}
-              <Badge>Lv.{profile.adminLevel}</Badge>
-            </div>
-            <p className="mt-2 text-sm text-text-secondary">
-              최근 로그인 {formatDateTime(admin.lastLoginAt)} · 로그인 세션{' '}
-              {admin.activeSessionCount}건
-            </p>
-          </div>
-          <div className="max-w-xs text-right">
-            <p className="text-sm text-text-tertiary">{adminLabels.checkNow}</p>
-            <p className="mt-1 text-sm font-medium text-warning">{hint}</p>
-          </div>
-        </div>
-      </Surface>
+
+      <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <MetricWidget
+          label="역할"
+          value={admin.roles.map(adminRoleLabel).join(', ') || '—'}
+          icon={<Shield size={18} strokeWidth={1.75} />}
+        />
+        <MetricWidget
+          label="등급"
+          value={`Lv.${profile.adminLevel}`}
+          icon={<UserRound size={18} strokeWidth={1.75} />}
+        />
+        <MetricWidget
+          label="로그인 기기"
+          value={`${admin.activeSessionCount}대`}
+          icon={<Monitor size={18} strokeWidth={1.75} />}
+          onClick={() => setSearchParams({ tab: 'security' })}
+        />
+      </div>
+      <DataNotice className="mb-5">{hint}</DataNotice>
 
       <Tabs
         className="mb-5"
@@ -251,136 +305,102 @@ function SummaryTab({
   useEffect(() => {
     if (action === 'deactivate') setDeactivateOpen(true)
     if (action === 'activate') setActivateOpen(true)
+    if (action === 'profile') setProfileOpen(true)
+    if (action === 'permissions') setPermissionsOpen(true)
+    if (action === 'sessions') setSessionsOpen(true)
+    if (action === 'revoke') setRevokeRoleOpen(true)
   }, [action])
+
+  function clearAction() {
+    setSearchParams({ tab: 'summary' }, { replace: true })
+  }
 
   const profile = admin.adminProfile
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[1fr_280px]">
-      <Surface>
-        <Section title={adminLabels.tabSummary}>
-          <DefinitionList
-            columns={2}
-            items={[
-              { label: '로그인 ID', value: admin.loginId },
-              { label: '이름', value: admin.name ?? '—' },
-              { label: '사용자 상태', value: admin.status },
-              {
-                label: '역할',
-                value: admin.roles.map(adminRoleLabel).join(', ') || '—',
-              },
-              { label: '등급', value: `Lv.${profile.adminLevel}` },
-              { label: '리더', value: profile.isLeader ? '예' : '아니오' },
-              {
-                label: '수익 조회',
-                value: profile.canViewRevenue ? '허용' : '불가',
-              },
-              {
-                label: '신원 전체',
-                value: profile.canViewFullIdentity ? '허용' : '불가',
-              },
-              {
-                label: '운영 상태',
-                value: adminDutyLabel(profile.isActive),
-              },
-              {
-                label: '로그인 세션',
-                value: `${admin.activeSessionCount}건`,
-              },
-              {
-                label: '최근 로그인',
-                value: formatDateTime(admin.lastLoginAt),
-              },
-              {
-                label: '등록일',
-                value: formatDateTime(admin.createdAt),
-              },
-            ]}
-          />
-        </Section>
-      </Surface>
+    <>
       {sysAdmin ? (
-        <Surface>
-          <Section
-            title={adminLabels.actionsTitle}
-            description={adminLabels.actionsDescription}
-          >
-            <DataNotice className="mb-3">{ADMIN_DUTY_VS_REVOKE_HINT}</DataNotice>
-            <div className="flex flex-col gap-2">
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => setProfileOpen(true)}
-              >
-                등급·리더 바꾸기
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => setPermissionsOpen(true)}
-              >
-                수익·신원 조회 권한
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => setSessionsOpen(true)}
-              >
-                로그인 강제 종료
-              </Button>
-              {profile.isActive ? (
-                <div className="space-y-1">
-                  <Button
-                    variant="danger"
-                    size="sm"
-                    className="w-full"
-                    disabled={isSelf}
-                    onClick={() => setDeactivateOpen(true)}
-                  >
-                    일시 중지
-                  </Button>
-                  {isSelf ? (
-                    <FieldHint tone="warning">
-                      {adminLabels.selfPauseHint}
-                    </FieldHint>
-                  ) : null}
-                </div>
-              ) : (
-                <Button size="sm" onClick={() => setActivateOpen(true)}>
-                  다시 켜기
-                </Button>
-              )}
-              <div className="space-y-1">
-                <Button
-                  variant="danger"
-                  size="sm"
-                  className="w-full"
-                  disabled={isSelf || admin.roles.length === 0}
-                  onClick={() => setRevokeRoleOpen(true)}
-                >
-                  관리자 권한 빼기
-                </Button>
-                {isSelf ? (
-                  <FieldHint tone="warning">
-                    {adminLabels.selfRevokeHint}
-                  </FieldHint>
-                ) : null}
-              </div>
-            </div>
-          </Section>
-        </Surface>
+        <DataNotice className="mb-4">{ADMIN_DUTY_VS_REVOKE_HINT}</DataNotice>
       ) : null}
+      <BentoGrid>
+        <BentoCell span={8}>
+          <WidgetCard title={adminLabels.tabSummary}>
+            <DefinitionList
+              dense
+              columns={2}
+              items={[
+                { label: '로그인 ID', value: admin.loginId },
+                { label: '이름', value: admin.name ?? '—' },
+                {
+                  label: '사용자 상태',
+                  value: labelUserStatus(admin.status),
+                },
+                {
+                  label: '역할',
+                  value: admin.roles.map(adminRoleLabel).join(', ') || '—',
+                },
+                { label: '등급', value: `Lv.${profile.adminLevel}` },
+                { label: '리더', value: profile.isLeader ? '예' : '아니오' },
+                {
+                  label: '운영 상태',
+                  value: adminDutyLabel(profile.isActive),
+                },
+                {
+                  label: '로그인 기기',
+                  value: `${admin.activeSessionCount}대`,
+                },
+                {
+                  label: '최근 로그인',
+                  value: formatDateTime(admin.lastLoginAt),
+                },
+                {
+                  label: '등록일',
+                  value: formatDateTime(admin.createdAt),
+                },
+              ]}
+            />
+          </WidgetCard>
+        </BentoCell>
+        <BentoCell span={4}>
+          <WidgetCard title="조회 권한" fill>
+            <DefinitionList
+              dense
+              items={[
+                {
+                  label: '수익 조회',
+                  value: profile.canViewRevenue ? '허용' : '불가',
+                },
+                {
+                  label: '신원 전체',
+                  value: profile.canViewFullIdentity ? '허용' : '불가',
+                },
+              ]}
+            />
+            {isSelf ? (
+              <FieldHint className="mt-3" tone="warning">
+                {adminLabels.selfRevokeHint}
+              </FieldHint>
+            ) : null}
+          </WidgetCard>
+        </BentoCell>
+      </BentoGrid>
 
       <UpdateAdminProfileDrawer
         open={profileOpen}
         admin={admin}
-        onClose={() => setProfileOpen(false)}
+        onClose={() => {
+          setProfileOpen(false)
+          clearAction()
+        }}
         onDone={onRefresh}
       />
       <UpdateAdminPermissionsDrawer
         open={permissionsOpen}
         admin={admin}
-        onClose={() => setPermissionsOpen(false)}
+        onClose={() => {
+          setPermissionsOpen(false)
+          clearAction()
+        }}
         onDone={onRefresh}
       />
       <DeactivateAdminDrawer
@@ -388,7 +408,7 @@ function SummaryTab({
         admin={admin}
         onClose={() => {
           setDeactivateOpen(false)
-          setSearchParams({ tab: 'summary' })
+          clearAction()
         }}
         onDone={onRefresh}
       />
@@ -397,23 +417,29 @@ function SummaryTab({
         admin={admin}
         onClose={() => {
           setActivateOpen(false)
-          setSearchParams({ tab: 'summary' })
+          clearAction()
         }}
         onDone={onRefresh}
       />
       <RevokeAdminRoleDrawer
         open={revokeRoleOpen}
         admin={admin}
-        onClose={() => setRevokeRoleOpen(false)}
+        onClose={() => {
+          setRevokeRoleOpen(false)
+          clearAction()
+        }}
         onDone={onRefresh}
       />
       <RevokeAdminSessionsDrawer
         open={sessionsOpen}
         admin={admin}
-        onClose={() => setSessionsOpen(false)}
+        onClose={() => {
+          setSessionsOpen(false)
+          clearAction()
+        }}
         onDone={onRefresh}
       />
-    </div>
+    </>
   )
 }
 
@@ -511,7 +537,7 @@ function SecurityTab({
     <Surface>
       <Section
         title={adminLabels.tabSecurity}
-        description="로그인 세션을 확인하고 필요하면 모두 끝낼 수 있어요."
+        description="로그인 기기를 확인하고 필요하면 모두 끝낼 수 있어요."
         actions={
           sysAdmin ? (
             <Button variant="danger" size="sm" onClick={() => setOpen(true)}>
@@ -523,8 +549,8 @@ function SecurityTab({
         <DefinitionList
           items={[
             {
-              label: '로그인 세션',
-              value: `${admin.activeSessionCount}건`,
+              label: '로그인 기기',
+              value: `${admin.activeSessionCount}대`,
             },
             {
               label: '최근 로그인',

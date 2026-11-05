@@ -4,6 +4,8 @@ import { AdminDetailPage } from '@/features/admins/AdminDetailPage'
 import { AdminsPage } from '@/features/admins/AdminsPage'
 import { BankDetailPage } from '@/features/banks/BankDetailPage'
 import { BanksPage } from '@/features/banks/BanksPage'
+import { PartnerDetailPage } from '@/features/partners/PartnerDetailPage'
+import { PartnersPage } from '@/features/partners/PartnersPage'
 import { InboxPage } from '@/features/inbox/InboxPage'
 import { MacrosPage } from '@/features/ops/MacrosPage'
 import { RolesPage } from '@/features/ops/RolesPage'
@@ -50,6 +52,8 @@ export function AppRouter() {
           <Route path="admins/:adminId" element={<AdminDetailPage />} />
           <Route path="banks" element={<BanksPage />} />
           <Route path="banks/:bankId" element={<BankDetailPage />} />
+          <Route path="partners" element={<PartnersPage />} />
+          <Route path="partners/:partnerId" element={<PartnerDetailPage />} />
           <Route path="trades" element={<TradesPage />} />
           <Route path="trades/:tradeId" element={<TradeDetailPage />} />
           <Route path="orders" element={<OrdersPage />} />

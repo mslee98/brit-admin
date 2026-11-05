@@ -38,6 +38,29 @@ export function UserDetailHeader({
     <>최근 로그인 없음</>
   )
 
+  const dangerItems = [
+    ...(user.status === 'ACTIVE'
+      ? [
+          {
+            id: 'suspend',
+            label: '이용 정지',
+            onSelect: onSuspend,
+            tone: 'danger' as const,
+          },
+        ]
+      : []),
+    ...(user.status !== 'WITHDRAWN' && user.status !== 'PENDING'
+      ? [
+          {
+            id: 'withdraw',
+            label: '강제 탈퇴',
+            onSelect: onOpenWithdraw,
+            tone: 'danger' as const,
+          },
+        ]
+      : []),
+  ]
+
   return (
     <PageHeader
       title={
@@ -59,11 +82,6 @@ export function UserDetailHeader({
       }
       actions={
         <div className="flex items-center gap-2">
-          {user.status === 'ACTIVE' ? (
-            <Button variant="danger" size="sm" onClick={onSuspend}>
-              이용 정지
-            </Button>
-          ) : null}
           {user.status === 'SUSPENDED' ? (
             <Button size="sm" onClick={onUnsuspend}>
               이용 재개
@@ -81,7 +99,7 @@ export function UserDetailHeader({
             items={[
               {
                 id: 'sessions',
-                label: '세션 전체 종료',
+                label: '로그인 기기 전부 종료',
                 onSelect: onOpenSessions,
               },
               {
@@ -91,7 +109,7 @@ export function UserDetailHeader({
               },
               {
                 id: 'coin-adjust',
-                label: 'Coin 지급',
+                label: 'Coin 보정',
                 onSelect: onOpenCreditCoin,
               },
               {
@@ -100,16 +118,7 @@ export function UserDetailHeader({
                 onSelect: () => undefined,
                 disabled: true,
               },
-              ...(user.status !== 'WITHDRAWN' && user.status !== 'PENDING'
-                ? [
-                    {
-                      id: 'withdraw',
-                      label: '강제 탈퇴',
-                      onSelect: onOpenWithdraw,
-                      tone: 'danger' as const,
-                    },
-                  ]
-                : []),
+              ...dangerItems,
             ]}
           >
             <Button variant="secondary" size="sm">

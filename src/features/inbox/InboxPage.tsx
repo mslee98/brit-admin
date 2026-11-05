@@ -1,181 +1,372 @@
 import {
+  AdminActionDrawer,
   Badge,
-  ConversationStatusBadge,
   EmptyState,
   FilterBar,
+  FilterChip,
   Input,
+  RelativeTime,
   Select,
+  useToast,
 } from '@/design-system'
-import { ChatPane } from '@/features/inbox/ChatPane'
-import { CustomerDrawer } from '@/features/inbox/CustomerDrawer'
-import { MOCK_SESSION } from '@/mocks/data'
-import { inboxApi } from '@/shared/api/mock'
-import { cn, formatTime } from '@/shared/lib/utils'
-import type { Conversation } from '@/shared/types/chat'
-import { useQuery } from '@tanstack/react-query'
+import { DisputeWorkbenchPane } from '@/features/inbox/DisputeWorkbenchPane'
+import {
+  loadDisputeUnread,
+  saveDisputeUnread,
+} from '@/features/inbox/disputeUnread'
+import { InspectorSlot } from '@/features/inbox/InspectorSlot'
+import {
+  DEFAULT_CONTEXT_TAB,
+  DEFAULT_INSPECTOR_VIEW,
+  INSPECTOR_COLUMN_WIDTH_PX,
+  type ContextTabId,
+  type InspectorView,
+} from '@/features/inbox/inspectorView'
+import { useXlBreakpoint } from '@/features/inbox/useXlBreakpoint'
+import {
+  disputeQueueSubtitle,
+  disputeReasonLabel,
+  disputeReasonOptions,
+  disputeStatusLabel,
+  disputeStatusTone,
+} from '@/features/inbox/disputeCopy'
+import { disputesApi } from '@/shared/api/disputes'
+import { getSessionUser } from '@/shared/auth/session'
+import { cn, formatCoinAmount } from '@/shared/lib/utils'
+import {
+  DISPUTE_WS_EVENTS,
+  getAdminDisputeSocket,
+  type DisputeMessageCreatedPayload,
+  type DisputeQueueEventPayload,
+} from '@/shared/realtime/disputeSocket'
+import type { DisputeSearchParams } from '@/shared/types/disputes'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Inbox as InboxIcon } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
-type StatusFilter = Conversation['status'] | 'ALL'
+const SLA_UNASSIGNED_MINUTES = 15
+const SLA_ASSIGNED_MINUTES = 30
 
+type QueueFilter = 'mine' | 'unassigned' | 'urgent' | 'all'
+
+/** Inspector 상태는 여기만. Chat/Workbench는 inspector view와 분리해서 remount하지 않는다. */
 export function InboxPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const selectedId = searchParams.get('id')
+  const sessionUser = getSessionUser()
+  const queryClient = useQueryClient()
 
-  const [status, setStatus] = useState<StatusFilter>('ALL')
-  const [mineOnly, setMineOnly] = useState(false)
-  const [unreadOnly, setUnreadOnly] = useState(false)
+  const toast = useToast()
+  const [queue, setQueue] = useState<QueueFilter>('unassigned')
+  const [reasonCode, setReasonCode] = useState('')
   const [q, setQ] = useState('')
+  const [unreadById, setUnreadById] = useState<Record<string, number>>(() =>
+    loadDisputeUnread(sessionUser?.id ?? null),
+  )
+  const [inspectorView, setInspectorView] = useState<InspectorView>(
+    DEFAULT_INSPECTOR_VIEW,
+  )
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const [resolvePickerOpen, setResolvePickerOpen] = useState(false)
+  const lastContextTab = useRef<ContextTabId>(DEFAULT_CONTEXT_TAB)
+  const isXl = useXlBreakpoint()
 
-  const { data: conversations = [], isLoading } = useQuery({
-    queryKey: ['conversations', status, mineOnly, unreadOnly],
-    queryFn: () =>
-      inboxApi.listConversations({
-        status,
-        mineOnly,
-        unreadOnly,
-        assigneeId: MOCK_SESSION.id,
-      }),
+  const searchParamsForApi: DisputeSearchParams = {
+    assignee:
+      queue === 'unassigned'
+        ? 'unassigned'
+        : queue === 'mine'
+          ? 'me'
+          : undefined,
+    priority: queue === 'urgent' ? 'HIGH' : undefined,
+    reasonCode: reasonCode || undefined,
+    keyword: q.trim() || undefined,
+    size: 100,
+  }
+
+  const { data, isLoading } = useQuery({
+    queryKey: ['disputes', searchParamsForApi],
+    queryFn: () => disputesApi.search(searchParamsForApi),
   })
 
-  const filtered = useMemo(() => {
-    const query = q.trim().toLowerCase()
-    if (!query) return conversations
-    return conversations.filter(
-      (c) =>
-        c.subject.toLowerCase().includes(query) ||
-        c.lastMessagePreview.toLowerCase().includes(query),
-    )
-  }, [conversations, q])
+  const { data: unassignedPage } = useQuery({
+    queryKey: ['disputes', 'unassigned-count'],
+    queryFn: () =>
+      disputesApi.search({ assignee: 'unassigned', size: 1 }),
+  })
+  const unassignedCount = unassignedPage?.pagination.totalItems ?? 0
 
   useEffect(() => {
-    if (!selectedId && filtered.length > 0) {
-      setSearchParams({ id: filtered[0].id }, { replace: true })
+    const socket = getAdminDisputeSocket()
+    const invalidateQueue = () => {
+      void queryClient.invalidateQueries({ queryKey: ['disputes'] })
     }
-  }, [filtered, selectedId, setSearchParams])
+    const onResolved = () => {
+      invalidateQueue()
+      if (selectedId) {
+        void queryClient.invalidateQueries({ queryKey: ['dispute', selectedId] })
+        void queryClient.invalidateQueries({
+          queryKey: ['dispute-messages', selectedId],
+        })
+      }
+    }
+    const onOpened = (payload: DisputeQueueEventPayload) => {
+      invalidateQueue()
+      if (payload.disputeId !== selectedId) {
+        toast.info('새 분쟁이 접수됐어요')
+      }
+    }
+    const onMessage = (payload: DisputeMessageCreatedPayload) => {
+      if (payload.message.isInternal) return
+      if (payload.disputeId === selectedId) return
+      setUnreadById((prev) => ({
+        ...prev,
+        [payload.disputeId]: (prev[payload.disputeId] ?? 0) + 1,
+      }))
+    }
 
-  const selected = filtered.find((c) => c.id === selectedId) ?? null
+    socket.on(DISPUTE_WS_EVENTS.OPENED, onOpened)
+    socket.on(DISPUTE_WS_EVENTS.UPDATED, invalidateQueue)
+    socket.on(DISPUTE_WS_EVENTS.RESOLVED, onResolved)
+    socket.on(DISPUTE_WS_EVENTS.MESSAGE_CREATED, onMessage)
+    if (!socket.connected) socket.connect()
+
+    return () => {
+      socket.off(DISPUTE_WS_EVENTS.OPENED, onOpened)
+      socket.off(DISPUTE_WS_EVENTS.UPDATED, invalidateQueue)
+      socket.off(DISPUTE_WS_EVENTS.RESOLVED, onResolved)
+      socket.off(DISPUTE_WS_EVENTS.MESSAGE_CREATED, onMessage)
+    }
+  }, [queryClient, selectedId, toast])
+
+  useEffect(() => {
+    saveDisputeUnread(sessionUser?.id ?? null, unreadById)
+  }, [sessionUser?.id, unreadById])
+
+  const items = useMemo(() => {
+    const rows = data?.items ?? []
+    return [...rows].sort((a, b) => {
+      if (queue === 'all') {
+        const aUn = a.status === 'OPEN_UNASSIGNED' ? 0 : 1
+        const bUn = b.status === 'OPEN_UNASSIGNED' ? 0 : 1
+        if (aUn !== bUn) return aUn - bUn
+      }
+      return new Date(a.requestedAt).getTime() - new Date(b.requestedAt).getTime()
+    })
+  }, [data?.items, queue])
+  const firstId = items[0]?.id
+
+  useEffect(() => {
+    if (!selectedId && firstId) {
+      setSearchParams({ id: firstId }, { replace: true })
+    }
+  }, [firstId, selectedId, setSearchParams])
+
+  useEffect(() => {
+    setInspectorView(DEFAULT_INSPECTOR_VIEW)
+    lastContextTab.current = DEFAULT_CONTEXT_TAB
+    setSheetOpen(false)
+    setResolvePickerOpen(false)
+    if (selectedId) {
+      setUnreadById((prev) => {
+        if (!prev[selectedId]) return prev
+        const next = { ...prev }
+        delete next[selectedId]
+        return next
+      })
+    }
+  }, [selectedId])
+
+  function openInspector(next: InspectorView) {
+    if (next.kind === 'context') {
+      lastContextTab.current = next.tab
+    }
+    setInspectorView(next)
+    if (!isXl) setSheetOpen(true)
+  }
+
+  function backToContext() {
+    setInspectorView({ kind: 'context', tab: lastContextTab.current })
+  }
+
+  const inspector = selectedId ? (
+    <InspectorSlot
+      disputeId={selectedId}
+      view={inspectorView}
+      onViewChange={openInspector}
+      onBack={backToContext}
+      onResolve={() => setResolvePickerOpen(true)}
+    />
+  ) : (
+    <EmptyState
+      title="보조 정보"
+      description="분쟁을 선택하면 거래·사용자·이벤트가 표시됩니다."
+    />
+  )
 
   return (
     <div className="flex h-full min-h-0">
       <section className="flex w-[300px] shrink-0 flex-col border-r border-border bg-surface">
         <FilterBar>
           <Input
-            placeholder="상담 검색"
+            placeholder="분쟁·거래 번호"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             className="min-w-0 flex-1"
           />
           <Select
-            value={status}
-            onChange={(e) => setStatus(e.target.value as StatusFilter)}
+            value={reasonCode}
+            onChange={(e) => setReasonCode(e.target.value)}
           >
-            <option value="ALL">전체</option>
-            <option value="open">진행</option>
-            <option value="pending">대기</option>
-            <option value="done">완료</option>
+            {disputeReasonOptions.map((item) => (
+              <option key={item.value || 'all'} value={item.value}>
+                {item.label}
+              </option>
+            ))}
           </Select>
         </FilterBar>
-        <div className="flex gap-2 border-b border-border px-3 py-2">
+        <div className="flex flex-wrap gap-1.5 border-b border-border px-3 py-2">
           <FilterChip
-            active={mineOnly}
-            onClick={() => setMineOnly((v) => !v)}
-            label="내 상담"
+            active={queue === 'unassigned'}
+            onClick={() => setQueue('unassigned')}
+            label="미배정"
+            count={unassignedCount}
           />
           <FilterChip
-            active={unreadOnly}
-            onClick={() => setUnreadOnly((v) => !v)}
-            label="미읽음"
+            active={queue === 'mine'}
+            onClick={() => setQueue('mine')}
+            label="내 담당"
+          />
+          <FilterChip
+            active={queue === 'urgent'}
+            onClick={() => setQueue('urgent')}
+            label="긴급"
+          />
+          <FilterChip
+            active={queue === 'all'}
+            onClick={() => setQueue('all')}
+            label="전체"
           />
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto">
           {isLoading ? (
-            <p className="p-4 text-sm text-text-secondary">불러오는 중…</p>
-          ) : filtered.length === 0 ? (
+            <p className="p-4 text-sm text-text-secondary">불러오는 중이에요…</p>
+          ) : items.length === 0 ? (
             <EmptyState
-              title="상담이 없습니다"
-              description="필터를 바꾸거나 새 문의를 기다려 주세요."
+              title={
+                queue === 'unassigned'
+                  ? '미배정 분쟁이 없어요'
+                  : '분쟁이 없어요'
+              }
+              description={
+                queue === 'unassigned'
+                  ? '새 접수가 오면 여기 쌓여요. 다른 필터로 담당 건을 볼 수 있어요.'
+                  : '필터를 바꾸거나 새 분쟁을 기다려 주세요.'
+              }
               icon={<InboxIcon size={28} strokeWidth={1.5} />}
             />
           ) : (
-            filtered.map((c) => (
+            items.map((row) => {
+              const slaMinutes =
+                row.status === 'OPEN_UNASSIGNED'
+                  ? SLA_UNASSIGNED_MINUTES
+                  : SLA_ASSIGNED_MINUTES
+              const unread = unreadById[row.id] ?? 0
+              return (
               <button
-                key={c.id}
+                key={row.id}
                 type="button"
-                onClick={() => setSearchParams({ id: c.id })}
+                onClick={() => setSearchParams({ id: row.id })}
                 className={cn(
                   'w-full border-b border-border px-3.5 py-3 text-left transition-colors',
-                  selectedId === c.id ? 'bg-brand-soft' : 'hover:bg-bg',
+                  selectedId === row.id ? 'bg-brand-soft' : 'hover:bg-bg',
                 )}
               >
                 <div className="flex items-start justify-between gap-2">
                   <p className="truncate text-sm font-medium text-text">
-                    {c.subject}
+                    {disputeReasonLabel(row.reasonCode)}
                   </p>
-                  <span className="shrink-0 text-sm text-text-tertiary">
-                    {formatTime(c.lastMessageAt)}
-                  </span>
+                  <RelativeTime
+                    iso={row.requestedAt}
+                    warnAfterMinutes={slaMinutes}
+                    className="shrink-0 text-sm"
+                  />
                 </div>
+                <p className="mt-0.5 truncate text-sm text-text-tertiary">
+                  {row.disputeNumber}
+                </p>
                 <p className="mt-1 truncate text-sm text-text-secondary">
-                  {c.lastMessagePreview}
+                  {formatCoinAmount(row.paymentAmount)}원
+                </p>
+                <p className="mt-0.5 truncate text-sm text-text-tertiary">
+                  {disputeQueueSubtitle(row.reasonCode)}
                 </p>
                 <div className="mt-2 flex items-center gap-1.5">
-                  <ConversationStatusBadge status={c.status} />
-                  {c.unreadCount > 0 ? (
-                    <Badge tone="danger">{c.unreadCount}</Badge>
+                  <Badge tone={disputeStatusTone(row.status)}>
+                    {disputeStatusLabel(row.status)}
+                  </Badge>
+                  {row.status === 'OPEN_UNASSIGNED' &&
+                  minutesSince(row.requestedAt) >= SLA_UNASSIGNED_MINUTES ? (
+                    <Badge tone="danger">대기 지연</Badge>
+                  ) : null}
+                  {unread > 0 ? (
+                    <Badge tone="brand">안읽음 {unread}</Badge>
                   ) : null}
                 </div>
               </button>
-            ))
+              )
+            })
           )}
         </div>
       </section>
 
-      <section className="flex min-w-0 flex-1 flex-col bg-surface">
-        {selected ? (
-          <ChatPane conversation={selected} />
+      <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-surface">
+        {selectedId ? (
+          <DisputeWorkbenchPane
+            disputeId={selectedId}
+            sessionUserId={sessionUser?.id ?? null}
+            onInspect={openInspector}
+            showResolveFooter={!isXl && !sheetOpen}
+            resolvePickerOpen={resolvePickerOpen}
+            onOpenResolve={() => setResolvePickerOpen(true)}
+            onCloseResolve={() => setResolvePickerOpen(false)}
+          />
         ) : (
           <EmptyState
-            title="상담을 선택하세요"
-            description="왼쪽 목록에서 처리할 문의를 고르면 대화가 표시됩니다."
+            title="분쟁을 선택하세요"
+            description="왼쪽 목록에서 처리할 분쟁을 고르면 상담 화면이 열려요."
             icon={<InboxIcon size={28} strokeWidth={1.5} />}
           />
         )}
       </section>
 
-      <section className="hidden w-[300px] shrink-0 border-l border-border bg-surface xl:flex xl:flex-col">
-        {selected ? (
-          <CustomerDrawer customerId={selected.customerId} />
-        ) : (
-          <EmptyState title="고객 정보" description="상담을 선택하면 표시됩니다." />
-        )}
-      </section>
+      {/* xl: 인라인. 미만: chrome=none Sheet. 전환 시 Slot만 remount되고 Chat은 유지된다. */}
+      {isXl ? (
+        <section
+          className="flex shrink-0 flex-col border-l border-border bg-surface"
+          style={{ width: INSPECTOR_COLUMN_WIDTH_PX }}
+        >
+          {inspector}
+        </section>
+      ) : (
+        <AdminActionDrawer
+          chrome="none"
+          size="sm"
+          open={Boolean(selectedId && sheetOpen)}
+          title="상담 정보"
+          onClose={() => setSheetOpen(false)}
+        >
+          {inspector}
+        </AdminActionDrawer>
+      )}
     </div>
   )
 }
 
-function FilterChip({
-  active,
-  onClick,
-  label,
-}: {
-  active: boolean
-  onClick: () => void
-  label: string
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        'h-9 rounded-ds-sm px-3 text-sm font-medium transition-colors',
-        active
-          ? 'bg-brand text-white'
-          : 'bg-bg text-text-secondary hover:text-text',
-      )}
-    >
-      {label}
-    </button>
+function minutesSince(iso: string): number {
+  return Math.max(
+    0,
+    Math.floor((Date.now() - new Date(iso).getTime()) / 60_000),
   )
 }

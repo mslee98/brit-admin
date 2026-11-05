@@ -51,14 +51,20 @@ export function ReasonField({
           onChange={(e) => onChange({ ...value, detail: e.target.value })}
         />
       </FormField>
-      <FormField label="사용자 안내 문구" hint="선택">
+      <FormField
+        label="사용자 안내 문구"
+        hint="선택 · 아직 서버에 저장되지 않아요"
+      >
         <Input
           value={value.userMessage}
           placeholder="사용자에게 보여줄 안내 (선택)"
           onChange={(e) => onChange({ ...value, userMessage: e.target.value })}
         />
       </FormField>
-      <FormField label="내부 메모" hint="감사 로그용 · 선택">
+      <FormField
+        label="내부 메모"
+        hint="선택 · 아직 서버에 저장되지 않아요. 상세 사유만 저장돼요"
+      >
         <Textarea
           rows={2}
           value={value.internalMemo}

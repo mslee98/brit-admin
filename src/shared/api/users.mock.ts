@@ -262,6 +262,8 @@ export const usersMockApi = {
       ongoingTradeAmount,
       lifetimeTrades,
       completedTrades,
+      cancelledTrades: Math.abs(hashFromId(user.id + 'cancel')) % 4,
+      forceCompletedDisputes: Math.abs(hashFromId(user.id + 'force')) % 3,
       ongoingDisputes,
       lifetimeDisputes,
       activeSessions,

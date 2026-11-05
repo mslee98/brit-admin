@@ -1,30 +1,43 @@
 import {
+  ActionMenu,
   BackLink,
   Badge,
+  BentoCell,
+  BentoGrid,
   Button,
   DataNotice,
   DataTable,
   DefinitionList,
   EmptyState,
+  MetricWidget,
   PageHeader,
-  Section,
-  Surface,
   Tabs,
+  WidgetCard,
 } from '@/design-system'
-import { TradeActionDrawer } from '@/features/p2p/drawers/TradeActionDrawer'
+import {
+  disputeReasonLabel,
+  disputeStatusLabel,
+} from '@/features/inbox/disputeCopy'
+import {
+  TradeActionDrawer,
+  type TradeActionKind,
+} from '@/features/p2p/drawers/TradeActionDrawer'
 import {
   formatSeconds,
+  tradeActorTypeLabel,
   tradeEventLabel,
   tradeLabels,
   tradeStatusLabel,
   tradeStatusTone,
 } from '@/features/p2p/lib/p2pCopy'
+import type { DisputeStatus } from '@/shared/types/disputes'
 import { tradesApi } from '@/shared/api/trades'
 import { ApiError } from '@/shared/api/types'
 import { canManageTradeExceptions } from '@/shared/auth/session'
 import { formatCoinAmount, formatDateTime } from '@/shared/lib/utils'
 import type { AdminTradeEvent } from '@/shared/types/p2p'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Banknote, Coins, Clock3 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
@@ -35,7 +48,7 @@ const TABS = [
 ] as const
 
 type TabId = (typeof TABS)[number]['id']
-type ActionKind = 'late' | 'unpaid' | 'dispute'
+type ActionKind = TradeActionKind
 
 export function TradeDetailPage() {
   const { tradeId = '' } = useParams()
@@ -107,46 +120,108 @@ export function TradeDetailPage() {
     trade.status !== 'COMPLETED' &&
     trade.status !== 'CANCELLED' &&
     trade.status !== 'DISPUTED'
+  const canResolve = canException && trade.status === 'DISPUTED'
+  const hasActions = canLate || canUnpaid || canDispute || canResolve
+
+  const menuItems = [
+    ...(canLate
+      ? [
+          {
+            id: 'late',
+            label: tradeLabels.actionLate,
+            onSelect: () => setAction('late'),
+          },
+        ]
+      : []),
+    ...(canDispute
+      ? [
+          {
+            id: 'dispute',
+            label: tradeLabels.actionDispute,
+            onSelect: () => setAction('dispute'),
+          },
+        ]
+      : []),
+    ...(canResolve
+      ? [
+          {
+            id: 'resume',
+            label: tradeLabels.actionResume,
+            onSelect: () => setAction('resume'),
+          },
+        ]
+      : []),
+    ...(canUnpaid
+      ? [
+          {
+            id: 'unpaid',
+            label: tradeLabels.actionUnpaid,
+            onSelect: () => setAction('unpaid'),
+            tone: 'danger' as const,
+          },
+        ]
+      : []),
+    ...(canResolve
+      ? [
+          {
+            id: 'forceComplete',
+            label: tradeLabels.actionForceComplete,
+            onSelect: () => setAction('forceComplete'),
+            tone: 'danger' as const,
+          },
+          {
+            id: 'forceCancel',
+            label: tradeLabels.actionForceCancel,
+            onSelect: () => setAction('forceCancel'),
+            tone: 'danger' as const,
+          },
+        ]
+      : []),
+  ]
 
   return (
     <div className="p-[var(--space-page)]">
       <BackLink to="/trades">← 거래 목록</BackLink>
       <PageHeader
-        title={trade.tradeNumber}
+        title={
+          <span className="inline-flex flex-wrap items-center gap-2">
+            <span>{trade.tradeNumber}</span>
+            <Badge tone={tradeStatusTone(trade.status)}>
+              {tradeStatusLabel(trade.status)}
+            </Badge>
+          </span>
+        }
         description={`${trade.buyer.name} ↔ ${trade.seller.name}`}
         actions={
-          <div className="flex flex-wrap justify-end gap-2">
-            {canLate ? (
-              <Button size="sm" onClick={() => setAction('late')}>
-                {tradeLabels.actionLate}
+          hasActions ? (
+            <ActionMenu items={menuItems}>
+              <Button variant="secondary" size="sm">
+                예외 조치 ▾
               </Button>
-            ) : null}
-            {canUnpaid ? (
-              <Button
-                variant="danger"
-                size="sm"
-                onClick={() => setAction('unpaid')}
-              >
-                {tradeLabels.actionUnpaid}
-              </Button>
-            ) : null}
-            {canDispute ? (
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => setAction('dispute')}
-              >
-                {tradeLabels.actionDispute}
-              </Button>
-            ) : null}
-          </div>
+            </ActionMenu>
+          ) : null
         }
       />
-      <div className="mb-4">
-        <Badge tone={tradeStatusTone(trade.status)}>
-          {tradeStatusLabel(trade.status)}
-        </Badge>
+
+      <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <MetricWidget
+          label="Coin"
+          value={formatCoinAmount(trade.coinAmount)}
+          icon={<Coins size={18} strokeWidth={1.75} />}
+        />
+        <MetricWidget
+          label="입금액"
+          value={`${formatCoinAmount(trade.paymentAmount)}원`}
+          icon={<Banknote size={18} strokeWidth={1.75} />}
+        />
+        <MetricWidget
+          label="입금 제한"
+          value={formatSeconds(trade.buyerPaymentTimeoutSeconds)}
+          icon={<Clock3 size={18} strokeWidth={1.75} />}
+          hint={formatDateTime(trade.buyerPaymentDueAt)}
+        />
       </div>
+
       <Tabs
         items={[...TABS]}
         value={tab}
@@ -155,28 +230,17 @@ export function TradeDetailPage() {
       />
 
       {tab === 'summary' ? (
-        <div className="flex flex-col gap-6">
-          <Section title="거래 정보">
-            <Surface>
+        <BentoGrid>
+          <BentoCell span={8}>
+            <WidgetCard title="거래 정보">
               <DefinitionList
+                dense
                 columns={2}
                 items={[
                   { label: '거래번호', value: trade.tradeNumber },
                   {
                     label: '상태',
                     value: tradeStatusLabel(trade.status),
-                  },
-                  {
-                    label: 'Coin',
-                    value: formatCoinAmount(trade.coinAmount),
-                  },
-                  {
-                    label: '입금액',
-                    value: formatCoinAmount(trade.paymentAmount),
-                  },
-                  {
-                    label: '입금 제한',
-                    value: `${formatDateTime(trade.buyerPaymentDueAt)} (${formatSeconds(trade.buyerPaymentTimeoutSeconds)})`,
                   },
                   {
                     label: '판매자 확인 제한',
@@ -198,16 +262,18 @@ export function TradeDetailPage() {
                   },
                   {
                     label: '완료/취소',
-                    value: formatDateTime(trade.completedAt ?? trade.cancelledAt),
+                    value: formatDateTime(
+                      trade.completedAt ?? trade.cancelledAt,
+                    ),
                   },
                 ]}
               />
-            </Surface>
-          </Section>
-          <Section title="당사자">
-            <Surface>
+            </WidgetCard>
+          </BentoCell>
+          <BentoCell span={4}>
+            <WidgetCard title="당사자" fill>
               <DefinitionList
-                columns={2}
+                dense
                 items={[
                   {
                     label: '구매자',
@@ -255,14 +321,15 @@ export function TradeDetailPage() {
                   },
                 ]}
               />
-            </Surface>
-          </Section>
-          <Section title="판매자 입금 계좌">
-            <DataNotice>
-              거래 생성 시점 스냅샷이에요. 사용자의 현재 계좌와 다를 수 있어요.
-            </DataNotice>
-            <Surface>
+            </WidgetCard>
+          </BentoCell>
+          <BentoCell span={trade.dispute ? 6 : 12}>
+            <WidgetCard title="판매자 입금 계좌">
+              <DataNotice className="mb-3">
+                거래 생성 시점 스냅샷이에요. 사용자의 현재 계좌와 다를 수 있어요.
+              </DataNotice>
               <DefinitionList
+                dense
                 columns={2}
                 items={[
                   { label: '은행', value: trade.sellerBankAccount.bankName },
@@ -277,31 +344,48 @@ export function TradeDetailPage() {
                   },
                 ]}
               />
-            </Surface>
-          </Section>
+            </WidgetCard>
+          </BentoCell>
           {trade.dispute ? (
-            <Section title="분쟁">
-              <Surface>
+            <BentoCell span={6}>
+              <WidgetCard title="분쟁" fill>
                 <DefinitionList
-                  columns={2}
+                  dense
                   items={[
-                    { label: '분쟁번호', value: trade.dispute.disputeNumber },
-                    { label: '상태', value: trade.dispute.status },
-                    { label: '사유 코드', value: trade.dispute.reasonCode },
+                    {
+                      label: '분쟁번호',
+                      value: trade.dispute.disputeNumber,
+                    },
+                    {
+                      label: '상태',
+                      value: disputeStatusLabel(
+                        trade.dispute.status as DisputeStatus,
+                      ),
+                    },
+                    {
+                      label: '사유',
+                      value: disputeReasonLabel(trade.dispute.reasonCode),
+                    },
                     {
                       label: '접수',
                       value: formatDateTime(trade.dispute.requestedAt),
                     },
+                    {
+                      label: '담당자',
+                      value: trade.dispute.assignedAdminUserId
+                        ? `담당 ${trade.dispute.assignedAdminUserId.slice(0, 8)}…`
+                        : '미배정',
+                    },
                   ]}
                 />
-              </Surface>
-            </Section>
+              </WidgetCard>
+            </BentoCell>
           ) : null}
-        </div>
+        </BentoGrid>
       ) : null}
 
       {tab === 'events' ? (
-        <Section title="거래 이벤트">
+        <WidgetCard title="거래 이벤트">
           <DataTable<AdminTradeEvent>
             rows={trade.events}
             rowKey={(r) => `${r.eventCode}-${r.createdAt}`}
@@ -316,13 +400,13 @@ export function TradeDetailPage() {
                 header: '상태',
                 render: (r) =>
                   r.newStatus
-                    ? `${r.previousStatus ?? '—'} → ${tradeStatusLabel(r.newStatus)}`
+                    ? `${r.previousStatus ? tradeStatusLabel(r.previousStatus) : '—'} → ${tradeStatusLabel(r.newStatus)}`
                     : '—',
               },
               {
                 key: 'actor',
                 header: '행위자',
-                render: (r) => r.actorType,
+                render: (r) => tradeActorTypeLabel(r.actorType),
               },
               {
                 key: 'at',
@@ -331,14 +415,14 @@ export function TradeDetailPage() {
               },
             ]}
           />
-        </Section>
+        </WidgetCard>
       ) : null}
 
       {tab === 'lots' ? (
-        <Section title="배정 Coin Lot">
+        <WidgetCard title="배정된 들어온 Coin">
           {!canException ? (
             <EmptyState
-              title="Coin Lot는 리더 또는 시스템 관리자만 볼 수 있어요"
+              title="들어온 Coin은 리더 또는 시스템 관리자만 볼 수 있어요"
               description="일반 관리자는 거래 요약만 확인할 수 있어요."
             />
           ) : lotsQuery.isLoading ? (
@@ -350,7 +434,7 @@ export function TradeDetailPage() {
               columns={[
                 {
                   key: 'lot',
-                  header: 'Lot',
+                  header: '기록 ID',
                   render: (r) => (
                     <span className="font-mono text-sm">{r.coinLotId}</span>
                   ),
@@ -373,7 +457,7 @@ export function TradeDetailPage() {
               ]}
             />
           )}
-        </Section>
+        </WidgetCard>
       ) : null}
 
       <TradeActionDrawer

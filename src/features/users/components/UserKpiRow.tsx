@@ -1,11 +1,16 @@
-import { SummaryMetricCard } from '@/design-system'
+import { MetricWidget } from '@/design-system'
 import {
   formatCompletionRate,
   formatOpsCount,
 } from '@/features/users/lib/opsFormat'
-import { bankStatusDisplayLabel } from '@/features/users/lib/userDisplay'
 import { formatCoinAmount } from '@/shared/lib/utils'
-import type { UserBankAccountStatus, UserOpsSnapshot } from '@/shared/types/user'
+import type { UserOpsSnapshot } from '@/shared/types/user'
+import {
+  ArrowLeftRight,
+  ChartColumn,
+  Coins,
+  ShieldAlert,
+} from 'lucide-react'
 
 type TabId =
   | 'summary'
@@ -19,22 +24,26 @@ type TabId =
 
 type Props = {
   opsSnapshot?: UserOpsSnapshot
-  bankStatus: UserBankAccountStatus
   onNavigateTab: (tab: TabId) => void
 }
 
-export function UserKpiRow({
-  opsSnapshot,
-  bankStatus,
-  onNavigateTab,
-}: Props) {
+/**
+ * 상단 운영 KPI — 거래 판단에 바로 쓰는 4개.
+ * 계좌 상태는 개요 「계정·거래 자격」/「등록 계좌」위젯으로 이동.
+ */
+export function UserKpiRow({ opsSnapshot, onNavigateTab }: Props) {
   const totalCoin = opsSnapshot?.totalCoin
-  const sellable = opsSnapshot?.sellableCoin
+  const available = opsSnapshot?.availableCoin
   const locked = opsSnapshot?.lockedCoin
+  const coinHintParts: string[] = []
+  if (available != null) {
+    coinHintParts.push(`사용 가능 ${formatCoinAmount(available)}`)
+  }
+  if (locked != null) {
+    coinHintParts.push(`보류 ${formatCoinAmount(locked)}`)
+  }
   const coinHint =
-    sellable != null && locked != null
-      ? `판매가능 ${formatCoinAmount(sellable)} · 잠금 ${formatCoinAmount(locked)}`
-      : undefined
+    coinHintParts.length > 0 ? coinHintParts.join(' · ') : undefined
 
   const ongoing = opsSnapshot?.ongoingTrades
   const ongoingAmount = opsSnapshot?.ongoingTradeAmount
@@ -42,7 +51,7 @@ export function UserKpiRow({
     ongoingAmount != null
       ? `${formatCoinAmount(ongoingAmount)}원`
       : ongoing === 0
-        ? '진행 없음'
+        ? '대기 중 없음'
         : undefined
 
   const lifetime = opsSnapshot?.lifetimeTrades
@@ -53,45 +62,38 @@ export function UserKpiRow({
   const ongoingDisputes = opsSnapshot?.ongoingDisputes
   const disputeHint =
     ongoingDisputes != null
-      ? `진행 ${ongoingDisputes.toLocaleString('ko-KR')}건`
+      ? `진행 중 ${ongoingDisputes.toLocaleString('ko-KR')}건`
       : undefined
 
-  const bankLabel = bankStatusDisplayLabel(bankStatus)
-  const bankHint = [opsSnapshot?.bankName, opsSnapshot?.accountNumberMasked]
-    .filter(Boolean)
-    .join(' ')
-
   return (
-    <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-      <SummaryMetricCard
-        label="보유 Coin"
+    <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <MetricWidget
+        label="총 보유 Coin"
         value={totalCoin != null ? formatCoinAmount(totalCoin) : '—'}
         hint={coinHint}
+        icon={<Coins size={18} strokeWidth={1.75} />}
         onClick={() => onNavigateTab('coin')}
       />
-      <SummaryMetricCard
-        label="진행 거래"
+      <MetricWidget
+        label="진행 중 거래"
         value={formatOpsCount(ongoing, '건')}
         hint={tradeHint}
+        icon={<ArrowLeftRight size={18} strokeWidth={1.75} />}
         onClick={() => onNavigateTab('orders')}
       />
-      <SummaryMetricCard
+      <MetricWidget
         label="누적 거래"
         value={formatOpsCount(lifetime, '건')}
         hint={lifetimeHint === '—' ? undefined : lifetimeHint}
+        icon={<ChartColumn size={18} strokeWidth={1.75} />}
         onClick={() => onNavigateTab('orders')}
       />
-      <SummaryMetricCard
+      <MetricWidget
         label="분쟁"
         value={formatOpsCount(disputes, '건')}
         hint={disputeHint}
+        icon={<ShieldAlert size={18} strokeWidth={1.75} />}
         onClick={() => onNavigateTab('disputes')}
-      />
-      <SummaryMetricCard
-        label="계좌"
-        value={bankLabel}
-        hint={bankHint || undefined}
-        onClick={() => onNavigateTab('accountReview')}
       />
     </div>
   )

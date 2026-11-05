@@ -175,7 +175,7 @@ export const adminActionCopy = {
   },
   revokeSessions: {
     drawerTitle: '로그인 강제 종료',
-    drawerDescription: '대상 관리자의 로그인 세션을 모두 끝해요.',
+    drawerDescription: '대상 관리자의 로그인 기기를 모두 끝내요.',
     outcomes: [
       '지금 로그인된 기기가 모두 로그아웃돼요',
       '관리자 역할과 운영 상태는 그대로예요',
@@ -186,11 +186,11 @@ export const adminActionCopy = {
     confirmTitle: '모든 기기에서 로그아웃시킬까요?',
     confirmDescription: '대상 관리자는 다시 로그인해야 해요.',
     confirmLabel: '모두 로그아웃',
-    successToast: '로그인 세션을 끝냈어요.',
+    successToast: '로그인 기기를 끝냈어요.',
     danger: true,
   },
 } as const satisfies Record<string, AdminActionCopy>
 
 export function revokeSessionsSuccessToast(count: number): string {
-  return `로그인 세션 ${count}개를 끝냈어요.`
+  return `로그인 기기 ${count}대를 끝냈어요.`
 }

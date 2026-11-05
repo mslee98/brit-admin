@@ -1,15 +1,18 @@
 import {
+  ActionMenu,
   BackLink,
   Badge,
+  BentoCell,
+  BentoGrid,
   Button,
   DataNotice,
   DefinitionList,
   EmptyState,
   FieldHint,
+  MetricWidget,
   OutcomeNotice,
   PageHeader,
-  Section,
-  Surface,
+  WidgetCard,
   Tabs,
 } from '@/design-system'
 import {
@@ -28,6 +31,7 @@ import { ApiError } from '@/shared/api/types'
 import { canListBanks, canWriteBanks } from '@/shared/auth/session'
 import { formatDateTime } from '@/shared/lib/utils'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { CalendarClock, Hash, Power } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
@@ -87,8 +91,8 @@ export function BankDetailPage() {
         <EmptyState
           title={bankLabels.emptyNoPermissionTitle}
           description={bankLabels.emptyNoPermissionDescription}
-          actionLabel="홈으로"
-          onAction={() => navigate('/users')}
+          actionLabel="목록으로"
+          onAction={() => navigate('/banks')}
         />
       </div>
     )
@@ -127,40 +131,29 @@ export function BankDetailPage() {
     )
   }
 
+  const maintenance = formatDailyMaintenance(
+    bank.dailyMaintenanceStart,
+    bank.dailyMaintenanceEnd,
+  )
+
   return (
     <div className="p-[var(--space-page)]">
       <BackLink to="/banks">← 은행 목록</BackLink>
       <PageHeader
         title={
-          <span className="inline-flex items-center gap-3">
+          <span className="inline-flex flex-wrap items-center gap-3">
             <BankIcon bank={bank} size={28} />
-            {bank.name}
+            <span>{bank.name}</span>
+            <Badge tone={bank.isActive ? 'success' : 'neutral'}>
+              {bankStatusLabel(bank.isActive)}
+            </Badge>
           </span>
         }
-        description={`코드 ${bank.code} · ID ${bank.id}`}
+        description={`코드 ${bank.code} · 수정 ${formatDateTime(bank.updatedAt)}`}
         actions={
           canWrite ? (
             <div className="flex flex-wrap justify-end gap-2">
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() =>
-                  setSearchParams({ tab: 'summary', action: 'edit' })
-                }
-              >
-                정보 수정
-              </Button>
-              {bank.isActive ? (
-                <Button
-                  variant="danger"
-                  size="sm"
-                  onClick={() =>
-                    setSearchParams({ tab: 'summary', action: 'deactivate' })
-                  }
-                >
-                  비활성화
-                </Button>
-              ) : (
+              {!bank.isActive ? (
                 <Button
                   size="sm"
                   onClick={() =>
@@ -169,23 +162,59 @@ export function BankDetailPage() {
                 >
                   활성화
                 </Button>
-              )}
+              ) : null}
+              <ActionMenu
+                items={[
+                  {
+                    id: 'edit',
+                    label: '정보 수정',
+                    onSelect: () =>
+                      setSearchParams({ tab: 'summary', action: 'edit' }),
+                  },
+                  ...(bank.isActive
+                    ? [
+                        {
+                          id: 'deactivate',
+                          label: '비활성화',
+                          onSelect: () =>
+                            setSearchParams({
+                              tab: 'summary',
+                              action: 'deactivate',
+                            }),
+                          tone: 'danger' as const,
+                        },
+                      ]
+                    : []),
+                ]}
+              >
+                <Button variant="secondary" size="sm">
+                  관리 작업 ▾
+                </Button>
+              </ActionMenu>
             </div>
           ) : null
         }
       />
       {!canWrite ? <DataNotice>{bankLabels.readOnlyNotice}</DataNotice> : null}
-      <Surface className="mb-5">
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge tone={bank.isActive ? 'success' : 'neutral'}>
-            {bankStatusLabel(bank.isActive)}
-          </Badge>
-          <Badge>순서 {bank.sortOrder}</Badge>
-          <span className="text-sm text-text-secondary">
-            수정 {formatDateTime(bank.updatedAt)}
-          </span>
-        </div>
-      </Surface>
+
+      <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <MetricWidget
+          label="상태"
+          value={bankStatusLabel(bank.isActive)}
+          icon={<Power size={18} strokeWidth={1.75} />}
+        />
+        <MetricWidget
+          label="노출 순서"
+          value={bank.sortOrder}
+          icon={<Hash size={18} strokeWidth={1.75} />}
+        />
+        <MetricWidget
+          label="일일 점검"
+          value={maintenance}
+          icon={<CalendarClock size={18} strokeWidth={1.75} />}
+          onClick={() => setSearchParams({ tab: 'maintenance' })}
+        />
+      </div>
 
       <Tabs
         items={[...TABS]}
@@ -194,83 +223,55 @@ export function BankDetailPage() {
       />
 
       {tab === 'summary' ? (
-        <div className="mt-5 grid gap-5 lg:grid-cols-[1fr_280px]">
-          <Section title="기본 정보">
-            <DefinitionList
-              items={[
-                { label: '은행 코드', value: bank.code },
-                { label: '이름', value: bank.name },
-                { label: '아이콘 키', value: bank.iconKey ?? '—' },
-                { label: 'SVG 파일명', value: bank.svgFilename ?? '—' },
-                {
-                  label: '아이콘',
-                  value: bank.iconUrl ? (
-                    <span className="inline-flex items-center gap-2">
-                      <BankIcon bank={bank} size={24} />
-                      <span className="text-sm text-text-tertiary break-all">
-                        {bank.iconUrl}
-                      </span>
-                    </span>
-                  ) : (
-                    '—'
-                  ),
-                },
-                { label: '노출 순서', value: String(bank.sortOrder) },
-                {
-                  label: '상태',
-                  value: bankStatusLabel(bank.isActive),
-                },
-                {
-                  label: '등록',
-                  value: formatDateTime(bank.createdAt),
-                },
-                {
-                  label: '수정',
-                  value: formatDateTime(bank.updatedAt),
-                },
-              ]}
-            />
-            <FieldHint className="mt-3">{bankLabels.codeImmutableHint}</FieldHint>
-          </Section>
-          {canWrite ? (
-            <Surface>
-              <h3 className="text-sm font-semibold text-text">
-                {bankLabels.actionsTitle}
-              </h3>
-              <p className="mt-1 text-sm text-text-secondary">
-                {bankLabels.actionsDescription}
-              </p>
-              <div className="mt-4 flex flex-col gap-2">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  className="w-full"
-                  onClick={() => setEditOpen(true)}
-                >
-                  정보 수정
-                </Button>
-                {bank.isActive ? (
-                  <Button
-                    variant="danger"
-                    size="sm"
-                    className="w-full"
-                    onClick={() => setDeactivateOpen(true)}
-                  >
-                    비활성화
-                  </Button>
-                ) : (
-                  <Button
-                    size="sm"
-                    className="w-full"
-                    onClick={() => setActivateOpen(true)}
-                  >
-                    활성화
-                  </Button>
-                )}
+        <BentoGrid className="mt-5">
+          <BentoCell span={8}>
+            <WidgetCard title="기본 정보">
+              <DefinitionList
+                dense
+                items={[
+                  { label: '은행 코드', value: bank.code },
+                  { label: '이름', value: bank.name },
+                  { label: '노출 순서', value: String(bank.sortOrder) },
+                  {
+                    label: '상태',
+                    value: bankStatusLabel(bank.isActive),
+                  },
+                  {
+                    label: '등록',
+                    value: formatDateTime(bank.createdAt),
+                  },
+                  {
+                    label: '수정',
+                    value: formatDateTime(bank.updatedAt),
+                  },
+                ]}
+              />
+              <FieldHint className="mt-3">
+                {bankLabels.codeImmutableHint}
+              </FieldHint>
+            </WidgetCard>
+          </BentoCell>
+          <BentoCell span={4}>
+            <WidgetCard title="앱 아이콘" fill>
+              <div className="flex flex-col items-start gap-3">
+                <BankIcon bank={bank} size={40} />
+                <DefinitionList
+                  dense
+                  items={[
+                    {
+                      label: '아이콘 파일',
+                      value: bank.svgFilename ?? '—',
+                    },
+                    {
+                      label: '식별 키',
+                      value: bank.iconKey ?? '—',
+                    },
+                  ]}
+                />
               </div>
-            </Surface>
-          ) : null}
-        </div>
+            </WidgetCard>
+          </BentoCell>
+        </BentoGrid>
       ) : null}
 
       {tab === 'maintenance' ? (
@@ -279,15 +280,13 @@ export function BankDetailPage() {
             items={[bankLabels.maintenanceAdvisory]}
             tone="neutral"
           />
-          <Section title="점검 안내">
+          <WidgetCard title="점검 안내">
             <DefinitionList
+              dense
               items={[
                 {
                   label: '일일 점검',
-                  value: formatDailyMaintenance(
-                    bank.dailyMaintenanceStart,
-                    bank.dailyMaintenanceEnd,
-                  ),
+                  value: maintenance,
                 },
                 {
                   label: '정기 점검 규칙',
@@ -306,7 +305,7 @@ export function BankDetailPage() {
                 },
               ]}
             />
-          </Section>
+          </WidgetCard>
         </div>
       ) : null}
 

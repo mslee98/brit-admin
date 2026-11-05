@@ -1,25 +1,22 @@
+import { CoinLedgerDetailDrawer } from '@/features/users/components/coin/CoinLedgerDetailDrawer'
+import { CoinLotDetailDrawer } from '@/features/users/components/coin/CoinLotDetailDrawer'
 import {
-  Badge,
-  Button,
-  DataNotice,
-  DataTable,
-  EmptyState,
-  Pagination,
-  Section,
-  SummaryMetricCard,
-} from '@/design-system'
+  UserCoinLedgerPanel,
+} from '@/features/users/components/coin/UserCoinLedgerPanel'
+import {
+  UserCoinLotsPanel,
+  type LotFilter,
+} from '@/features/users/components/coin/UserCoinLotsPanel'
+import { UserWalletPanel } from '@/features/users/components/coin/UserWalletPanel'
 import { CreditCoinDrawer } from '@/features/users/drawers/CreditCoinDrawer'
-import {
-  coinLedgerTypeLabel,
-  coinLotStatusLabel,
-  coinLotStatusTone,
-  coinSourceTypeLabel,
-} from '@/features/users/lib/coinCopy'
-import { ApiError, formatApiError } from '@/shared/api/types'
+import { ApiError } from '@/shared/api/types'
 import { coinsApi } from '@/shared/api/coins'
-import { formatCoinAmount, formatDateTime } from '@/shared/lib/utils'
-import type { CoinWallet } from '@/shared/types/coin'
-import type { UserStatus } from '@/shared/types/user'
+import type {
+  CoinHistoryItem,
+  CoinLotItem,
+  CoinWallet,
+} from '@/shared/types/coin'
+import type { UserStatus, WalletStatus } from '@/shared/types/user'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
@@ -40,6 +37,7 @@ export function UserCoinTab({
   userId,
   userName,
   userStatus,
+  walletStatus,
   creditOpen,
   onCreditOpenChange,
   onCredited,
@@ -47,13 +45,22 @@ export function UserCoinTab({
   userId: string
   userName: string
   userStatus: UserStatus
+  walletStatus: WalletStatus
   creditOpen: boolean
   onCreditOpenChange: (open: boolean) => void
   onCredited: () => Promise<void>
 }) {
   const [historyPage, setHistoryPage] = useState(1)
   const [lotsPage, setLotsPage] = useState(1)
-  const canCredit = userStatus === 'ACTIVE'
+  const [lotFilter, setLotFilter] = useState<LotFilter>('ALL')
+  const [ledgerKeyword, setLedgerKeyword] = useState('')
+  const [ledgerTypeFilter, setLedgerTypeFilter] = useState('ALL')
+  const [ledgerBalanceFilter, setLedgerBalanceFilter] = useState('ALL')
+  const [selectedLot, setSelectedLot] = useState<CoinLotItem | null>(null)
+  const [selectedEntry, setSelectedEntry] = useState<CoinHistoryItem | null>(
+    null,
+  )
+  const canAdjust = userStatus === 'ACTIVE'
 
   const walletQuery = useQuery({
     queryKey: ['user', userId, 'coins', 'wallet'],
@@ -80,204 +87,72 @@ export function UserCoinTab({
     queryFn: () => coinsApi.getLots(userId, { page: lotsPage, size: PAGE_SIZE }),
   })
 
-  const wallet = walletQuery.data
+  const lastChangedAt = historyQuery.data?.items[0]?.createdAt
 
   return (
-    <div className="space-y-8">
-      <Section
-        title="지갑"
-        description="판매 가능 Coin만 판매 주문에 쓸 수 있어요."
-        actions={
-          <Button
-            size="sm"
-            disabled={!canCredit}
-            onClick={() => onCreditOpenChange(true)}
-          >
-            Coin 지급
-          </Button>
-        }
-      >
-        {!canCredit ? (
-          <DataNotice className="mb-4">
-            ACTIVE 사용자에게만 Coin을 지급할 수 있어요.
-          </DataNotice>
-        ) : null}
-        {walletQuery.isLoading ? (
-          <p className="text-sm text-text-secondary">불러오는 중이에요…</p>
-        ) : walletQuery.isError ? (
-          <EmptyState
-            title="지갑을 불러오지 못했어요"
-            description={formatApiError(walletQuery.error)}
-          />
-        ) : wallet ? (
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <SummaryMetricCard
-              label="판매 불가"
-              value={formatCoinAmount(wallet.nonSellableBalance)}
-              hint={
-                wallet.lockedNonSellableBalance !== '0'
-                  ? `잠금 ${formatCoinAmount(wallet.lockedNonSellableBalance)}`
-                  : undefined
-              }
-            />
-            <SummaryMetricCard
-              label="판매 가능"
-              value={formatCoinAmount(wallet.sellableBalance)}
-              hint={
-                wallet.lockedSellableBalance !== '0'
-                  ? `잠금 ${formatCoinAmount(wallet.lockedSellableBalance)}`
-                  : undefined
-              }
-            />
-            <SummaryMetricCard
-              label="잠금"
-              value={formatCoinAmount(wallet.lockedBalance)}
-            />
-            <SummaryMetricCard
-              label="전체"
-              value={formatCoinAmount(wallet.totalBalance)}
-              hint={`사용 가능 ${formatCoinAmount(wallet.availableBalance)}`}
-            />
-          </div>
-        ) : null}
-      </Section>
+    <div className="space-y-4">
+      <UserWalletPanel
+        wallet={walletQuery.data}
+        walletStatus={walletStatus}
+        lastChangedAt={lastChangedAt}
+        loading={walletQuery.isLoading}
+        error={walletQuery.isError ? walletQuery.error : undefined}
+        canAdjust={canAdjust}
+        onAdjust={() => onCreditOpenChange(true)}
+      />
 
-      <Section title="Coin Lot">
-        {lotsQuery.isLoading ? (
-          <p className="text-sm text-text-secondary">불러오는 중이에요…</p>
-        ) : lotsQuery.isError ? (
-          <EmptyState
-            title="Lot을 불러오지 못했어요"
-            description={formatApiError(lotsQuery.error)}
-          />
-        ) : (
-          <>
-            <DataTable
-              rows={lotsQuery.data?.items ?? []}
-              rowKey={(r) => r.id}
-              columns={[
-                {
-                  key: 'source',
-                  header: '출처',
-                  render: (r) => coinSourceTypeLabel(r.sourceType),
-                },
-                {
-                  key: 'sellable',
-                  header: '판매',
-                  render: (r) => (
-                    <Badge tone={r.sellable ? 'brand' : 'neutral'}>
-                      {r.sellable ? '가능' : '불가'}
-                    </Badge>
-                  ),
-                },
-                {
-                  key: 'remaining',
-                  header: '잔여',
-                  render: (r) => formatCoinAmount(r.remainingAmount),
-                },
-                {
-                  key: 'locked',
-                  header: '잠금',
-                  render: (r) => formatCoinAmount(r.lockedAmount),
-                },
-                {
-                  key: 'original',
-                  header: '최초',
-                  render: (r) => formatCoinAmount(r.originalAmount),
-                },
-                {
-                  key: 'status',
-                  header: '상태',
-                  render: (r) => (
-                    <Badge tone={coinLotStatusTone(r.status)}>
-                      {coinLotStatusLabel(r.status)}
-                    </Badge>
-                  ),
-                },
-                {
-                  key: 'created',
-                  header: '생성',
-                  render: (r) => formatDateTime(r.createdAt),
-                },
-              ]}
-            />
-            <Pagination
-              page={lotsPage}
-              size={PAGE_SIZE}
-              total={lotsQuery.data?.pagination.totalItems ?? 0}
-              onPageChange={setLotsPage}
-            />
-          </>
-        )}
-      </Section>
+      <UserCoinLotsPanel
+        lots={lotsQuery.data?.items ?? []}
+        totalItems={lotsQuery.data?.pagination.totalItems ?? 0}
+        page={lotsPage}
+        pageSize={PAGE_SIZE}
+        filter={lotFilter}
+        loading={lotsQuery.isLoading}
+        error={lotsQuery.isError ? lotsQuery.error : undefined}
+        onFilterChange={(next) => {
+          setLotFilter(next)
+        }}
+        onPageChange={setLotsPage}
+        onSelectLot={setSelectedLot}
+      />
 
-      <Section title="원장">
-        {historyQuery.isLoading ? (
-          <p className="text-sm text-text-secondary">불러오는 중이에요…</p>
-        ) : historyQuery.isError ? (
-          <EmptyState
-            title="원장을 불러오지 못했어요"
-            description={formatApiError(historyQuery.error)}
-          />
-        ) : (
-          <>
-            <DataTable
-              rows={historyQuery.data?.items ?? []}
-              rowKey={(r) => r.id}
-              columns={[
-                {
-                  key: 'type',
-                  header: '유형',
-                  render: (r) => coinLedgerTypeLabel(r.type),
-                },
-                {
-                  key: 'dir',
-                  header: '방향',
-                  render: (r) => (
-                    <Badge tone={r.direction === 'IN' ? 'success' : 'danger'}>
-                      {r.direction === 'IN' ? '입금' : '출금'}
-                    </Badge>
-                  ),
-                },
-                {
-                  key: 'amount',
-                  header: '금액',
-                  render: (r) => formatCoinAmount(r.amount),
-                },
-                {
-                  key: 'balance',
-                  header: '잔액 구분',
-                  render: (r) =>
-                    r.balanceType === 'SELLABLE' ? '판매 가능' : '판매 불가',
-                },
-                {
-                  key: 'created',
-                  header: '시각',
-                  render: (r) => formatDateTime(r.createdAt),
-                },
-              ]}
-            />
-            <Pagination
-              page={historyPage}
-              size={PAGE_SIZE}
-              total={historyQuery.data?.pagination.totalItems ?? 0}
-              onPageChange={setHistoryPage}
-            />
-          </>
-        )}
-      </Section>
+      <UserCoinLedgerPanel
+        entries={historyQuery.data?.items ?? []}
+        totalItems={historyQuery.data?.pagination.totalItems ?? 0}
+        page={historyPage}
+        pageSize={PAGE_SIZE}
+        keyword={ledgerKeyword}
+        typeFilter={ledgerTypeFilter}
+        balanceFilter={ledgerBalanceFilter}
+        loading={historyQuery.isLoading}
+        error={historyQuery.isError ? historyQuery.error : undefined}
+        onKeywordChange={setLedgerKeyword}
+        onTypeFilterChange={setLedgerTypeFilter}
+        onBalanceFilterChange={setLedgerBalanceFilter}
+        onPageChange={setHistoryPage}
+        onSelectEntry={setSelectedEntry}
+      />
 
       <CreditCoinDrawer
         open={creditOpen}
         userId={userId}
         userName={userName}
-        wallet={wallet}
+        wallet={walletQuery.data}
         onClose={() => onCreditOpenChange(false)}
         onCredited={async () => {
           setHistoryPage(1)
           setLotsPage(1)
           await onCredited()
         }}
+      />
+
+      <CoinLotDetailDrawer
+        lot={selectedLot}
+        onClose={() => setSelectedLot(null)}
+      />
+      <CoinLedgerDetailDrawer
+        entry={selectedEntry}
+        onClose={() => setSelectedEntry(null)}
       />
     </div>
   )

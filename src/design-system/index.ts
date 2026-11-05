@@ -1,7 +1,16 @@
 import { ActionDialog } from './ActionDialog'
 import { ActionMenu, type ActionMenuItem } from './ActionMenu'
+import {
+  Autocomplete,
+  type AutocompleteOptionState,
+} from './Autocomplete'
 import { BackLink } from './BackLink'
 import { Badge } from './Badge'
+import {
+  BalanceSummaryCard,
+  type BalanceBreakdownItem,
+} from './BalanceSummaryCard'
+import { BentoCell, BentoGrid } from './BentoGrid'
 import { Button } from './Button'
 import { Checklist } from './Checklist'
 import { ConfirmationModal } from './ConfirmationModal'
@@ -11,6 +20,7 @@ import { DataTable } from './DataTable'
 import { DefinitionList } from './DefinitionList'
 import { EmptyState } from './EmptyState'
 import { FieldHint } from './FieldHint'
+import { FilterChip } from './FilterChip'
 import { FilterBar, Input, Select, Textarea } from './Form'
 import {
   CheckboxField,
@@ -19,7 +29,11 @@ import {
 } from './FormField'
 import { ImpactSummary } from './ImpactSummary'
 import { LinkCell } from './LinkCell'
-import { OutcomeNotice } from './OutcomeNotice'
+import { MetricWidget } from './MetricWidget'
+import {
+  OutcomeNotice,
+  type OutcomeNoticeItem,
+} from './OutcomeNotice'
 import { PageHeader } from './PageHeader'
 import { Pagination } from './Pagination'
 import { RelativeTime } from './RelativeTime'
@@ -29,6 +43,9 @@ import { Section } from './Section'
 import {
   BankAccountStatusBadge,
   ConversationStatusBadge,
+  labelBankAccountStatus,
+  labelUserStatus,
+  labelWalletStatus,
   StatusBadge,
   UserStatusBadge,
   WalletStatusBadge,
@@ -37,6 +54,8 @@ import { SummaryMetricCard } from './SummaryMetricCard'
 import { Surface } from './Surface'
 import { Tabs } from './Tabs'
 import { ToastProvider, useToast } from './Toast'
+import { UserSearchField } from './UserSearchField'
+import { WidgetCard } from './WidgetCard'
 
 /**
  * Brit Admin mini design system
@@ -51,10 +70,19 @@ export {
   ActionDialog,
   ActionMenu,
   type ActionMenuItem,
+  Autocomplete,
+  type AutocompleteOptionState,
   BackLink,
   Badge,
+  BalanceSummaryCard,
+  type BalanceBreakdownItem,
   BankAccountStatusBadge,
+  BentoCell,
+  BentoGrid,
   Button,
+  labelBankAccountStatus,
+  labelUserStatus,
+  labelWalletStatus,
   Checklist,
   CheckboxField,
   ConfirmationModal,
@@ -68,12 +96,15 @@ export {
   EmptyState,
   FieldHint,
   FilterBar,
+  FilterChip,
   FormField,
   FormStack,
   ImpactSummary,
   Input,
   LinkCell,
+  MetricWidget,
   OutcomeNotice,
+  type OutcomeNoticeItem,
   PageHeader,
   Pagination,
   ReasonField,
@@ -89,6 +120,8 @@ export {
   Textarea,
   ToastProvider,
   useToast,
+  UserSearchField,
   UserStatusBadge,
   WalletStatusBadge,
+  WidgetCard,
 }

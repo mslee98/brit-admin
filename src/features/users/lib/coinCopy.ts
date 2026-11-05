@@ -14,9 +14,44 @@ export function coinLedgerTypeLabel(type: string): string {
       return 'P2P 이전(출금)'
     case 'P2P_TRANSFER_IN':
       return 'P2P 이전(입금)'
+    case 'PARTNER_CHARGE':
+      return '업체 충전'
+    case 'PARTNER_REDEEM':
+      return '업체 환전'
     default:
       return type
   }
+}
+
+/** 잠금·해제는 소비가 아니므로 내역에서 시각적으로 구분 */
+export function isCoinLockLedgerType(type: string): boolean {
+  return type === 'SELL_ORDER_LOCKED' || type === 'SELL_ORDER_RELEASED'
+}
+
+export function coinBalanceTypeLabel(
+  balanceType: 'SELLABLE' | 'NON_SELLABLE' | string,
+): string {
+  if (balanceType === 'SELLABLE') return '판매 가능'
+  if (balanceType === 'NON_SELLABLE') return '판매 불가'
+  return balanceType
+}
+
+export function coinReferenceLabel(reference?: {
+  type: string
+  id: string | null
+}): string {
+  if (!reference?.id) return '—'
+  const prefix =
+    reference.type === 'TRADE'
+      ? 'TR'
+      : reference.type === 'EXCHANGE'
+        ? 'EX'
+        : reference.type === 'ORDER'
+          ? 'OR'
+          : reference.type === 'LOT'
+            ? 'LOT'
+            : reference.type.slice(0, 2).toUpperCase()
+  return `${prefix}-${reference.id.slice(0, 8)}…`
 }
 
 export function coinSourceTypeLabel(sourceType: string): string {

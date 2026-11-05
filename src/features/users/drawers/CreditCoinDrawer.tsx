@@ -8,6 +8,7 @@ import {
   ImpactSummary,
   Input,
   OutcomeNotice,
+  Select,
   Textarea,
   useToast,
 } from '@/design-system'
@@ -87,8 +88,8 @@ export function CreditCoinDrawer({
     <>
       <AdminActionDrawer
         open={open}
-        title="Coin 지급"
-        description={`${userName}에게 Coin을 지급해요. 판매 가능 Coin은 시스템 관리자만 줄 수 있어요.`}
+        title="Coin 보정"
+        description={`${userName} 지갑을 보정해요. 현재는 지급만 가능하고, 차감 API는 연동 예정이에요.`}
         size="md"
         onClose={onClose}
         footer={
@@ -104,22 +105,30 @@ export function CreditCoinDrawer({
                 setConfirmOpen(true)
               }}
             >
-              지급하기
+              보정 확인
             </Button>
           </div>
         }
       >
         <FormStack gap="4">
           <OutcomeNotice
+            tone="warning"
             items={[
-              '지급은 원장에 ADMIN_CREDIT으로 남아요.',
+              '조정하면 들어온 Coin·내역·잔액이 함께 갱신돼요.',
+              '내역에 관리자 지급으로 남아 나중에 추적할 수 있어요.',
               sellable
                 ? '판매 가능 Coin은 판매 주문에 바로 쓸 수 있어요.'
                 : '판매 불가 Coin은 사용만 가능하고 판매 주문에는 쓸 수 없어요.',
             ]}
           />
+          <FormField label="보정 유형">
+            <Select value="CREDIT" disabled onChange={() => undefined}>
+              <option value="CREDIT">지급</option>
+              <option value="DEBIT">차감 (연동 예정)</option>
+            </Select>
+          </FormField>
           <FormField
-            label="지급 금액"
+            label="보정 금액"
             hint="양의 정수만 입력해요. 콤마는 넣지 마세요."
             error={
               amount.length > 0 && !amountValid
@@ -149,7 +158,7 @@ export function CreditCoinDrawer({
           ) : null}
           <FormField
             label="사유"
-            hint="원장·감사 로그에 남아요."
+            hint="내역·감사 로그에 남아요."
             error={
               reason.length > 1000 ? '사유는 1000자까지예요.' : undefined
             }
@@ -163,7 +172,7 @@ export function CreditCoinDrawer({
           </FormField>
           {wallet && amountValid ? (
             <ImpactSummary
-              title="지급 후 잔액"
+              title="보정 후 잔액"
               items={[
                 {
                   label: '판매 불가',
@@ -181,15 +190,15 @@ export function CreditCoinDrawer({
       </AdminActionDrawer>
       <ConfirmDialog
         open={confirmOpen}
-        title="Coin을 지급할까요?"
+        title="Coin을 보정할까요?"
         description={`${formatCoinAmount(amount.trim())} Coin을 ${
           sellable ? '판매 가능' : '판매 불가'
         }로 지급해요.`}
-        confirmLabel="지급"
+        confirmLabel="보정"
         error={error}
         outcomes={[
           `${formatCoinAmount(amount.trim())} Coin이 지갑에 더해져요.`,
-          '원장과 Lot이 함께 생성돼요.',
+          '들어온 Coin·내역·잔액과 감사 로그가 함께 기록돼요.',
         ]}
         onClose={() => setConfirmOpen(false)}
         onConfirm={async () => {
@@ -197,7 +206,7 @@ export function CreditCoinDrawer({
           try {
             await mutation.mutateAsync()
             await onCredited()
-            toast.success('Coin을 지급했어요.')
+            toast.success('Coin을 보정했어요.')
             onClose()
           } catch (e) {
             setError(formatApiError(e))

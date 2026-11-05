@@ -1,0 +1,218 @@
+import { httpRequest } from '@/shared/api/httpClient'
+import type { PageResult } from '@/shared/api/types'
+import type {
+  AssignPartnerMemberBody,
+  CreatePartnerBody,
+  CreatePartnerClientBody,
+  CreatePartnerFeePolicyBody,
+  Partner,
+  PartnerClient,
+  PartnerClientIssued,
+  PartnerDashboard,
+  PartnerFeePolicy,
+  PartnerMember,
+  PartnerSearchParams,
+  UpdatePartnerBody,
+  UpdatePartnerClientBody,
+  UpdatePartnerMemberBody,
+} from '@/shared/types/partner'
+
+function buildQuery(params: PartnerSearchParams): string {
+  const sp = new URLSearchParams()
+  if (params.page) sp.set('page', String(params.page))
+  if (params.size) sp.set('size', String(params.size))
+  if (params.keyword?.trim()) sp.set('keyword', params.keyword.trim())
+  if (params.status && params.status !== 'ALL') {
+    sp.set('status', params.status)
+  }
+  const q = sp.toString()
+  return q ? `?${q}` : ''
+}
+
+export const partnersHttpApi = {
+  search(params: PartnerSearchParams = {}) {
+    return httpRequest<PageResult<Partner>>(
+      `/admin/partners${buildQuery(params)}`,
+    )
+  },
+
+  getDetail(partnerId: string) {
+    return httpRequest<Partner>(`/admin/partners/${partnerId}`)
+  },
+
+  getDashboard(partnerId: string) {
+    return httpRequest<PartnerDashboard>(
+      `/admin/partners/${partnerId}/dashboard`,
+    )
+  },
+
+  create(body: CreatePartnerBody) {
+    return httpRequest<Partner>('/admin/partners', {
+      method: 'POST',
+      body,
+    })
+  },
+
+  update(partnerId: string, body: UpdatePartnerBody) {
+    return httpRequest<Partner>(`/admin/partners/${partnerId}`, {
+      method: 'PATCH',
+      body,
+    })
+  },
+
+  suspend(partnerId: string, reason: string) {
+    return httpRequest<void>(`/admin/partners/${partnerId}/suspend`, {
+      method: 'POST',
+      body: { reason },
+      empty: true,
+    })
+  },
+
+  resume(partnerId: string, reason: string) {
+    return httpRequest<void>(`/admin/partners/${partnerId}/resume`, {
+      method: 'POST',
+      body: { reason },
+      empty: true,
+    })
+  },
+
+  terminate(partnerId: string, reason: string) {
+    return httpRequest<void>(`/admin/partners/${partnerId}/terminate`, {
+      method: 'POST',
+      body: { reason },
+      empty: true,
+    })
+  },
+
+  listMembers(partnerId: string) {
+    return httpRequest<PartnerMember[]>(
+      `/admin/partners/${partnerId}/members`,
+    )
+  },
+
+  assignMember(partnerId: string, body: AssignPartnerMemberBody) {
+    return httpRequest<PartnerMember>(
+      `/admin/partners/${partnerId}/members`,
+      {
+        method: 'POST',
+        body,
+      },
+    )
+  },
+
+  reassignMember(partnerId: string, body: AssignPartnerMemberBody) {
+    return httpRequest<PartnerMember>(
+      `/admin/partners/${partnerId}/members/reassign`,
+      {
+        method: 'POST',
+        body,
+      },
+    )
+  },
+
+  updateMember(
+    partnerId: string,
+    memberId: string,
+    body: UpdatePartnerMemberBody,
+  ) {
+    return httpRequest<PartnerMember>(
+      `/admin/partners/${partnerId}/members/${memberId}`,
+      {
+        method: 'PATCH',
+        body,
+      },
+    )
+  },
+
+  removeMember(partnerId: string, memberId: string, reason: string) {
+    return httpRequest<void>(
+      `/admin/partners/${partnerId}/members/${memberId}/remove`,
+      {
+        method: 'POST',
+        body: { reason },
+        empty: true,
+      },
+    )
+  },
+
+  listClients(partnerId: string) {
+    return httpRequest<PartnerClient[]>(
+      `/admin/partners/${partnerId}/clients`,
+    )
+  },
+
+  createClient(partnerId: string, body: CreatePartnerClientBody) {
+    return httpRequest<PartnerClientIssued>(
+      `/admin/partners/${partnerId}/clients`,
+      {
+        method: 'POST',
+        body,
+      },
+    )
+  },
+
+  updateClient(
+    partnerId: string,
+    partnerClientId: string,
+    body: UpdatePartnerClientBody,
+  ) {
+    return httpRequest<PartnerClient>(
+      `/admin/partners/${partnerId}/clients/${partnerClientId}`,
+      {
+        method: 'PATCH',
+        body,
+      },
+    )
+  },
+
+  rotateClientSecret(
+    partnerId: string,
+    partnerClientId: string,
+    reason: string,
+  ) {
+    return httpRequest<PartnerClientIssued>(
+      `/admin/partners/${partnerId}/clients/${partnerClientId}/rotate-secret`,
+      {
+        method: 'POST',
+        body: { reason },
+      },
+    )
+  },
+
+  revokeClient(partnerId: string, partnerClientId: string, reason: string) {
+    return httpRequest<void>(
+      `/admin/partners/${partnerId}/clients/${partnerClientId}/revoke`,
+      {
+        method: 'POST',
+        body: { reason },
+        empty: true,
+      },
+    )
+  },
+
+  listFeePolicies(partnerId: string) {
+    return httpRequest<PartnerFeePolicy[]>(
+      `/admin/partners/${partnerId}/fee-policies`,
+    )
+  },
+
+  createFeePolicy(partnerId: string, body: CreatePartnerFeePolicyBody) {
+    return httpRequest<PartnerFeePolicy>(
+      `/admin/partners/${partnerId}/fee-policies`,
+      {
+        method: 'POST',
+        body,
+      },
+    )
+  },
+
+  deactivateFeePolicy(partnerId: string, policyId: string, reason: string) {
+    return httpRequest<PartnerFeePolicy>(
+      `/admin/partners/${partnerId}/fee-policies/${policyId}/deactivate`,
+      {
+        method: 'POST',
+        body: { reason },
+      },
+    )
+  },
+}

@@ -1,18 +1,20 @@
 import { Button } from './Button'
 import { cn } from '@/shared/lib/utils'
-import type {
-  InputHTMLAttributes,
-  ReactNode,
-  SelectHTMLAttributes,
-  TextareaHTMLAttributes,
+import {
+  forwardRef,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
 } from 'react'
 
-export function Input({
-  className,
-  ...rest
-}: InputHTMLAttributes<HTMLInputElement>) {
+export const Input = forwardRef<
+  HTMLInputElement,
+  InputHTMLAttributes<HTMLInputElement>
+>(function Input({ className, ...rest }, ref) {
   return (
     <input
+      ref={ref}
       className={cn(
         'h-9 w-full rounded-ds-sm border border-border bg-surface px-3 py-2 text-sm text-text outline-none placeholder:text-text-tertiary focus:border-brand',
         className,
@@ -20,7 +22,7 @@ export function Input({
       {...rest}
     />
   )
-}
+})
 
 export function Textarea({
   className,
