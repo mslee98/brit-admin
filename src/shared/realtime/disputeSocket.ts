@@ -46,14 +46,14 @@ let shared: Socket | null = null
 export function getAdminDisputeSocket(): Socket {
   if (shared?.connected) return shared
   if (shared) {
-    shared.auth = { token: getAccessToken() ?? '' }
     shared.connect()
     return shared
   }
   shared = io(`${getSocketOrigin()}/disputes`, {
     autoConnect: true,
     transports: ['websocket'],
-    auth: { token: getAccessToken() ?? '' },
+    // 재연결마다 최신 토큰을 읽는다
+    auth: (cb) => cb({ token: getAccessToken() ?? '' }),
   })
   return shared
 }
