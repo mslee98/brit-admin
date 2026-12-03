@@ -73,6 +73,9 @@ npm run dev
 | `/inbox` | 상담 3열 (분쟁 `disputesApi`) |
 | `/ops/macros` · `/tags` · `/roles` | 운영 (mock) |
 
+미비·대시보드·워크벤치 백로그(AD-\*): [`docs/ops-workbench-backlog.md`](docs/ops-workbench-backlog.md).  
+요약 체크는 `brit-front/docs/roadmap/backlog-checklist.md` §9b.
+
 ## 디자인 토큰
 
 색상·타이포는 [`src/styles/tokens.css`](src/styles/tokens.css)의 CSS 변수만 사용합니다.
