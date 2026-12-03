@@ -1,0 +1,410 @@
+# Admin 운영 워크벤치 · 대시보드 백로그
+
+> **문서 상태:** Draft v1.0 · 2026-11-25  
+> **범위:** `brit-admin` + `brit-api` Admin 계약  
+> **목적:** API 대비 미비·부재 화면을 고정하고, “한 페이지에서 관련 업무 + 한눈에 보는 지표 + 실시간” 방향을 이슈 단위로 쪼갠다.  
+> **체크리스트 요약:** [`brit-front/docs/roadmap/backlog-checklist.md`](../../brit-front/docs/roadmap/backlog-checklist.md) §9b (AD-*)  
+> **UI 규칙:** [`src/design-system/README.md`](../src/design-system/README.md) · `.cursor/rules/admin-ui.mdc`  
+>  
+> **관련 문서 (2026-11-26):**  
+> - 운영 감사: [`ops-audit-2026-11-26.md`](./ops-audit-2026-11-26.md)  
+> - Phase 2 UX·IA 설계: [`ops-phase2-ux-design.md`](./ops-phase2-ux-design.md)  
+> - 문서 인덱스: [`README.md`](./README.md)
+
+---
+
+## 1. 원칙
+
+1. **API 있음 ≠ Admin 완료.** 사용자앱·포털·Admin 승인 API가 있어도 운영 화면·큐·알림이 없으면 업무가 끊긴다.
+2. **워크벤치 우선.** 목록만 늘리지 말고 Inbox·User 360처럼 “관련 맥락 + 조치”를 한 화면에 모은다. Phase 1–1.5 셸·위계 완료. Phase 2a: Task-first `type=all` 통합 Queue·탭 카운트(2026-11-26).
+3. **대시보드는 집계 + 처리 큐.** 장식용 차트보다 “오늘 숫자”와 “지금 처리할 건”이 우선이다.
+4. **실시간은 단계적.** P0는 KPI/큐 + 짧은 폴링. WS/SSE는 P2.
+5. **샘플/추정 UI 금지.** `deriveBankStatus(user.status)` 같은 추정은 실데이터로 대체하고, 미연동은 `DataNotice`만.
+
+---
+
+## 2. 현행 스냅샷 (코드 기준 2026-11-25)
+
+### 2.1 있는 것
+
+| 영역 | Admin | API |
+|---|---|---|
+| 사용자 360 | 탭(개요·Coin·주문·계좌·분쟁·보안·업체·감사) | `/admin/users`, ops-snapshot |
+| 가입 승인 | `/users/approvals` | `/admin/registration-reviews` |
+| 헤더 KPI | 진행 거래·분쟁·미배정·가입대기·충전대기 (30s 폴링) | `GET /admin/ops-summary` |
+| 업체 360 | KPI(수수료·오늘/누적/미정산·CHARGE/REDEEM)·지갑·담당자·Client·수수료 정책 | `/admin/partners/:id/dashboard` 등 |
+| 대사 | `/partners/reconciliations` + 상세 sync/settle/notes | recon API |
+| P2P | 거래/주문 목록·상세·매칭 정책 | `/admin/trades`, orders, matching-policies |
+| 실시간 | **분쟁 Inbox만** Socket | `/disputes` namespace |
+| 알림 벨 | 목록·읽음 (폴링) · deep-link는 **가입 승인만** | `/admin/notifications` |
+
+인덱스(`/`)는 `/users`로 redirect — **운영 홈 대시보드 없음**.  
+네비: **업체 운영**(업체·대사) / **기준정보**(은행) / **운영 (샘플)** — AD-IA·AD-12-B.
+
+### 2.2 대표 갭 (한 줄)
+
+| 갭 | 한 줄 |
+|---|---|
+| 계좌 변경 | Admin 큐·상세·KPI **완료(AD-1)** · 알림 이벤트는 **AD-8** |
+| 계좌 가시성 | ops-snapshot 분리 **완료(AD-1)** · 사용자 목록 실필드 **AD-LIST(스프린트1)** |
+| 업체 Exchange | 포털 `listExchanges` 패턴만 · Admin 목록 탭 **없음** |
+| 수수료 정산 | KPI `accruedFeeAmount`만 · Accrual 목록/SETTLED UI **없음** |
+| 사용자–업체 링크 | Admin 양측 GET·UI **완료(AD-4)** · 생성/해제 Admin UI는 후속 |
+| 매칭 대시보드 | 헤더 `ongoingTrades` 건수만 · 오늘 건수·금액·라이브 보드 **없음** |
+| 업체 실시간 알림 | 벨 라우팅이 USER(가입)만 · RECON/Job/계좌 이벤트 **없음** |
+
+---
+
+## 3. 목표 IA (워크벤치)
+
+```text
+/                          운영 홈 대시보드 (신규)
+├─ 오늘 매칭·거래 금액 KPI
+├─ 처리 큐 카드 (가입·계좌·충전·분쟁·대사·Job)
+└─ (P2) 라이브 진행 보드 요약
+
+/users/:id                 사용자 워크벤치 (강화)
+├─ 계좌·심사: ACTIVE + PENDING 비교 → 승인/거절
+└─ 업체 연결: 실데이터 테이블
+
+/users/bank-changes        계좌 변경 대기 큐 (신규)  ※ 또는 approvals 탭
+
+/partners/:id              업체 360 (강화)
+├─ 기존 KPI·지갑·멤버·Client·fees
+├─ exchanges 탭 (신규)
+├─ accruals 탭 또는 fees 하위 (신규)
+├─ 진행 Hold/Job / 대사 임베드
+└─ 자산·게이트 표시
+
+/partners/ops              전역 업체 현황 (신규, P1)
+/matching-live             라이브 매칭 보드 (신규, P2)  ※ 홈 임베드 가능
+```
+
+---
+
+## 4. 백로그 ID (AD-*)
+
+상태: `[ ]` 미착수 · `[~]` 부분 · `[x]` 완료
+
+### 4.1 P0 — 지금 막히는 운영
+
+#### AD-1 계좌 변경 Admin 완결
+
+| | |
+|---|---|
+| **상태** | `[x]` |
+| **문제** | 사용자 `POST /me/bank-accounts` 후 관리자가 Admin에서 승인할 UI·큐가 없음. |
+| **이미 있는 API** | `POST /admin/users/:userId/bank-accounts/:bankAccountId/approve` · `…/reject` |
+| **구현 API** | `GET /admin/users/bank-account-reviews` · ops-snapshot `activeBankAccount`/`pendingBankAccount` · `ops-summary.pendingBankAccountChanges` |
+| **Admin 화면** | `/users/bank-changes` 큐 · 사용자 상세 `accountReview` ACTIVE vs PENDING · `BankAccountChangeDrawer` |
+| **헤더** | `pendingBankAccountChanges` → HeaderMetrics → `/users/bank-changes` |
+| **알림** | **AD-8**로 이관 (`BANK_ACCOUNT_CHANGE_REQUESTED` deep-link) |
+| **완료 기준** | PENDING이 큐·상세·KPI에서 보이고, 승인/거절이 Admin에서 처리됨 (알림 제외) |
+| **비고** | AC-2 사용자 FE 완료 · Admin 화면/큐는 AD-1 · 알림은 AD-8. |
+
+**화면 와이어 (accountReview)**
+
+```text
+[계좌·심사]
+  현재 ACTIVE: 국민 · ****1234
+  변경 신청 PENDING: 신한 · ****5678 · 신청 시각
+  [승인] [거절]  → ReasonField + ConfirmDialog(danger 아님 / 거절은 danger)
+  이력: 이전 RETIRED 행 목록
+```
+
+---
+
+#### AD-2 ops-summary · HeaderMetrics 확장
+
+| | |
+|---|---|
+| **상태** | `[x]` (2026-11-26) |
+| **현재 필드** | `ongoingTrades`, `openDisputes`, `unassignedDisputes`, `pendingRegistrations`, `pendingCoinPurchases`, `pendingBankAccountChanges`, `reconQueueCount`, `timedOutTrades` |
+| **추가 필드** | ~~pendingBankAccountChanges~~ · ~~reconQueueCount~~ · ~~timedOutTrades~~ · (가능하면) `partnerJobsAbnormal` 잔여 |
+| **Admin** | `HeaderMetrics` 링크: 계좌→bank-changes, 대사→reconciliations, 입금초과→trades?tab=TIMEOUT |
+| **완료 기준** | 숫자 클릭 시 해당 큐로 이동 · 30s 폴링 유지 |
+
+---
+
+#### AD-3 업체 Exchange 목록 탭
+
+| | |
+|---|---|
+| **상태** | `[x]` (2026-11-26) |
+| **문제** | 업체 상세에 전환 원장이 없어 대사·실패 조사 시 recon URL을 알아야 함. |
+| **이미 있는 로직** | `PartnerPortalService.listExchanges` (포털) |
+| **필요 API** | `GET /admin/partners/:partnerId/exchanges` (query: type, status, from, to, page) — 포털 DTO 재사용 |
+| **Admin** | PartnerDetail `exchanges` 탭 · RECON/LOCKED 행 → recon 링크 |
+| **완료 기준** | 상태·금액·일시 필터 목록 + ASSET_LOCKED/RECON 건에서 조치 링크 |
+
+---
+
+#### AD-4 사용자–업체 연결 실연동
+
+| | |
+|---|---|
+| **상태** | `[x]` |
+| **구현 API** | `GET /admin/users/:userId/partner-links` · `GET /admin/partners/:partnerId/user-links` (ACTIVE+UNLINKED, mask) |
+| **Admin** | `UserPartnersTab` DataTable · Partner summary `PartnerLinkedUsersWidget` |
+| **완료 기준** | 연결 1건이 사용자·업체 양측에서 동일하게 보임 (생성/해제 UI는 제외) |
+
+---
+
+### 4.2 P1 — 대시보드 · 한눈에 보기
+
+#### AD-5 운영 홈 대시보드
+
+| | |
+|---|---|
+| **상태** | `[ ]` |
+| **경로** | `/` (현재 `/users` redirect 대체) |
+| **필요 API** | `GET /admin/ops-dashboard` (아래 §5.1) |
+| **구성** | (1) 오늘/7일 매칭·완료 금액 KPI (2) AD-2 처리 큐 카드 (3) 진행 거래 TOP N (4) 업체 오늘 전환·미정산 요약 |
+| **완료 기준** | 로그인 직후 홈에서 숫자·큐만으로 우선 업무를 고를 수 있음 |
+
+---
+
+#### AD-6 전역 업체 현황
+
+| | |
+|---|---|
+| **상태** | `[ ]` |
+| **경로** | `/partners` 상단 또는 `/partners/ops` |
+| **지표** | 오늘 CHARGE/REDEEM 합 · 미정산 TOP · 대사 대기 · Job 이상 |
+| **필요 API** | `GET /admin/partners/ops-metrics` |
+| **완료 기준** | 단건 상세에 들어가지 않고도 이상 업체를 고를 수 있음 |
+
+---
+
+#### AD-7 Fee Accrual 목록 · 정산 UI
+
+| | |
+|---|---|
+| **상태** | `[ ]` |
+| **현재** | Partner KPI `accruedFeeAmount` / `cumulativeFeeAmount`만 |
+| **필요 API** | Admin `GET …/fee-accruals` (포털 listAccruals 패턴) · (제품 확정 시) SETTLED 전이 mutation |
+| **Admin** | fees 탭 하위 또는 `accruals` 탭 · 기간·상태 필터 |
+| **완료 기준** | 미정산 건을 목록으로 보고 정책/Exchange로 추적 가능 |
+
+---
+
+#### AD-8 알림 이벤트 · deep-link 확장
+
+| | |
+|---|---|
+| **상태** | `[~]` (2026-11-26) — 계좌·대사 deep-link·이벤트 추가. Job 이상 이벤트는 잔여 |
+| **현재** | `resolveNotificationPath`: eventType + actionPath 매핑 · 미지원 시 toast |
+| **추가 이벤트 (Admin 수신)** | ~~`BANK_ACCOUNT_CHANGE_REQUESTED`~~ · ~~`PARTNER_RECON_REQUIRED`~~ · `PARTNER_EXCHANGE_JOB_ABNORMAL`(잔여) |
+| **deep-link** | 사용자 계좌 탭 · recon 상세 · partner exchanges |
+| **완료 기준** | 벨 클릭 시 해당 워크벤치로 이동 (실시간 push는 AD-11) |
+
+---
+
+### 4.3 P2 — 실시간 · 심화
+
+#### AD-9 라이브 매칭·거래 보드
+
+| | |
+|---|---|
+| **상태** | `[ ]` |
+| **단기** | ops-dashboard의 진행 목록 5–10s 폴링 |
+| **중기** | Admin WS/SSE: `trade.updated`, `matching.*` |
+| **화면** | 홈 임베드 또는 `/matching-live` — 상태 칩·금액·당사자 마스킹·Trade 상세 링크 |
+
+---
+
+#### AD-10 업체 자산·게이트 운영 UI
+
+| | |
+|---|---|
+| **상태** | `[ ]` |
+| **API** | `POST /admin/partners/:id/assets` 이미 있음 · 게이트는 env/Client environment |
+| **Admin** | 자산 CRUD 위젯 · Client Sandbox/Production · Charge/Redeem 플래그·Outbound pause 표시(읽기 우선) |
+
+---
+
+#### AD-11 Admin 공통 realtime
+
+| | |
+|---|---|
+| **상태** | `[ ]` |
+| **범위** | 분쟁 외 거래·매칭·업체 Job·알림 unread |
+| **비고** | 분쟁 `disputeSocket` 패턴 재사용 · NT-4(SSE Redis)와 조율 |
+
+---
+
+#### AD-12 Macros / Tags / Roles
+
+| | |
+|---|---|
+| **상태** | `[~]` UI는 mock · **샘플 명시 완료** (네비 `운영 (샘플)` · 페이지 DataNotice) |
+| **선택** | 실 API 연동은 후순위 · 숨기지 않고 샘플로 정직 표시 |
+| **우선** | P0–P1 워크벤치보다 낮음 |
+
+---
+
+## 5. API 스펙 초안
+
+> 경로·필드는 구현 시 Swagger/DTO로 확정. 여기 표는 계약 의도.
+
+### 5.1 `GET /admin/ops-dashboard`
+
+운영 홈용. `ops-summary`를 확장하거나 별도 엔드포인트.
+
+```ts
+type AdminOpsDashboard = {
+  updatedAt: string
+  // 기존 ops-summary
+  ongoingTrades: number
+  openDisputes: number
+  unassignedDisputes: number
+  pendingRegistrations: number
+  pendingCoinPurchases: number
+  pendingBankAccountChanges: number
+  reconQueueCount: number
+  // 집계 (KST 일자 권장)
+  today: {
+    matchingCompletedCount: number  // 또는 trade COMPLETED 수
+    tradeCompletedAmount: string    // paymentAmount 합
+    tradeCancelledCount: number
+    tradeDisputedCount: number
+    partnerChargeAmount: string
+    partnerRedeemAmount: string
+  }
+  last7Days: {
+    tradeCompletedCount: number
+    tradeCompletedAmount: string
+  }
+  openOrders: {
+    buyCount: number
+    sellCount: number
+    sellCoinTotal: string
+  }
+  recentOngoingTrades: Array<{
+    id: string
+    status: string
+    paymentAmount: string
+    updatedAt: string
+  }> // take ≤ 10
+}
+```
+
+### 5.2 `GET /admin/bank-account-reviews`
+
+```ts
+// query: status=PENDING_APPROVAL|…, page, size
+type BankAccountReviewListItem = {
+  userId: string
+  loginId: string
+  nickname: string | null
+  bankAccountId: string
+  bankCode: string
+  bankName: string
+  accountNumberMasked: string
+  holderName: string
+  replacesBankAccountId: string | null
+  requestedAt: string
+}
+```
+
+기존 approve/reject URL 유지.
+
+### 5.3 ops-snapshot 보강
+
+```ts
+// 추가/분리
+activeBankAccount: { id, bankCode, bankName, accountNumberMasked, status } | null
+pendingBankAccount: { id, bankCode, bankName, accountNumberMasked, status, requestedAt, replacesBankAccountId } | null
+```
+
+`findLatestBankAccount`의 ACTIVE 우선만으로는 PENDING을 가린다 → **명시 필드로 교체**.
+
+### 5.4 `GET /admin/partners/:partnerId/exchanges`
+
+포털 `listExchanges`와 동일 쿼리·DTO. Admin 가드만.
+
+### 5.5 `GET /admin/users/:userId/partner-links`
+
+```ts
+type AdminUserPartnerLink = {
+  linkId: string
+  partnerId: string
+  partnerCode: string
+  partnerName: string
+  partnerUserKeyMasked: string
+  status: 'ACTIVE' | 'UNLINKED'
+  linkedAt: string
+  unlinkedAt: string | null
+}
+```
+
+### 5.6 `GET /admin/partners/ops-metrics` (AD-6)
+
+```ts
+type PartnerOpsMetrics = {
+  updatedAt: string
+  todayChargeAmount: string
+  todayRedeemAmount: string
+  totalAccruedFeeAmount: string
+  reconQueueCount: number
+  topAccrued: Array<{ partnerId: string; code: string; name: string; accruedFeeAmount: string }>
+  topTodayVolume: Array<{ partnerId: string; code: string; chargeAmount: string; redeemAmount: string }>
+}
+```
+
+### 5.7 알림 이벤트 (AD-8)
+
+| eventType | 수신 | reference | Admin path |
+|---|---|---|---|
+| `BANK_ACCOUNT_CHANGE_REQUESTED` | ADMIN | USER / bankAccountId | `/users/:userId?tab=accountReview` |
+| `PARTNER_RECON_REQUIRED` | ADMIN | PARTNER_EXCHANGE | `/partners/:pid/exchanges/:eid/recon` |
+| `PARTNER_EXCHANGE_JOB_ABNORMAL` | ADMIN | PARTNER_EXCHANGE 또는 JOB | partner exchanges / recon |
+
+기존 `USER_REGISTRATION_REQUESTED` 경로는 유지.
+
+---
+
+## 6. 화면별 수용 기준 (요약)
+
+| 화면 | Must |
+|---|---|
+| 계좌 변경 큐 | PENDING만 · 사용자/마스킹 계좌 · 상세 이동 |
+| 사용자 accountReview | ACTIVE≠PENDING 동시 표시 · 승인/거절 · 추정 status 제거 |
+| 업체 exchanges | 필터·페이지 · RECON/LOCKED 배지 · 조치 링크 |
+| 운영 홈 | 오늘 KPI + 큐 카드 + 진행 N건 · 빈/오류 상태 |
+| 알림 벨 | 타입별 path · 미지원 타입은 목록만(이동 no-op 금지 시 토스트) |
+
+위험 조치(정지·거절·settle)는 기존 admin-ui 규칙: Drawer + reason + ConfirmDialog.
+
+---
+
+## 7. 의존 · 순서
+
+```text
+AD-1 계좌 변경 ──┬── AD-2 KPI
+                 └── AD-8 알림(계좌)
+AD-3 Exchange 목록 ── AD-7 Accrual · AD-6 전역 업체
+AD-4 연결 실연동
+AD-5 홈 대시보드 (AD-2 필드 + 신규 집계)
+AD-9/11 실시간 (AD-5 안정 후)
+```
+
+**TQ-2/TQ-3**(settle·게이트)과 병행 가능. Admin 워크벤치는 품질 TQ와 별 트랙이나, Production ON 전 AD-3·대사 UI는 운영 리스크를 낮춘다.
+
+---
+
+## 8. 비범위
+
+- 사용자앱 TradeSettings 계좌 심사 배지(AC-2 후속)
+- 파트너 포털 UX 개편
+- CI에 Admin E2E 필수화
+- Hold 실패 Intent CREATED 복귀(제품 이슈, TQ-1 잔여)
+
+---
+
+## 9. 변경 이력
+
+| 날짜 | 내용 |
+|---|---|
+| 2026-11-25 | v1.0 초안 — API vs Admin 갭 · AD-1…12 · API/화면 스펙 |
+| 2026-11-26 | 상단 링크 — 운영 감사·Phase 2 UX 설계 문서 고정 |
