@@ -25,6 +25,7 @@ import {
   deriveWalletStatus,
   processingItemsFromUserStatus,
 } from '@/features/users/lib/userDisplay'
+import { safeReturnPath } from '@/features/workbench/returnPath'
 import { usersApi } from '@/shared/api/users'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
@@ -48,9 +49,11 @@ export function UserDetailPage() {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const tab = (searchParams.get('tab') as TabId) || 'summary'
+  const returnTo = safeReturnPath(searchParams.get('return'))
   const queryClient = useQueryClient()
   const actionsRef = useRef<UserActionsControllerHandle>(null)
   const [creditOpen, setCreditOpen] = useState(false)
+  const [purchaseOpen, setPurchaseOpen] = useState(false)
 
   const { data: user, isLoading } = useQuery({
     queryKey: ['user', userId],
@@ -76,6 +79,8 @@ export function UserDetailPage() {
     await queryClient.invalidateQueries({
       queryKey: ['user', userId, 'coins'],
     })
+    await queryClient.invalidateQueries({ queryKey: ['bank-account-reviews'] })
+    await queryClient.invalidateQueries({ queryKey: ['ops-summary'] })
   }
 
   if (isLoading) {
@@ -106,6 +111,7 @@ export function UserDetailPage() {
     disputes: provisional ? undefined : opsSnapshot?.ongoingDisputes,
     walletStatus,
     bankStatus,
+    pendingBankAccountChange: Boolean(opsSnapshot?.pendingBankAccount),
   })
 
   const tabItems = TABS.map((item) => {
@@ -123,7 +129,9 @@ export function UserDetailPage() {
 
   return (
     <div className="p-[var(--space-page)]">
-      <BackLink to="/users">← 사용자 목록</BackLink>
+      <BackLink to={returnTo ?? '/users'}>
+        {returnTo ? '← 워크벤치로 돌아가기' : '← 사용자 목록'}
+      </BackLink>
       <UserDetailHeader
         user={user}
         onSuspend={() => actionsRef.current?.openSuspend()}
@@ -134,6 +142,10 @@ export function UserDetailPage() {
         onOpenCreditCoin={() => {
           setTab('coin')
           if (user.status === 'ACTIVE') setCreditOpen(true)
+        }}
+        onOpenCoinPurchase={() => {
+          setTab('coin')
+          if (user.status === 'ACTIVE') setPurchaseOpen(true)
         }}
       />
 
@@ -193,6 +205,8 @@ export function UserDetailPage() {
           walletStatus={walletStatus}
           creditOpen={creditOpen}
           onCreditOpenChange={setCreditOpen}
+          purchaseOpen={purchaseOpen}
+          onPurchaseOpenChange={setPurchaseOpen}
           onCredited={refreshUser}
         />
       ) : tab === 'orders' ? (
@@ -200,9 +214,8 @@ export function UserDetailPage() {
       ) : tab === 'accountReview' ? (
         <AccountReviewPanel
           user={user}
-          bankStatus={bankStatus}
-          bankName={opsSnapshot?.bankName}
-          accountNumberMasked={opsSnapshot?.accountNumberMasked}
+          opsSnapshot={opsSnapshot}
+          onChanged={refreshUser}
         />
       ) : tab === 'disputes' ? (
         <UserDisputesTab userId={user.id} opsSnapshot={opsSnapshot} />
@@ -215,7 +228,7 @@ export function UserDetailPage() {
           onUnsuspend={() => actionsRef.current?.openUnsuspend()}
         />
       ) : tab === 'partners' ? (
-        <UserPartnersTab opsSnapshot={opsSnapshot} />
+        <UserPartnersTab userId={user.id} />
       ) : tab === 'audit' ? (
         <UserAuditTab user={user} opsSnapshot={opsSnapshot} />
       ) : (

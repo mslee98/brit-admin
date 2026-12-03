@@ -3,12 +3,16 @@ import {
   BentoCell,
   BentoGrid,
   DataNotice,
+  DataTable,
   EmptyState,
-  SampleBadge,
+  Pagination,
   WidgetCard,
 } from '@/design-system'
+import { auditLogsApi } from '@/shared/api/audit-logs'
 import { formatDateTime } from '@/shared/lib/utils'
 import type { AdminUserDetail, UserOpsSnapshot } from '@/shared/types/user'
+import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
 
 type Props = {
   user: AdminUserDetail
@@ -21,6 +25,23 @@ type AuditEvent = {
   title: string
   detail?: string
   tone: 'neutral' | 'success' | 'warning' | 'danger' | 'brand'
+}
+
+const PAGE_SIZE = 20
+
+function auditActionLabel(actionType: string): string {
+  const map: Record<string, string> = {
+    ADMIN_COIN_CREDIT: 'Coin 지급',
+    ADMIN_COIN_DEBIT: 'Coin 차감',
+    SUSPEND_USER: '이용 정지',
+    UNSUSPEND_USER: '정지 해제',
+    WITHDRAW_USER: '탈퇴 처리',
+    APPROVE_REGISTRATION: '가입 승인',
+    REJECT_REGISTRATION: '가입 반려',
+    APPROVE_BANK_ACCOUNT: '계좌 승인',
+    REJECT_BANK_ACCOUNT: '계좌 거절',
+  }
+  return map[actionType] ?? actionType
 }
 
 function buildLifecycleEvents(user: AdminUserDetail): AuditEvent[] {
@@ -83,26 +104,30 @@ function buildLifecycleEvents(user: AdminUserDetail): AuditEvent[] {
   )
 }
 
-/**
- * 변경 이력 — 상태 전이(승인/정지/탈퇴) + 최근 활동. 전용 감사 로그 API 전 골격.
- */
+/** 변경 이력 — 라이프사이클 요약 + 실감사 로그 */
 export function UserAuditTab({ user, opsSnapshot }: Props) {
-  const provisional = Boolean(opsSnapshot?.provisional)
   const lifecycle = buildLifecycleEvents(user)
   const activities = opsSnapshot?.recentActivities ?? []
+  const [page, setPage] = useState(1)
+
+  const auditQuery = useQuery({
+    queryKey: ['audit-logs', 'user', user.id, page],
+    queryFn: () =>
+      auditLogsApi.search({
+        targetId: user.id,
+        page,
+        size: PAGE_SIZE,
+      }),
+  })
+
+  const auditRows = auditQuery.data?.items ?? []
+  const auditTotal = auditQuery.data?.pagination.totalItems ?? 0
 
   return (
     <div className="space-y-4">
       <DataNotice>
-        전용 감사 로그 API 연동 전이에요. 지금은 회원 상태 전이와 최근 활동
-        스냅샷으로 구성해요.
-        {provisional ? (
-          <>
-            {' '}
-            활동은 <SampleBadge className="align-middle">샘플</SampleBadge> 일
-            수 있어요.
-          </>
-        ) : null}
+        위쪽은 계정 상태 요약이고, 아래는 관리자 감사 로그예요. Coin 차감(debit)
+        조치는 Admin 화면에서 아직 제공하지 않아요.
       </DataNotice>
 
       <BentoGrid>
@@ -177,6 +202,55 @@ export function UserAuditTab({ user, opsSnapshot }: Props) {
           </WidgetCard>
         </BentoCell>
       </BentoGrid>
+
+      <WidgetCard
+        title="감사 로그"
+        description="이 사용자를 대상으로 한 관리자 조치예요."
+      >
+        {auditQuery.isLoading ? (
+          <p className="text-sm text-text-secondary">불러오는 중이에요…</p>
+        ) : auditQuery.isError ? (
+          <DataNotice>
+            감사 로그를 불러오지 못했어요. 리더 권한이 필요할 수 있어요.
+          </DataNotice>
+        ) : (
+          <>
+            <DataTable
+              rows={auditRows}
+              rowKey={(row) => row.id}
+              empty={<EmptyState title="감사 로그 없음" />}
+              columns={[
+                {
+                  key: 'at',
+                  header: '시각',
+                  render: (row) => formatDateTime(row.createdAt),
+                },
+                {
+                  key: 'action',
+                  header: '조치',
+                  render: (row) => auditActionLabel(row.actionType),
+                },
+                {
+                  key: 'actor',
+                  header: '관리자',
+                  render: (row) => row.actor.loginId ?? '—',
+                },
+                {
+                  key: 'reason',
+                  header: '사유',
+                  render: (row) => row.reason ?? '—',
+                },
+              ]}
+            />
+            <Pagination
+              page={page}
+              size={PAGE_SIZE}
+              total={auditTotal}
+              onPageChange={setPage}
+            />
+          </>
+        )}
+      </WidgetCard>
     </div>
   )
 }

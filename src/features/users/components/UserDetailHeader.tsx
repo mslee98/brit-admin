@@ -18,6 +18,7 @@ type Props = {
   onOpenWithdraw: () => void
   onGoAccountReview: () => void
   onOpenCreditCoin: () => void
+  onOpenCoinPurchase: () => void
 }
 
 export function UserDetailHeader({
@@ -28,6 +29,7 @@ export function UserDetailHeader({
   onOpenWithdraw,
   onGoAccountReview,
   onOpenCreditCoin,
+  onOpenCoinPurchase,
 }: Props) {
   const metaId = `USER-${shortUserId(user.id)}`
   const lastLogin = user.lastLoginAt ? (
@@ -106,6 +108,12 @@ export function UserDetailHeader({
                 id: 'account',
                 label: '계좌 관리',
                 onSelect: onGoAccountReview,
+              },
+              {
+                id: 'coin-purchase',
+                label: '충전 요청',
+                onSelect: onOpenCoinPurchase,
+                disabled: user.status !== 'ACTIVE',
               },
               {
                 id: 'coin-adjust',

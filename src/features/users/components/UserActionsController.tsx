@@ -380,6 +380,7 @@ export const UserActionsController = forwardRef<
           setDialogError('')
           try {
             const result = await terminateAllSessions.mutateAsync()
+            await onChanged()
             if (
               result &&
               typeof result === 'object' &&

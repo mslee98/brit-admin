@@ -1,4 +1,4 @@
-import { ApiError, useMockApi as mockApiEnabled } from '@/shared/api/types'
+import { useMockApi as mockApiEnabled } from '@/shared/api/types'
 import {
   approvalsHttpApi,
   usersHttpApi,
@@ -31,17 +31,20 @@ export const usersApi = {
     const snapshot = await usersHttpApi.getOpsSnapshot(userId)
     return { ...snapshot, provisional: false }
   },
-  async terminateAllSessions(userId: string) {
-    if (mockApiEnabled()) return usersMockApi.terminateAllSessions(userId)
-    try {
-      return await usersHttpApi.terminateAllSessions(userId)
-    } catch (error) {
-      if (!canFallback(error)) throw error
-      // Endpoint missing: surface as soft success so UI can toast a limited notice.
-      await usersMockApi.terminateAllSessions(userId)
-      return { provisional: true as const }
-    }
-  },
+  terminateAllSessions: (
+    userId: string,
+  ): Promise<{ revokedSessionCount: number } | { provisional: true }> =>
+    usersImpl().terminateAllSessions(userId),
+  listBankAccountReviews: (page?: number, size?: number) =>
+    usersImpl().listBankAccountReviews(page, size),
+  approveBankAccountChange: (userId: string, bankAccountId: string) =>
+    usersImpl().approveBankAccountChange(userId, bankAccountId),
+  rejectBankAccountChange: (
+    userId: string,
+    bankAccountId: string,
+    reason: string,
+  ) => usersImpl().rejectBankAccountChange(userId, bankAccountId, reason),
+  listPartnerLinks: (userId: string) => usersImpl().listPartnerLinks(userId),
 }
 
 export const approvalsApi = {
@@ -62,11 +65,3 @@ export function getBankDisplayName(bankCode: string): string {
   return mockBankName(bankCode)
 }
 
-function canFallback(error: unknown): boolean {
-  if (error instanceof ApiError) {
-    return error.statusCode === 404 || error.statusCode === 501
-  }
-  if (!(error instanceof Error)) return false
-  const message = error.message.toLowerCase()
-  return message.includes('not found')
-}

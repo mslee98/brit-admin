@@ -3,13 +3,18 @@ import type { PageResult } from '@/shared/api/types'
 import type {
   AdminUserDetail,
   AdminUserListItem,
+  AdminUserPartnerLink,
   ApproveRegistrationBody,
+  BankAccountChangeResult,
+  BankAccountReviewListItem,
   RejectRegistrationBody,
   StatusChangeResult,
   UserApprovalDetail,
   UserApprovalListItem,
+  UserBankAccountStatus,
   UserOpsSnapshot,
   UserStatus,
+  WalletStatus,
 } from '@/shared/types/user'
 
 export type UserSearchParams = {
@@ -17,6 +22,10 @@ export type UserSearchParams = {
   status?: UserStatus | 'ALL'
   page?: number
   size?: number
+  bankStatus?: UserBankAccountStatus | 'ALL'
+  walletStatus?: WalletStatus | 'ALL'
+  /** true=처리 필요, false=처리 필요 없음, omit=전체 */
+  needsAction?: boolean
 }
 
 function buildQuery(params: UserSearchParams): string {
@@ -25,6 +34,14 @@ function buildQuery(params: UserSearchParams): string {
   if (params.size) sp.set('size', String(params.size))
   if (params.q?.trim()) sp.set('q', params.q.trim())
   if (params.status && params.status !== 'ALL') sp.set('status', params.status)
+  if (params.bankStatus && params.bankStatus !== 'ALL') {
+    sp.set('bankStatus', params.bankStatus)
+  }
+  if (params.walletStatus && params.walletStatus !== 'ALL') {
+    sp.set('walletStatus', params.walletStatus)
+  }
+  if (params.needsAction === true) sp.set('needsAction', 'true')
+  if (params.needsAction === false) sp.set('needsAction', 'false')
   const q = sp.toString()
   return q ? `?${q}` : ''
 }
@@ -66,10 +83,40 @@ export const usersHttpApi = {
   },
 
   terminateAllSessions(userId: string) {
-    return httpRequest<void>(`/admin/users/${userId}/sessions/terminate-all`, {
-      method: 'POST',
-      empty: true,
-    })
+    return httpRequest<{ revokedSessionCount: number }>(
+      `/admin/users/${userId}/sessions/terminate-all`,
+      { method: 'POST' },
+    )
+  },
+
+  listBankAccountReviews(page = 1, size = 20) {
+    return httpRequest<PageResult<BankAccountReviewListItem>>(
+      `/admin/users/bank-account-reviews?page=${page}&size=${size}&status=PENDING_APPROVAL`,
+    )
+  },
+
+  approveBankAccountChange(userId: string, bankAccountId: string) {
+    return httpRequest<BankAccountChangeResult>(
+      `/admin/users/${userId}/bank-accounts/${bankAccountId}/approve`,
+      { method: 'POST' },
+    )
+  },
+
+  rejectBankAccountChange(
+    userId: string,
+    bankAccountId: string,
+    reason: string,
+  ) {
+    return httpRequest<BankAccountChangeResult>(
+      `/admin/users/${userId}/bank-accounts/${bankAccountId}/reject`,
+      { method: 'POST', body: { reason } },
+    )
+  },
+
+  listPartnerLinks(userId: string) {
+    return httpRequest<AdminUserPartnerLink[]>(
+      `/admin/users/${userId}/partner-links`,
+    )
   },
 }
 

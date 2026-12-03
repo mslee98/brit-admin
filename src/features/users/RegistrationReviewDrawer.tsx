@@ -124,6 +124,8 @@ export function RegistrationReviewDrawer({
   const invalidate = async () => {
     await queryClient.invalidateQueries({ queryKey: ['approvals'] })
     await queryClient.invalidateQueries({ queryKey: ['users'] })
+    await queryClient.invalidateQueries({ queryKey: ['work-queue'] })
+    await queryClient.invalidateQueries({ queryKey: ['ops-summary'] })
     if (userId) {
       await queryClient.invalidateQueries({ queryKey: ['approval', userId] })
       await queryClient.invalidateQueries({ queryKey: ['user', userId] })

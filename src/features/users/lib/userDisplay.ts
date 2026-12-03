@@ -56,6 +56,8 @@ export function processingItemsFromUserStatus(
     disputes?: number
     walletStatus?: WalletStatus
     bankStatus?: UserBankAccountStatus
+    /** 계좌 변경 신청(PENDING + replaces) — deriveBankStatus로 흉내 내지 않음 */
+    pendingBankAccountChange?: boolean
   },
 ): UserProcessingItem[] {
   const items: UserProcessingItem[] = []
@@ -66,8 +68,7 @@ export function processingItemsFromUserStatus(
       action: { kind: 'tab', tab: 'accountReview' },
     })
   }
-  const bankStatus = extras?.bankStatus ?? deriveBankStatus(status)
-  if (bankStatus === 'PENDING_APPROVAL') {
+  if (extras?.pendingBankAccountChange) {
     items.push({
       id: 'bank-pending',
       label: '계좌 승인 대기',
@@ -104,13 +105,18 @@ export function processingReasonsFromUserStatus(
     disputes?: number
     walletStatus?: WalletStatus
     bankStatus?: UserBankAccountStatus
+    pendingBankAccountChange?: boolean
   },
 ): string[] {
   return processingItemsFromUserStatus(status, extras).map((item) => item.label)
 }
 
 export function userListProcessingReasons(row: AdminUserListItem): string[] {
-  return processingReasonsFromUserStatus(row.status)
+  return processingReasonsFromUserStatus(row.status, {
+    walletStatus: row.walletStatus,
+    bankStatus: row.bankStatus ?? undefined,
+    pendingBankAccountChange: row.pendingBankAccountChange,
+  })
 }
 
 export type TradeEligibility = {

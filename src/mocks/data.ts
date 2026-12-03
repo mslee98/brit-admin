@@ -1,6 +1,11 @@
 import type { Conversation, Message } from '@/shared/types/chat'
 import type { Macro, RolePermission, Tag } from '@/shared/types/ops'
-import type { AdminUserDetail, UserApprovalBankAccount } from '@/shared/types/user'
+import type {
+  AdminUserDetail,
+  UserApprovalBankAccount,
+  UserStatus,
+  WalletStatus,
+} from '@/shared/types/user'
 
 export const MOCK_SESSION = {
   id: 'admin-1',
@@ -36,7 +41,10 @@ const bank = (
 })
 
 /** Full admin user records (detail shape). List/approval views derive from these. */
-export const mockAdminUsers: AdminUserDetail[] = [
+const mockAdminUsersSeed: Omit<
+  AdminUserDetail,
+  'bankStatus' | 'walletStatus' | 'pendingBankAccountChange'
+>[] = [
   {
     id: 'user-1',
     loginId: 'minsu_park',
@@ -217,6 +225,22 @@ export const mockUserBankAccounts: Record<string, UserApprovalBankAccount> = {
   'user-6': bank('ba-6', '088', '****-****-1111', '한반려', 'REJECTED'),
   'user-7': bank('ba-7', '081', '****-****-2222', '윤신청', 'PENDING_APPROVAL'),
 }
+
+function mockWalletStatus(status: UserStatus): WalletStatus {
+  if (status === 'SUSPENDED') return 'LOCKED'
+  if (status === 'PENDING' || status === 'REJECTED') return 'RESTRICTED'
+  return 'NORMAL'
+}
+
+/** user-1: 계좌 변경 대기 시드와 맞춤 */
+export const mockAdminUsers: AdminUserDetail[] = mockAdminUsersSeed.map(
+  (user) => ({
+    ...user,
+    bankStatus: mockUserBankAccounts[user.id]?.status ?? null,
+    walletStatus: mockWalletStatus(user.status),
+    pendingBankAccountChange: user.id === 'user-1',
+  }),
+)
 
 export const mockBankNames: Record<string, string> = {
   '088': '신한은행',

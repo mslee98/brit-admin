@@ -39,6 +39,10 @@ export type AdminUserListItem = {
   lastLoginAt: string | null
   name: string
   nickname: string | null
+  /** ACTIVE 계좌 status. 없으면 가입 PENDING, 없으면 null */
+  bankStatus: UserBankAccountStatus | null
+  walletStatus: WalletStatus
+  pendingBankAccountChange: boolean
 }
 
 /** AdminUserDetailDto */
@@ -128,6 +132,57 @@ export type UserRecentActivity = {
   amount?: number
 }
 
+/** AdminBankAccountSummaryDto */
+export type AdminBankAccountSummary = {
+  id: string
+  bankCode: string
+  bankName: string | null
+  accountNumberMasked: string
+  status: UserBankAccountStatus
+  holderName: string | null
+  requestedAt: string | null
+  replacesBankAccountId: string | null
+}
+
+/** AdminBankAccountReviewListItemDto */
+export type BankAccountReviewListItem = {
+  userId: string
+  loginId: string
+  name: string
+  nickname: string | null
+  bankAccountId: string
+  bankCode: string
+  bankName: string | null
+  accountNumberMasked: string
+  holderName: string
+  replacesBankAccountId: string | null
+  activeBankAccount: AdminBankAccountSummary | null
+  requestedAt: string
+}
+
+export type BankAccountChangeResult = {
+  id: string
+  status: UserBankAccountStatus
+  previousAccountStatus?: UserBankAccountStatus | null
+}
+
+/** AdminUserPartnerLinkDto — Embed 연결 (담당자 members와 별개) */
+export type UserPartnerLinkStatus = 'ACTIVE' | 'UNLINKED'
+
+export type AdminUserPartnerLink = {
+  linkId: string
+  userId: string
+  userLoginId: string | null
+  userName: string | null
+  partnerId: string
+  partnerCode: string
+  partnerName: string
+  partnerUserKeyMasked: string
+  status: UserPartnerLinkStatus
+  linkedAt: string
+  unlinkedAt: string | null
+}
+
 export type UserOpsSnapshot = {
   userId: string
   bankStatus: UserBankAccountStatus
@@ -150,6 +205,8 @@ export type UserOpsSnapshot = {
   needsPinUnlock: boolean
   bankName: string | null
   accountNumberMasked: string | null
+  activeBankAccount?: AdminBankAccountSummary | null
+  pendingBankAccount?: AdminBankAccountSummary | null
   recentActivities: UserRecentActivity[]
   /** true when values come from mock / hash fallback — not production ops data */
   provisional?: boolean

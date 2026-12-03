@@ -7,10 +7,15 @@ import {
 import { ApiError, type PageResult } from '@/shared/api/types'
 import type { UserSearchParams } from '@/shared/api/users.http'
 import { delay } from '@/shared/lib/utils'
+import { mockUserPartnerLinks } from '@/shared/api/partner-links.mock-data'
 import type {
+  AdminBankAccountSummary,
   AdminUserDetail,
   AdminUserListItem,
+  AdminUserPartnerLink,
   ApproveRegistrationBody,
+  BankAccountChangeResult,
+  BankAccountReviewListItem,
   RejectRegistrationBody,
   StatusChangeResult,
   UserApprovalDetail,
@@ -22,6 +27,39 @@ import type {
 let users = structuredClone(mockAdminUsers)
 const bankAccounts = structuredClone(mockUserBankAccounts)
 
+/** ACTIVE 사용자 계좌 변경 대기 (replaces 있는 PENDING) */
+type MockPendingChange = {
+  userId: string
+  pending: AdminBankAccountSummary
+  active: AdminBankAccountSummary | null
+}
+
+let pendingBankChanges: MockPendingChange[] = [
+  {
+    userId: 'user-1',
+    active: {
+      id: 'ba-1',
+      bankCode: '088',
+      bankName: '신한은행',
+      accountNumberMasked: '****-****-1234',
+      status: 'ACTIVE',
+      holderName: '박민수',
+      requestedAt: '2026-01-10T00:00:00.000Z',
+      replacesBankAccountId: null,
+    },
+    pending: {
+      id: 'ba-1-pending',
+      bankCode: '090',
+      bankName: '카카오뱅크',
+      accountNumberMasked: '****-****-9999',
+      status: 'PENDING_APPROVAL',
+      holderName: '박민수',
+      requestedAt: '2026-11-24T08:00:00.000Z',
+      replacesBankAccountId: 'ba-1',
+    },
+  },
+]
+
 function pageResult<T>(items: T[], page: number, size: number): PageResult<T> {
   const totalItems = items.length
   const totalPages = Math.max(1, Math.ceil(totalItems / size) || 1)
@@ -32,7 +70,17 @@ function pageResult<T>(items: T[], page: number, size: number): PageResult<T> {
   }
 }
 
+function deriveMockWalletStatus(
+  status: AdminUserDetail['status'],
+): AdminUserListItem['walletStatus'] {
+  if (status === 'SUSPENDED') return 'LOCKED'
+  if (status === 'PENDING' || status === 'REJECTED') return 'RESTRICTED'
+  return 'NORMAL'
+}
+
 function toListItem(u: AdminUserDetail): AdminUserListItem {
+  const bank = bankAccounts[u.id]
+  const pendingChange = pendingBankChanges.some((c) => c.userId === u.id)
   return {
     id: u.id,
     loginId: u.loginId,
@@ -42,6 +90,9 @@ function toListItem(u: AdminUserDetail): AdminUserListItem {
     lastLoginAt: u.lastLoginAt,
     name: u.name,
     nickname: u.nickname,
+    bankStatus: bank?.status ?? null,
+    walletStatus: deriveMockWalletStatus(u.status),
+    pendingBankAccountChange: pendingChange,
   }
 }
 
@@ -75,19 +126,35 @@ export const usersMockApi = {
     const status = params.status ?? 'ALL'
     const page = params.page ?? 1
     const size = params.size ?? 20
+    const bankStatus = params.bankStatus ?? 'ALL'
+    const walletStatus = params.walletStatus ?? 'ALL'
 
-    const filtered = users.filter((u) => {
-      const matchStatus = status === 'ALL' || u.status === status
-      const matchQ =
-        !q ||
-        u.name.toLowerCase().includes(q) ||
-        u.loginId.toLowerCase().includes(q) ||
-        (u.nickname?.toLowerCase().includes(q) ?? false) ||
-        u.phoneE164.includes(q)
-      return matchStatus && matchQ
-    })
+    const filtered = users
+      .map(toListItem)
+      .filter((row) => {
+        if (status !== 'ALL' && row.status !== status) return false
+        const matchQ =
+          !q ||
+          row.name.toLowerCase().includes(q) ||
+          row.loginId.toLowerCase().includes(q) ||
+          (row.nickname?.toLowerCase().includes(q) ?? false) ||
+          row.phoneE164.includes(q)
+        if (!matchQ) return false
+        if (bankStatus !== 'ALL' && row.bankStatus !== bankStatus) return false
+        if (walletStatus !== 'ALL' && row.walletStatus !== walletStatus) {
+          return false
+        }
+        const needs =
+          row.status === 'PENDING' ||
+          row.status === 'SUSPENDED' ||
+          row.pendingBankAccountChange ||
+          row.walletStatus === 'LOCKED'
+        if (params.needsAction === true && !needs) return false
+        if (params.needsAction === false && needs) return false
+        return true
+      })
 
-    return pageResult(filtered.map(toListItem), page, size)
+    return pageResult(filtered, page, size)
   },
 
   async getDetail(userId: string): Promise<AdminUserDetail> {
@@ -234,11 +301,28 @@ export const usersMockApi = {
         : null
     const lifetimeDisputes =
       ongoingDisputes + (Math.abs(hashFromId(user.id + 'lifetime-dispute')) % 4)
+    const change = pendingBankChanges.find((c) => c.userId === user.id)
     const bank = bankAccounts[user.id]
-    const bankName = bank
-      ? getBankDisplayName(bank.bankCode)
-      : mockBankNames['088'] ?? '신한'
+    const activeBankAccount =
+      change?.active ??
+      (bank && bank.status === 'ACTIVE'
+        ? {
+            id: bank.id,
+            bankCode: bank.bankCode,
+            bankName: getBankDisplayName(bank.bankCode),
+            accountNumberMasked: bank.accountNumberMasked,
+            status: bank.status,
+            holderName: bank.holderName,
+            requestedAt: null,
+            replacesBankAccountId: null,
+          }
+        : null)
+    const pendingBankAccount = change?.pending ?? null
+    const bankName =
+      activeBankAccount?.bankName ??
+      (bank ? getBankDisplayName(bank.bankCode) : (mockBankNames['088'] ?? '신한'))
     const accountNumberMasked =
+      activeBankAccount?.accountNumberMasked ??
       bank?.accountNumberMasked ??
       `****${String(Math.abs(hashFromId(user.id + 'acct')) % 10000).padStart(4, '0')}`
 
@@ -247,7 +331,7 @@ export const usersMockApi = {
 
     return {
       userId,
-      bankStatus: getBankStatus(user.status),
+      bankStatus: activeBankAccount?.status ?? getBankStatus(user.status),
       walletStatus:
         user.status === 'SUSPENDED'
           ? 'LOCKED'
@@ -270,9 +354,97 @@ export const usersMockApi = {
       needsPinUnlock: user.status === 'SUSPENDED' || ongoingDisputes > 1,
       bankName,
       accountNumberMasked,
+      activeBankAccount,
+      pendingBankAccount,
       recentActivities,
       provisional: true,
     }
+  },
+
+  async listBankAccountReviews(
+    page = 1,
+    size = 20,
+  ): Promise<PageResult<BankAccountReviewListItem>> {
+    await delay()
+    const items: BankAccountReviewListItem[] = pendingBankChanges
+      .map((row) => {
+        const user = users.find((u) => u.id === row.userId)
+        if (!user) return null
+        return {
+          userId: row.userId,
+          loginId: user.loginId,
+          name: user.name,
+          nickname: user.nickname,
+          bankAccountId: row.pending.id,
+          bankCode: row.pending.bankCode,
+          bankName: row.pending.bankName,
+          accountNumberMasked: row.pending.accountNumberMasked,
+          holderName: row.pending.holderName ?? user.name,
+          replacesBankAccountId: row.pending.replacesBankAccountId,
+          activeBankAccount: row.active,
+          requestedAt: row.pending.requestedAt ?? new Date().toISOString(),
+        }
+      })
+      .filter((row): row is BankAccountReviewListItem => row != null)
+      .sort(
+        (a, b) =>
+          new Date(a.requestedAt).getTime() - new Date(b.requestedAt).getTime(),
+      )
+    return pageResult(items, page, size)
+  },
+
+  async approveBankAccountChange(
+    userId: string,
+    bankAccountId: string,
+  ): Promise<BankAccountChangeResult> {
+    await delay()
+    const idx = pendingBankChanges.findIndex(
+      (c) => c.userId === userId && c.pending.id === bankAccountId,
+    )
+    if (idx < 0) {
+      throw new ApiError({
+        statusCode: 404,
+        code: 'BANK_ACCOUNT_NOT_FOUND',
+        message: '계좌를 찾을 수 없어요.',
+      })
+    }
+    const row = pendingBankChanges[idx]
+    bankAccounts[userId] = {
+      id: row.pending.id,
+      bankCode: row.pending.bankCode,
+      accountNumberMasked: row.pending.accountNumberMasked,
+      holderName: row.pending.holderName ?? '예금주',
+      status: 'ACTIVE',
+    }
+    pendingBankChanges = pendingBankChanges.filter((_, i) => i !== idx)
+    return { id: bankAccountId, status: 'ACTIVE', previousAccountStatus: 'RETIRED' }
+  },
+
+  async rejectBankAccountChange(
+    userId: string,
+    bankAccountId: string,
+    reason: string,
+  ): Promise<BankAccountChangeResult> {
+    await delay()
+    if (!reason.trim()) {
+      throw new ApiError({
+        statusCode: 400,
+        code: 'BANK_ACCOUNT_REJECTION_REASON_REQUIRED',
+        message: '거절 사유를 입력해 주세요.',
+      })
+    }
+    const idx = pendingBankChanges.findIndex(
+      (c) => c.userId === userId && c.pending.id === bankAccountId,
+    )
+    if (idx < 0) {
+      throw new ApiError({
+        statusCode: 404,
+        code: 'BANK_ACCOUNT_NOT_FOUND',
+        message: '계좌를 찾을 수 없어요.',
+      })
+    }
+    pendingBankChanges = pendingBankChanges.filter((_, i) => i !== idx)
+    return { id: bankAccountId, status: 'REJECTED', previousAccountStatus: null }
   },
 
   async terminateAllSessions(userId: string): Promise<{ provisional: true }> {
@@ -286,6 +458,14 @@ export const usersMockApi = {
       })
     }
     return { provisional: true }
+  },
+
+  async listPartnerLinks(userId: string): Promise<AdminUserPartnerLink[]> {
+    await delay()
+    return mockUserPartnerLinks
+      .filter((link) => link.userId === userId)
+      .map((link) => ({ ...link }))
+      .sort((a, b) => b.linkedAt.localeCompare(a.linkedAt))
   },
 }
 

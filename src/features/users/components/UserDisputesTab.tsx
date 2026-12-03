@@ -68,13 +68,13 @@ export function UserDisputesTab({ userId, opsSnapshot }: Props) {
 
       <WidgetCard
         title="분쟁 목록"
-        description="이 사용자가 구매·판매 당사자인 분쟁이에요. 상담·증빙은 인박스에서 이어가요."
+        description="이 사용자가 구매·판매 당사자인 분쟁이에요. 상담·증빙은 워크벤치에서 이어가요."
         action={
           <Link
-            to="/inbox"
+            to="/workbench?type=dispute"
             className="text-sm font-medium text-brand hover:underline"
           >
-            인박스
+            워크벤치
           </Link>
         }
       >
@@ -102,7 +102,7 @@ export function UserDisputesTab({ userId, opsSnapshot }: Props) {
                 header: '분쟁번호',
                 render: (r) => (
                   <Link
-                    to={`/inbox?id=${r.id}`}
+                    to={`/workbench?type=dispute&id=${r.id}`}
                     className="font-medium text-brand hover:underline"
                   >
                     {r.disputeNumber}

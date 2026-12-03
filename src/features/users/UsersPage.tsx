@@ -19,12 +19,9 @@ import {
   Select,
   StatusBadge,
   SummaryMetricCard,
+  WalletStatusBadge,
 } from '@/design-system'
-import {
-  deriveBankStatus,
-  deriveWalletStatus,
-  processingReasonsFromUserStatus,
-} from '@/features/users/lib/userDisplay'
+import { userListProcessingReasons } from '@/features/users/lib/userDisplay'
 import { usersApi } from '@/shared/api/users'
 import { formatDateTime, maskPhone } from '@/shared/lib/utils'
 import type {
@@ -51,47 +48,45 @@ export function UsersPage() {
   const [detailFilterOpen, setDetailFilterOpen] = useState(false)
   const [bankStatus, setBankStatus] = useState('ALL')
   const [walletStatus, setWalletStatus] = useState('ALL')
-  const [pinLocked, setPinLocked] = useState('ALL')
+
+  const needsActionParam =
+    needAction === 'NEEDED' ? true : needAction === 'NONE' ? false : undefined
 
   const { data, isLoading } = useQuery({
-    queryKey: ['users', q, status, page],
-    queryFn: () => usersApi.search({ q, status, page, size: PAGE_SIZE }),
+    queryKey: [
+      'users',
+      q,
+      status,
+      page,
+      bankStatus,
+      walletStatus,
+      needsActionParam,
+    ],
+    queryFn: () =>
+      usersApi.search({
+        q,
+        status,
+        page,
+        size: PAGE_SIZE,
+        bankStatus: bankStatus as UserBankAccountStatus | 'ALL',
+        walletStatus: walletStatus as WalletStatus | 'ALL',
+        needsAction: needsActionParam,
+      }),
   })
 
-  const rawRows = useMemo(() => data?.items ?? [], [data?.items])
-  const rows = useMemo(
-    () =>
-      rawRows.filter((row) => {
-        const needsAction = getProcessingReasons(row).length > 0
-        if (needAction === 'NEEDED' && !needsAction) return false
-        if (needAction === 'NONE' && needsAction) return false
-
-        if (bankStatus !== 'ALL' && deriveBankStatus(row.status) !== bankStatus)
-          return false
-        if (
-          walletStatus !== 'ALL' &&
-          deriveWalletStatus(row.status) !== walletStatus
-        )
-          return false
-        if (pinLocked !== 'ALL') {
-          const locked = row.status === 'SUSPENDED'
-          if (pinLocked === 'LOCKED' && !locked) return false
-          if (pinLocked === 'UNLOCKED' && locked) return false
-        }
-        return true
-      }),
-    [rawRows, needAction, bankStatus, walletStatus, pinLocked],
-  )
+  const rows = useMemo(() => data?.items ?? [], [data?.items])
   const total = data?.pagination.totalItems ?? 0
+
+  /** 요약 카드는 현재 페이지 미리보기 (필터는 API) */
   const counts = useMemo(() => {
-    const totalCount = rawRows.length
-    const activeCount = rawRows.filter((u) => u.status === 'ACTIVE').length
-    const suspendedCount = rawRows.filter((u) => u.status === 'SUSPENDED').length
-    const processingCount = rawRows.filter(
-      (u) => getProcessingReasons(u).length > 0,
+    const totalCount = rows.length
+    const activeCount = rows.filter((u) => u.status === 'ACTIVE').length
+    const suspendedCount = rows.filter((u) => u.status === 'SUSPENDED').length
+    const processingCount = rows.filter(
+      (u) => userListProcessingReasons(u).length > 0,
     ).length
     return { totalCount, activeCount, suspendedCount, processingCount }
-  }, [rawRows])
+  }, [rows])
 
   const activeFilterChips = getActiveFilterChips({
     q,
@@ -99,8 +94,16 @@ export function UsersPage() {
     needAction,
     bankStatus,
     walletStatus,
-    pinLocked,
   })
+
+  function resetListFilters() {
+    setQ('')
+    setStatus('ALL')
+    setNeedAction('ALL')
+    setBankStatus('ALL')
+    setWalletStatus('ALL')
+    setPage(1)
+  }
 
   return (
     <div className="p-[var(--space-page)]">
@@ -109,50 +112,59 @@ export function UsersPage() {
         description="가입·상태·계좌·거래 현황을 조회하고 운영 조치를 처리해요."
       />
       <DataNotice>
-        요약 숫자는 <strong className="font-medium text-text">현재 페이지</strong> 기준이에요.
-        Coin·거래·분쟁 컬럼은 운영 API 연동 전이라 표시하지 않아요.
+        목록·계좌·지갑·처리 필요 필터는{' '}
+        <strong className="font-medium text-text">API 기준</strong>이에요. 위
+        요약 숫자는 현재 페이지 미리보기예요. 처리 필요는
+        가입대기·정지·계좌변경대기·지갑잠금(목록 필드)이에요. Coin·거래·분쟁
+        수치 컬럼은 아직 미연동이에요.
       </DataNotice>
       <div className="mb-4 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
         <SummaryMetricCard
           label="전체 사용자"
           value={counts.totalCount}
           hint="현재 페이지"
-          selected={status === 'ALL'}
-          onClick={() => setStatus('ALL')}
+          selected={status === 'ALL' && needAction === 'ALL'}
+          onClick={() => {
+            setStatus('ALL')
+            setNeedAction('ALL')
+            setPage(1)
+          }}
         />
         <SummaryMetricCard
           label="활성 사용자"
           value={counts.activeCount}
           hint="현재 페이지"
           selected={status === 'ACTIVE'}
-          onClick={() => setStatus('ACTIVE')}
+          onClick={() => {
+            setStatus('ACTIVE')
+            setNeedAction('ALL')
+            setPage(1)
+          }}
         />
         <SummaryMetricCard
           label="정지 사용자"
           value={counts.suspendedCount}
           hint="현재 페이지"
           selected={status === 'SUSPENDED'}
-          onClick={() => setStatus('SUSPENDED')}
+          onClick={() => {
+            setStatus('SUSPENDED')
+            setNeedAction('ALL')
+            setPage(1)
+          }}
         />
         <SummaryMetricCard
           label="처리 필요 사용자"
           value={counts.processingCount}
           hint="현재 페이지"
           selected={needAction === 'NEEDED'}
-          onClick={() => setNeedAction('NEEDED')}
+          onClick={() => {
+            setNeedAction('NEEDED')
+            setStatus('ALL')
+            setPage(1)
+          }}
         />
       </div>
-      <FilterBar
-        onReset={() => {
-          setQ('')
-          setStatus('ALL')
-          setNeedAction('ALL')
-          setBankStatus('ALL')
-          setWalletStatus('ALL')
-          setPinLocked('ALL')
-          setPage(1)
-        }}
-      >
+      <FilterBar onReset={resetListFilters}>
         <Input
           placeholder="이름, 닉네임, 로그인 ID, 전화"
           value={q}
@@ -241,9 +253,22 @@ export function UsersPage() {
               {
                 key: 'bankStatus',
                 header: '계좌 상태',
-                render: (r) => (
-                  <BankAccountStatusBadge status={deriveBankStatus(r.status)} />
-                ),
+                render: (r) =>
+                  r.bankStatus ? (
+                    <div className="space-y-0.5">
+                      <BankAccountStatusBadge status={r.bankStatus} />
+                      {r.pendingBankAccountChange ? (
+                        <p className="text-xs text-warning">변경 대기</p>
+                      ) : null}
+                    </div>
+                  ) : (
+                    <span className="text-sm text-text-tertiary">—</span>
+                  ),
+              },
+              {
+                key: 'walletStatus',
+                header: '지갑',
+                render: (r) => <WalletStatusBadge status={r.walletStatus} />,
               },
               {
                 key: 'coin',
@@ -297,7 +322,7 @@ export function UsersPage() {
                 key: 'needAction',
                 header: '처리 필요',
                 render: (r) => {
-                  const reasons = getProcessingReasons(r)
+                  const reasons = userListProcessingReasons(r)
                   return reasons.length ? (
                     <span className="text-sm text-warning">
                       {reasons.join(', ')}
@@ -336,7 +361,7 @@ export function UsersPage() {
       <AdminActionDrawer
         open={detailFilterOpen}
         title="상세 필터"
-        description="자주 쓰는 조건 외 상세 조건을 설정합니다."
+        description="계좌·지갑 상태로 목록 API를 좁혀요."
         size="sm"
         onClose={() => setDetailFilterOpen(false)}
         footer={
@@ -347,13 +372,19 @@ export function UsersPage() {
               onClick={() => {
                 setBankStatus('ALL')
                 setWalletStatus('ALL')
-                setPinLocked('ALL')
+                setPage(1)
               }}
             >
               초기화
             </Button>
-            <Button size="sm" onClick={() => setDetailFilterOpen(false)}>
-              결과 {rows.length}명 보기
+            <Button
+              size="sm"
+              onClick={() => {
+                setPage(1)
+                setDetailFilterOpen(false)
+              }}
+            >
+              적용
             </Button>
           </div>
         }
@@ -362,7 +393,10 @@ export function UsersPage() {
           <FormField label="계좌 상태">
             <Select
               value={bankStatus}
-              onChange={(e) => setBankStatus(e.target.value)}
+              onChange={(e) => {
+                setBankStatus(e.target.value)
+                setPage(1)
+              }}
             >
               <option value="ALL">전체</option>
               <option value="PENDING_APPROVAL">승인대기</option>
@@ -374,22 +408,15 @@ export function UsersPage() {
           <FormField label="지갑 상태">
             <Select
               value={walletStatus}
-              onChange={(e) => setWalletStatus(e.target.value)}
+              onChange={(e) => {
+                setWalletStatus(e.target.value)
+                setPage(1)
+              }}
             >
               <option value="ALL">전체</option>
               <option value="NORMAL">정상</option>
               <option value="LOCKED">잠금</option>
               <option value="RESTRICTED">제한</option>
-            </Select>
-          </FormField>
-          <FormField label="정지(로그인·거래 제한) 여부">
-            <Select
-              value={pinLocked}
-              onChange={(e) => setPinLocked(e.target.value)}
-            >
-              <option value="ALL">전체</option>
-              <option value="LOCKED">정지</option>
-              <option value="UNLOCKED">정상</option>
             </Select>
           </FormField>
         </FormStack>
@@ -407,26 +434,18 @@ function PendingOpsCell() {
   )
 }
 
-function getProcessingReasons(row: AdminUserListItem): string[] {
-  return processingReasonsFromUserStatus(row.status, {
-    walletStatus: deriveWalletStatus(row.status),
-  })
-}
-
 function getActiveFilterChips({
   q,
   status,
   needAction,
   bankStatus,
   walletStatus,
-  pinLocked,
 }: {
   q: string
   status: StatusFilter
   needAction: NeedActionFilter
   bankStatus: string
   walletStatus: string
-  pinLocked: string
 }) {
   const chips: string[] = []
   if (q.trim()) chips.push(`검색: ${q.trim()}`)
@@ -441,7 +460,5 @@ function getActiveFilterChips({
   if (walletStatus !== 'ALL') {
     chips.push(`지갑 상태: ${labelWalletStatus(walletStatus as WalletStatus)}`)
   }
-  if (pinLocked !== 'ALL')
-    chips.push(`정지: ${pinLocked === 'LOCKED' ? '예' : '아니오'}`)
   return chips
 }
