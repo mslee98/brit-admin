@@ -5,6 +5,8 @@ import type {
   CoinHistorySearchParams,
   CoinLotItem,
   CoinLotSearchParams,
+  CoinPurchase,
+  CoinPurchaseSearchParams,
   CoinWallet,
   CreditCoinBody,
 } from '@/shared/types/coin'
@@ -40,6 +42,31 @@ export const coinsHttpApi = {
         page: params.page,
         size: params.size,
       })}`,
+    )
+  },
+
+  listPurchases(params: CoinPurchaseSearchParams = {}) {
+    return httpRequest<PageResult<CoinPurchase>>(
+      `/admin/coin-purchases${buildQuery({
+        status: params.status,
+        userId: params.userId,
+        page: params.page,
+        size: params.size,
+      })}`,
+    )
+  },
+
+  createPurchase(userId: string, amount: string) {
+    return httpRequest<CoinPurchase>(`/admin/users/${userId}/coin-purchases`, {
+      method: 'POST',
+      body: { amount },
+    })
+  },
+
+  completePurchase(purchaseId: string) {
+    return httpRequest<CoinWallet>(
+      `/admin/coin-purchases/${purchaseId}/complete`,
+      { method: 'POST' },
     )
   },
 

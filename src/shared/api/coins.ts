@@ -4,6 +4,7 @@ import { coinsMockApi } from '@/shared/api/coins.mock'
 import type {
   CoinHistorySearchParams,
   CoinLotSearchParams,
+  CoinPurchaseSearchParams,
   CreditCoinBody,
 } from '@/shared/types/coin'
 
@@ -17,4 +18,9 @@ export const coinsApi = {
     impl().getLots(userId, params),
   credit: (userId: string, body: CreditCoinBody, idempotencyKey: string) =>
     impl().credit(userId, body, idempotencyKey),
+  listPurchases: (params?: CoinPurchaseSearchParams) =>
+    impl().listPurchases(params),
+  createPurchase: (userId: string, amount: string) =>
+    impl().createPurchase(userId, amount),
+  completePurchase: (purchaseId: string) => impl().completePurchase(purchaseId),
 }

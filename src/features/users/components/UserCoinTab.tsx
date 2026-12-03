@@ -8,7 +8,9 @@ import {
   type LotFilter,
 } from '@/features/users/components/coin/UserCoinLotsPanel'
 import { UserWalletPanel } from '@/features/users/components/coin/UserWalletPanel'
+import { CreateCoinPurchaseDrawer } from '@/features/users/drawers/CreateCoinPurchaseDrawer'
 import { CreditCoinDrawer } from '@/features/users/drawers/CreditCoinDrawer'
+import { DataNotice } from '@/design-system'
 import { ApiError } from '@/shared/api/types'
 import { coinsApi } from '@/shared/api/coins'
 import type {
@@ -40,6 +42,8 @@ export function UserCoinTab({
   walletStatus,
   creditOpen,
   onCreditOpenChange,
+  purchaseOpen,
+  onPurchaseOpenChange,
   onCredited,
 }: {
   userId: string
@@ -48,6 +52,8 @@ export function UserCoinTab({
   walletStatus: WalletStatus
   creditOpen: boolean
   onCreditOpenChange: (open: boolean) => void
+  purchaseOpen: boolean
+  onPurchaseOpenChange: (open: boolean) => void
   onCredited: () => Promise<void>
 }) {
   const [historyPage, setHistoryPage] = useState(1)
@@ -91,6 +97,10 @@ export function UserCoinTab({
 
   return (
     <div className="space-y-4">
+      <DataNotice>
+        이 화면에서는 Coin 지급(credit)만 가능해요. 차감(debit) API는 서버에
+        있지만 Admin UI에는 아직 연결하지 않았어요.
+      </DataNotice>
       <UserWalletPanel
         wallet={walletQuery.data}
         walletStatus={walletStatus}
@@ -99,6 +109,7 @@ export function UserCoinTab({
         error={walletQuery.isError ? walletQuery.error : undefined}
         canAdjust={canAdjust}
         onAdjust={() => onCreditOpenChange(true)}
+        onPurchase={() => onPurchaseOpenChange(true)}
       />
 
       <UserCoinLotsPanel
@@ -131,6 +142,13 @@ export function UserCoinTab({
         onBalanceFilterChange={setLedgerBalanceFilter}
         onPageChange={setHistoryPage}
         onSelectEntry={setSelectedEntry}
+      />
+
+      <CreateCoinPurchaseDrawer
+        open={purchaseOpen}
+        userId={userId}
+        userName={userName}
+        onClose={() => onPurchaseOpenChange(false)}
       />
 
       <CreditCoinDrawer

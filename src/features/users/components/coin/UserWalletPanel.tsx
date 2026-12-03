@@ -20,6 +20,7 @@ type Props = {
   error?: unknown
   canAdjust: boolean
   onAdjust: () => void
+  onPurchase: () => void
 }
 
 export function UserWalletPanel({
@@ -30,6 +31,7 @@ export function UserWalletPanel({
   error,
   canAdjust,
   onAdjust,
+  onPurchase,
 }: Props) {
   return (
     <WidgetCard
@@ -38,15 +40,23 @@ export function UserWalletPanel({
       action={
         <div className="flex items-center gap-2">
           <WalletStatusBadge status={walletStatus} />
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={!canAdjust}
+            onClick={onPurchase}
+          >
+            충전 요청
+          </Button>
           <Button size="sm" disabled={!canAdjust} onClick={onAdjust}>
-            + Coin 보정
+            Coin 보정
           </Button>
         </div>
       }
     >
       {!canAdjust ? (
         <DataNotice className="mb-4">
-          이용 중인 회원에게만 Coin을 보정할 수 있어요.
+          이용 중인 회원에게만 충전 요청과 Coin 보정을 할 수 있어요.
         </DataNotice>
       ) : null}
       {loading ? (

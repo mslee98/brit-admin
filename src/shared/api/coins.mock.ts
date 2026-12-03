@@ -5,6 +5,8 @@ import type {
   CoinHistorySearchParams,
   CoinLotItem,
   CoinLotSearchParams,
+  CoinPurchase,
+  CoinPurchaseSearchParams,
   CoinWallet,
   CreditCoinBody,
 } from '@/shared/types/coin'
@@ -64,6 +66,7 @@ function pageResult<T>(items: T[], page: number, size: number): PageResult<T> {
 }
 
 const usedKeys = new Map<string, CreditCoinBody>()
+const purchases: CoinPurchase[] = []
 
 export const coinsMockApi = {
   getWallet(userId: string) {
@@ -146,6 +149,58 @@ export const coinsMockApi = {
       createdAt: now,
     })
 
+    return delay({ ...store.wallet })
+  },
+
+  listPurchases(params: CoinPurchaseSearchParams = {}) {
+    const page = params.page ?? 1
+    const size = params.size ?? 20
+    const filtered = purchases.filter((purchase) => {
+      if (params.status && purchase.status !== params.status) return false
+      if (params.userId && purchase.userId !== params.userId) return false
+      return true
+    })
+    return delay(pageResult(filtered, page, size))
+  },
+
+  createPurchase(userId: string, amount: string) {
+    const purchase: CoinPurchase = {
+      id: `purchase-${purchases.length + 1}`,
+      userId,
+      loginId: userId,
+      name: null,
+      amount,
+      status: 'PENDING',
+      completedAt: null,
+      createdAt: new Date().toISOString(),
+    }
+    purchases.unshift(purchase)
+    return delay(purchase)
+  },
+
+  completePurchase(purchaseId: string) {
+    const purchase = purchases.find((item) => item.id === purchaseId)
+    if (!purchase || purchase.status !== 'PENDING') {
+      return Promise.reject(
+        new ApiError({
+          statusCode: 409,
+          code: 'COIN_TRANSACTION_ALREADY_PROCESSED',
+          message: '이미 처리된 충전 요청이에요.',
+        }),
+      )
+    }
+    purchase.status = 'COMPLETED'
+    purchase.completedAt = new Date().toISOString()
+    const store = getStore(purchase.userId)
+    store.wallet.nonSellableBalance = add(
+      store.wallet.nonSellableBalance,
+      purchase.amount,
+    )
+    store.wallet.totalBalance = add(store.wallet.totalBalance, purchase.amount)
+    store.wallet.availableBalance = add(
+      store.wallet.availableBalance,
+      purchase.amount,
+    )
     return delay({ ...store.wallet })
   },
 }

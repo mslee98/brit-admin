@@ -38,6 +38,26 @@ export type CreditCoinBody = {
   reason: string
 }
 
+export type CoinPurchaseStatus = 'PENDING' | 'COMPLETED' | 'CANCELLED'
+
+export type CoinPurchase = {
+  id: string
+  userId: string
+  loginId: string
+  name: string | null
+  amount: string
+  status: CoinPurchaseStatus
+  completedAt: string | null
+  createdAt: string
+}
+
+export type CoinPurchaseSearchParams = {
+  status?: CoinPurchaseStatus
+  userId?: string
+  page?: number
+  size?: number
+}
+
 export type CoinHistorySearchParams = {
   page?: number
   size?: number
