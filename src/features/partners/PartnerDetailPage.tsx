@@ -17,11 +17,13 @@ import {
   type ReasonFieldValue,
   useToast,
 } from '@/design-system'
+import { PartnerExchangesTab } from '@/features/partners/components/PartnerExchangesTab'
 import { PartnerKpiRow } from '@/features/partners/components/PartnerKpiRow'
 import { PartnerSummaryTab } from '@/features/partners/components/PartnerSummaryTab'
 import { AssignPartnerMemberDrawer } from '@/features/partners/drawers/AssignPartnerMemberDrawer'
 import { CreatePartnerClientDrawer } from '@/features/partners/drawers/CreatePartnerClientDrawer'
 import { CreatePartnerFeePolicyDrawer } from '@/features/partners/drawers/CreatePartnerFeePolicyDrawer'
+import { EditPartnerCreditLimitDrawer } from '@/features/partners/drawers/EditPartnerCreditLimitDrawer'
 import { EditPartnerDrawer } from '@/features/partners/drawers/EditPartnerDrawer'
 import { PartnerStatusDrawer } from '@/features/partners/drawers/PartnerStatusDrawers'
 import {
@@ -56,6 +58,7 @@ const TABS = [
   { id: 'summary', label: partnerLabels.tabSummary },
   { id: 'members', label: partnerLabels.tabMembers },
   { id: 'clients', label: partnerLabels.tabClients },
+  { id: 'exchanges', label: partnerLabels.tabExchanges },
   { id: 'fees', label: partnerLabels.tabFees },
 ] as const
 
@@ -79,6 +82,7 @@ export function PartnerDetailPage() {
   const canManage = canManagePartners()
 
   const [editOpen, setEditOpen] = useState(false)
+  const [creditLimitOpen, setCreditLimitOpen] = useState(false)
   const [statusAction, setStatusAction] = useState<
     'suspend' | 'resume' | 'terminate' | null
   >(null)
@@ -128,6 +132,12 @@ export function PartnerDetailPage() {
     queryKey: ['partner-dashboard', partnerId],
     queryFn: () => partnersApi.getDashboard(partnerId),
     enabled: canManage && Boolean(partnerId),
+  })
+
+  const walletQuery = useQuery({
+    queryKey: ['partner-wallet', partnerId],
+    queryFn: () => partnersApi.getWallet(partnerId),
+    enabled: canManage && Boolean(partnerId) && tab === 'summary',
   })
 
   const membersQuery = useQuery({
@@ -332,6 +342,29 @@ export function PartnerDetailPage() {
       />
 
       <DataNotice className="mb-4">{partnerLabels.dashboardHint}</DataNotice>
+      {!dashboardQuery.isLoading &&
+      dashboardQuery.data?.setup &&
+      (!dashboardQuery.data.setup.assetReady ||
+        !dashboardQuery.data.setup.feePolicyReady) ? (
+        <DataNotice className="mb-4">
+          {!dashboardQuery.data.setup.assetReady
+            ? '활성 업체 자산(예: POINT)이 없어요. Admin API로 자산을 등록해야 CHARGE가 돼요. '
+            : null}
+          {!dashboardQuery.data.setup.feePolicyReady ? (
+            <>
+              적용 가능한 수수료 정책이 없어요.{' '}
+              <button
+                type="button"
+                className="font-medium text-brand underline"
+                onClick={() => setSearchParams({ tab: 'fees' })}
+              >
+                수수료 탭
+              </button>
+              에서 등록해 주세요.
+            </>
+          ) : null}
+        </DataNotice>
+      ) : null}
       <PartnerKpiRow
         dashboard={dashboardQuery.data}
         loading={dashboardQuery.isLoading}
@@ -347,7 +380,10 @@ export function PartnerDetailPage() {
       {tab === 'summary' ? (
         <PartnerSummaryTab
           partner={partner}
+          wallet={walletQuery.data}
+          walletLoading={walletQuery.isLoading}
           onEdit={() => setEditOpen(true)}
+          onEditCreditLimit={() => setCreditLimitOpen(true)}
           onGoTab={(next) => setSearchParams({ tab: next })}
         />
       ) : null}
@@ -452,6 +488,8 @@ export function PartnerDetailPage() {
           </div>
         </Section>
       ) : null}
+
+      {tab === 'exchanges' ? <PartnerExchangesTab partnerId={partnerId} /> : null}
 
       {tab === 'fees' ? (
         <Section
@@ -643,6 +681,12 @@ export function PartnerDetailPage() {
           clearAction()
         }}
       />
+      <EditPartnerCreditLimitDrawer
+        open={creditLimitOpen}
+        partnerId={partner.id}
+        wallet={walletQuery.data}
+        onClose={() => setCreditLimitOpen(false)}
+      />
       {statusAction ? (
         <PartnerStatusDrawer
           open
@@ -740,7 +784,10 @@ export function PartnerDetailPage() {
           <FormStack gap="4">
             <DefinitionList
               items={[
-                { label: '연동 ID', value: issuedSecret.clientId },
+                {
+                  label: '연동 ID (비밀키 아님)',
+                  value: issuedSecret.clientId,
+                },
                 {
                   label: '환경',
                   value: partnerClientEnvironmentLabel(issuedSecret.environment),
@@ -753,12 +800,14 @@ export function PartnerDetailPage() {
                   label: '비밀키',
                   value:
                     issuedSecret.apiSecretPlaintext ||
-                    '(없음 · 웹용은 비밀키 없음)',
+                    '웹(SDK)용은 비밀키가 없어요',
                 },
               ]}
             />
             <DataNotice>
               연동 ID는 SDK 설정에, 비밀키는 업체 서버 환경변수에만 넣으세요.
+              Sandbox 키는 업체가 포털 「연동」 메뉴에서 직접 발급·재발급할 수
+              있어요.
             </DataNotice>
           </FormStack>
         ) : null}

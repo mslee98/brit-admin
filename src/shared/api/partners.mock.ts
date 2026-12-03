@@ -1,8 +1,13 @@
 import type { PageResult } from '@/shared/api/types'
 import { ApiError } from '@/shared/api/types'
+import {
+  mockUserPartnerLinks,
+  seedLinkedPartner,
+} from '@/shared/api/partner-links.mock-data'
 import { delay } from '@/shared/lib/utils'
 import type {
   AssignPartnerMemberBody,
+  CreateOpsNoteBody,
   CreatePartnerBody,
   CreatePartnerClientBody,
   CreatePartnerFeePolicyBody,
@@ -13,15 +18,37 @@ import type {
   PartnerFeePolicy,
   PartnerMember,
   PartnerSearchParams,
+  PartnerWallet,
+  ReconActionBody,
+  ReconciliationDetail,
+  ReconciliationMetrics,
+  ReconciliationOpsNote,
+  ReconciliationQueueItem,
+  ReconciliationSearchParams,
   UpdatePartnerBody,
   UpdatePartnerClientBody,
+  UpdatePartnerCreditLimitBody,
   UpdatePartnerMemberBody,
 } from '@/shared/types/partner'
+import type { AdminUserPartnerLink } from '@/shared/types/user'
 
-let partners: Partner[] = []
+let partners: Partner[] = [structuredClone(seedLinkedPartner)]
 let members: PartnerMember[] = []
 let clients: PartnerClient[] = []
 let feePolicies: PartnerFeePolicy[] = []
+const wallets = new Map<string, { availableBalance: string; creditLimit: string }>()
+
+function walletOf(partnerId: string): PartnerWallet {
+  const w = wallets.get(partnerId) ?? { availableBalance: '0', creditLimit: '0' }
+  return {
+    availableBalance: w.availableBalance,
+    lockedBalance: '0',
+    creditLimit: w.creditLimit,
+    remainingCredit: (
+      BigInt(w.availableBalance) + BigInt(w.creditLimit)
+    ).toString(),
+  }
+}
 
 function now() {
   return new Date().toISOString()
@@ -86,6 +113,7 @@ export const partnersMockApi = {
     const activePolicy = feePolicies.find(
       (p) => p.partnerId === partnerId && p.isActive,
     )
+    const wallet = walletOf(partnerId)
     return {
       partnerId: partner.id,
       partnerCode: partner.code,
@@ -100,7 +128,53 @@ export const partnersMockApi = {
       todayRedeemAmount: '0',
       activeFeePolicyId: activePolicy?.id ?? null,
       activeFeeRateBps: activePolicy?.feeRateBps ?? null,
+      setup: {
+        assetReady: false,
+        feePolicyReady: Boolean(activePolicy),
+        availableBalance: wallet.availableBalance,
+        creditLimit: wallet.creditLimit,
+        remainingCredit: wallet.remainingCredit,
+      },
     }
+  },
+
+  async getWallet(partnerId: string): Promise<PartnerWallet> {
+    await delay()
+    if (!partners.some((p) => p.id === partnerId)) {
+      throw new ApiError({
+        statusCode: 404,
+        code: 'PARTNER_NOT_FOUND',
+        message: '업체를 찾을 수 없어요.',
+      })
+    }
+    return walletOf(partnerId)
+  },
+
+  async updateCreditLimit(
+    partnerId: string,
+    body: UpdatePartnerCreditLimitBody,
+  ): Promise<PartnerWallet> {
+    await delay()
+    if (!partners.some((p) => p.id === partnerId)) {
+      throw new ApiError({
+        statusCode: 404,
+        code: 'PARTNER_NOT_FOUND',
+        message: '업체를 찾을 수 없어요.',
+      })
+    }
+    if (!/^(0|[1-9]\d*)$/.test(body.creditLimit)) {
+      throw new ApiError({
+        statusCode: 400,
+        code: 'PARTNER_CREDIT_LIMIT_INVALID',
+        message: '마이너스 한도는 0 이상의 정수여야 해요.',
+      })
+    }
+    const current = walletOf(partnerId)
+    wallets.set(partnerId, {
+      availableBalance: current.availableBalance,
+      creditLimit: body.creditLimit,
+    })
+    return walletOf(partnerId)
   },
 
   async create(body: CreatePartnerBody) {
@@ -188,6 +262,48 @@ export const partnersMockApi = {
     return members
       .filter((m) => m.partnerId === partnerId)
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  },
+
+  async listUserLinks(partnerId: string): Promise<AdminUserPartnerLink[]> {
+    await delay()
+    const partner = partners.find((p) => p.id === partnerId)
+    if (!partner) {
+      throw new ApiError({
+        statusCode: 404,
+        code: 'PARTNER_NOT_FOUND',
+        message: '업체를 찾을 수 없어요.',
+      })
+    }
+    return mockUserPartnerLinks
+      .filter((link) => link.partnerId === partnerId)
+      .map((link) => ({ ...link }))
+      .sort((a, b) => b.linkedAt.localeCompare(a.linkedAt))
+  },
+
+  async listExchanges(
+    partnerId: string,
+    params: import('@/shared/types/partner').PartnerExchangeSearchParams = {},
+  ) {
+    await delay()
+    const partner = partners.find((p) => p.id === partnerId)
+    if (!partner) {
+      throw new ApiError({
+        statusCode: 404,
+        code: 'PARTNER_NOT_FOUND',
+        message: '업체를 찾을 수 없어요.',
+      })
+    }
+    const page = params.page ?? 1
+    const size = params.size ?? 20
+    return {
+      items: [] as import('@/shared/types/partner').PartnerExchangeListItem[],
+      pagination: {
+        page,
+        size,
+        totalItems: 0,
+        totalPages: 1,
+      },
+    }
   },
 
   async assignMember(partnerId: string, body: AssignPartnerMemberBody) {
@@ -497,5 +613,75 @@ export const partnersMockApi = {
     }
     feePolicies = feePolicies.map((p) => (p.id === policyId ? updated : p))
     return updated
+  },
+
+  async listReconciliations(_params: ReconciliationSearchParams = {}) {
+    await delay()
+    return pageOf<ReconciliationQueueItem>([])
+  },
+
+  async getReconMetrics(): Promise<ReconciliationMetrics> {
+    await delay()
+    return {
+      reconciliationRequiredCount: 0,
+      lockedAmountTotal: '0',
+      oldestAgeMinutes: null,
+      partnerSucceededBritOpenCount: 0,
+      webhookDeliveryFailedCount: 0,
+    }
+  },
+
+  async getReconDetail(
+    partnerId: string,
+    exchangeId: string,
+  ): Promise<ReconciliationDetail> {
+    await delay()
+    throw new ApiError({
+      statusCode: 404,
+      code: 'PARTNER_EXCHANGE_NOT_FOUND',
+      message: `대사 대상을 찾을 수 없어요. (${partnerId}/${exchangeId})`,
+    })
+  },
+
+  async syncExchange(
+    _partnerId: string,
+    _exchangeId: string,
+    _body: ReconActionBody = {},
+  ) {
+    await delay()
+    return { status: 'PARTNER_PROCESSING' }
+  },
+
+  async settleExchange(
+    _partnerId: string,
+    _exchangeId: string,
+    _body: ReconActionBody = {},
+  ) {
+    await delay()
+    return { status: 'COMPLETED', alreadySettled: false }
+  },
+
+  async addOpsNote(
+    _partnerId: string,
+    _exchangeId: string,
+    body: CreateOpsNoteBody,
+  ): Promise<ReconciliationOpsNote> {
+    await delay()
+    return {
+      id: crypto.randomUUID(),
+      authorUserId: 'mock-admin',
+      note: body.note,
+      action: 'NOTE',
+      createdAt: now(),
+    }
+  },
+
+  async retryWebhook(
+    _partnerId: string,
+    deliveryId: string,
+    _body: ReconActionBody = {},
+  ) {
+    await delay()
+    return { id: deliveryId, status: 'PENDING' }
   },
 }

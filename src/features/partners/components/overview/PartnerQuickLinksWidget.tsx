@@ -1,8 +1,8 @@
 import { Button, WidgetCard } from '@/design-system'
 import { partnerLabels } from '@/features/partners/lib/partnersCopy'
-import { KeyRound, Percent, Users } from 'lucide-react'
+import { ArrowLeftRight, KeyRound, Percent, Users } from 'lucide-react'
 
-type TabId = 'members' | 'clients' | 'fees'
+type TabId = 'members' | 'clients' | 'exchanges' | 'fees'
 
 type Props = {
   onGoTab: (tab: TabId) => void
@@ -13,7 +13,7 @@ export function PartnerQuickLinksWidget({ onGoTab }: Props) {
   return (
     <WidgetCard
       title="바로가기"
-      description="담당자·연동 키·수수료 탭으로 이동해요."
+      description="담당자·연동 키·전환·수수료 탭으로 이동해요."
       fill
     >
       <div className="flex flex-col gap-2">
@@ -34,6 +34,15 @@ export function PartnerQuickLinksWidget({ onGoTab }: Props) {
         >
           <KeyRound size={16} strokeWidth={1.75} />
           {partnerLabels.tabClients}
+        </Button>
+        <Button
+          variant="secondary"
+          size="sm"
+          className="w-full justify-start gap-2"
+          onClick={() => onGoTab('exchanges')}
+        >
+          <ArrowLeftRight size={16} strokeWidth={1.75} />
+          {partnerLabels.tabExchanges}
         </Button>
         <Button
           variant="secondary"

@@ -1,90 +1,144 @@
 import {
-  BentoCell,
-  BentoGrid,
-  DataNotice,
+  Badge,
+  DataTable,
   EmptyState,
+  FilterBar,
+  LinkCell,
+  Select,
   WidgetCard,
 } from '@/design-system'
-import type { UserOpsSnapshot } from '@/shared/types/user'
-import { Building2, RefreshCw } from 'lucide-react'
-import { Link, useNavigate } from 'react-router-dom'
+import { usersApi } from '@/shared/api/users'
+import { formatDateTime } from '@/shared/lib/utils'
+import type {
+  AdminUserPartnerLink,
+  UserPartnerLinkStatus,
+} from '@/shared/types/user'
+import { useQuery } from '@tanstack/react-query'
+import { Building2 } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 
 type Props = {
-  opsSnapshot?: UserOpsSnapshot
+  userId: string
 }
 
+type StatusFilter = 'ACTIVE' | 'ALL'
+
 /**
- * 업체 연결 — 포털 연동·충전/환전 맥락. 사용자↔업체 멤버십 API 전 UI 골격.
+ * Embed 사용자↔업체 연결 (user_partner_links). 담당자(members)와 별개.
  */
-export function UserPartnersTab({ opsSnapshot }: Props) {
-  const navigate = useNavigate()
-  const partnerActivities =
-    opsSnapshot?.recentActivities.filter(
-      (a) => a.type === 'partner_charge' || a.type === 'coin_purchase',
-    ) ?? []
+export function UserPartnersTab({ userId }: Props) {
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('ACTIVE')
+
+  const { data = [], isLoading } = useQuery({
+    queryKey: ['user', userId, 'partner-links'],
+    queryFn: () => usersApi.listPartnerLinks(userId),
+    enabled: Boolean(userId),
+  })
+
+  const rows = useMemo(() => {
+    if (statusFilter === 'ALL') return data
+    return data.filter((row) => row.status === 'ACTIVE')
+  }, [data, statusFilter])
 
   return (
     <div className="space-y-4">
-      <DataNotice>
-        사용자–업체 연결 목록 API는 연동 예정이에요. 아래는 운영자가 확인할
-        항목 골격과, 있으면 최근 활동에서 보이는 전환 신호예요.
-      </DataNotice>
-
-      <BentoGrid>
-        <BentoCell span={7}>
-          <WidgetCard
-            title="연결된 업체"
-            description="포털 담당자·SDK 연동 사용자인지 확인해요."
-            action={
-              <Link
-                to="/partners"
-                className="text-sm font-medium text-brand hover:underline"
-              >
-                업체 목록
-              </Link>
-            }
-            fill
+      <WidgetCard
+        title="연결된 업체"
+        description="Embed·충전/환전에 쓰는 사용자↔업체 연결이에요. 포털 담당자(멤버)와는 달라요."
+        action={
+          <Link
+            to="/partners"
+            className="text-sm font-medium text-brand hover:underline"
           >
-            <EmptyState
-              icon={<Building2 size={28} strokeWidth={1.5} />}
-              title="연결 정보 없음"
-              description="업체 멤버로 등록되면 역할(대표/운영자)·연결일이 여기에 표시돼요."
-              actionLabel="업체로 이동"
-              onAction={() => navigate('/partners')}
-            />
-          </WidgetCard>
-        </BentoCell>
-
-        <BentoCell span={5}>
-          <WidgetCard
-            title="최근 전환 신호"
-            description="충전·환전·구매 활동이 있으면 업체 이슈 조사에 단서가 돼요."
-            fill
+            업체 목록
+          </Link>
+        }
+      >
+        <FilterBar
+          onReset={() => setStatusFilter('ACTIVE')}
+          className="mb-3"
+        >
+          <Select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
+            className="max-w-[10rem]"
           >
-            {partnerActivities.length === 0 ? (
+            <option value="ACTIVE">사용 중만</option>
+            <option value="ALL">전체(해제 포함)</option>
+          </Select>
+        </FilterBar>
+
+        {isLoading ? (
+          <p className="text-sm text-text-secondary">불러오는 중이에요…</p>
+        ) : (
+          <DataTable<AdminUserPartnerLink>
+            rows={rows}
+            rowKey={(r) => r.linkId}
+            empty={
               <EmptyState
-                icon={<RefreshCw size={28} strokeWidth={1.5} />}
-                title="전환 활동 없음"
-                description="업체 포인트 전환·구매 기록이 생기면 요약돼요."
+                icon={<Building2 size={28} strokeWidth={1.5} />}
+                title="연결된 업체가 없어요"
+                description="사용자가 Embed로 업체를 연결하면 여기에 표시돼요."
               />
-            ) : (
-              <ul className="divide-y divide-border">
-                {partnerActivities.map((item) => (
-                  <li
-                    key={`${item.at}-${item.label}`}
-                    className="flex justify-between gap-3 py-2.5 text-sm"
-                  >
-                    <span className="text-text">{item.label}</span>
-                    <span className="shrink-0 text-text-tertiary">
-                      {new Date(item.at).toLocaleString('ko-KR')}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </WidgetCard>
-        </BentoCell>
-      </BentoGrid>
+            }
+            columns={[
+              {
+                key: 'partner',
+                header: '업체',
+                render: (r) => (
+                  <div>
+                    <LinkCell to={`/partners/${r.partnerId}`}>
+                      {r.partnerName}
+                    </LinkCell>
+                    <p className="text-sm text-text-tertiary">{r.partnerCode}</p>
+                  </div>
+                ),
+              },
+              {
+                key: 'status',
+                header: '상태',
+                render: (r) => <LinkStatusBadge status={r.status} />,
+              },
+              {
+                key: 'key',
+                header: '업체 회원 키',
+                render: (r) => (
+                  <span className="font-mono text-sm text-text-secondary">
+                    {r.partnerUserKeyMasked}
+                  </span>
+                ),
+              },
+              {
+                key: 'linked',
+                header: '연결',
+                render: (r) => (
+                  <span className="text-sm text-text-secondary">
+                    {formatDateTime(r.linkedAt)}
+                  </span>
+                ),
+              },
+              {
+                key: 'unlinked',
+                header: '해제',
+                render: (r) => (
+                  <span className="text-sm text-text-tertiary">
+                    {r.unlinkedAt ? formatDateTime(r.unlinkedAt) : '—'}
+                  </span>
+                ),
+              },
+            ]}
+          />
+        )}
+      </WidgetCard>
     </div>
+  )
+}
+
+function LinkStatusBadge({ status }: { status: UserPartnerLinkStatus }) {
+  return (
+    <Badge tone={status === 'ACTIVE' ? 'success' : 'neutral'}>
+      {status === 'ACTIVE' ? '사용 중' : '해제됨'}
+    </Badge>
   )
 }

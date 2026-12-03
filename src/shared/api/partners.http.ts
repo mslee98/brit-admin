@@ -2,6 +2,7 @@ import { httpRequest } from '@/shared/api/httpClient'
 import type { PageResult } from '@/shared/api/types'
 import type {
   AssignPartnerMemberBody,
+  CreateOpsNoteBody,
   CreatePartnerBody,
   CreatePartnerClientBody,
   CreatePartnerFeePolicyBody,
@@ -9,19 +10,59 @@ import type {
   PartnerClient,
   PartnerClientIssued,
   PartnerDashboard,
+  PartnerExchangeListItem,
+  PartnerExchangeSearchParams,
   PartnerFeePolicy,
   PartnerMember,
   PartnerSearchParams,
+  PartnerWallet,
+  ReconActionBody,
+  ReconciliationDetail,
+  ReconciliationMetrics,
+  ReconciliationOpsNote,
+  ReconciliationQueueItem,
+  ReconciliationSearchParams,
   UpdatePartnerBody,
   UpdatePartnerClientBody,
+  UpdatePartnerCreditLimitBody,
   UpdatePartnerMemberBody,
 } from '@/shared/types/partner'
+import type { AdminUserPartnerLink } from '@/shared/types/user'
 
 function buildQuery(params: PartnerSearchParams): string {
   const sp = new URLSearchParams()
   if (params.page) sp.set('page', String(params.page))
   if (params.size) sp.set('size', String(params.size))
   if (params.keyword?.trim()) sp.set('keyword', params.keyword.trim())
+  if (params.status && params.status !== 'ALL') {
+    sp.set('status', params.status)
+  }
+  const q = sp.toString()
+  return q ? `?${q}` : ''
+}
+
+function buildReconQuery(params: ReconciliationSearchParams): string {
+  const sp = new URLSearchParams()
+  if (params.page) sp.set('page', String(params.page))
+  if (params.size) sp.set('size', String(params.size))
+  if (params.partnerId) sp.set('partnerId', params.partnerId)
+  if (params.includeStale !== undefined) {
+    sp.set('includeStale', String(params.includeStale))
+  }
+  if (params.olderThanMinutes) {
+    sp.set('olderThanMinutes', String(params.olderThanMinutes))
+  }
+  const q = sp.toString()
+  return q ? `?${q}` : ''
+}
+
+function buildExchangeQuery(params: PartnerExchangeSearchParams): string {
+  const sp = new URLSearchParams()
+  if (params.page) sp.set('page', String(params.page))
+  if (params.size) sp.set('size', String(params.size))
+  if (params.exchangeType && params.exchangeType !== 'ALL') {
+    sp.set('exchangeType', params.exchangeType)
+  }
   if (params.status && params.status !== 'ALL') {
     sp.set('status', params.status)
   }
@@ -43,6 +84,20 @@ export const partnersHttpApi = {
   getDashboard(partnerId: string) {
     return httpRequest<PartnerDashboard>(
       `/admin/partners/${partnerId}/dashboard`,
+    )
+  },
+
+  getWallet(partnerId: string) {
+    return httpRequest<PartnerWallet>(`/admin/partners/${partnerId}/wallet`)
+  },
+
+  updateCreditLimit(partnerId: string, body: UpdatePartnerCreditLimitBody) {
+    return httpRequest<PartnerWallet>(
+      `/admin/partners/${partnerId}/wallet/credit-limit`,
+      {
+        method: 'PATCH',
+        body,
+      },
     )
   },
 
@@ -87,6 +142,18 @@ export const partnersHttpApi = {
   listMembers(partnerId: string) {
     return httpRequest<PartnerMember[]>(
       `/admin/partners/${partnerId}/members`,
+    )
+  },
+
+  listUserLinks(partnerId: string) {
+    return httpRequest<AdminUserPartnerLink[]>(
+      `/admin/partners/${partnerId}/user-links`,
+    )
+  },
+
+  listExchanges(partnerId: string, params: PartnerExchangeSearchParams = {}) {
+    return httpRequest<PageResult<PartnerExchangeListItem>>(
+      `/admin/partners/${partnerId}/exchanges${buildExchangeQuery(params)}`,
     )
   },
 
@@ -213,6 +280,64 @@ export const partnersHttpApi = {
         method: 'POST',
         body: { reason },
       },
+    )
+  },
+
+  listReconciliations(params: ReconciliationSearchParams = {}) {
+    return httpRequest<PageResult<ReconciliationQueueItem>>(
+      `/admin/partners/reconciliations${buildReconQuery(params)}`,
+    )
+  },
+
+  getReconMetrics() {
+    return httpRequest<ReconciliationMetrics>(
+      '/admin/partners/reconciliations/metrics',
+    )
+  },
+
+  getReconDetail(partnerId: string, exchangeId: string) {
+    return httpRequest<ReconciliationDetail>(
+      `/admin/partners/${partnerId}/exchanges/${exchangeId}/recon`,
+    )
+  },
+
+  syncExchange(partnerId: string, exchangeId: string, body: ReconActionBody = {}) {
+    return httpRequest<unknown>(
+      `/admin/partners/${partnerId}/exchanges/${exchangeId}/sync-partner-result`,
+      { method: 'POST', body },
+    )
+  },
+
+  settleExchange(
+    partnerId: string,
+    exchangeId: string,
+    body: ReconActionBody = {},
+  ) {
+    return httpRequest<unknown>(
+      `/admin/partners/${partnerId}/exchanges/${exchangeId}/settle`,
+      { method: 'POST', body },
+    )
+  },
+
+  addOpsNote(
+    partnerId: string,
+    exchangeId: string,
+    body: CreateOpsNoteBody,
+  ) {
+    return httpRequest<ReconciliationOpsNote>(
+      `/admin/partners/${partnerId}/exchanges/${exchangeId}/ops-notes`,
+      { method: 'POST', body },
+    )
+  },
+
+  retryWebhook(
+    partnerId: string,
+    deliveryId: string,
+    body: ReconActionBody = {},
+  ) {
+    return httpRequest<{ id: string; status: string }>(
+      `/admin/partners/${partnerId}/webhook-deliveries/${deliveryId}/retry`,
+      { method: 'POST', body },
     )
   },
 }

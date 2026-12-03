@@ -3,16 +3,21 @@ import { partnersHttpApi } from '@/shared/api/partners.http'
 import { partnersMockApi } from '@/shared/api/partners.mock'
 import type {
   AssignPartnerMemberBody,
+  CreateOpsNoteBody,
   CreatePartnerBody,
   CreatePartnerClientBody,
   CreatePartnerFeePolicyBody,
+  PartnerExchangeSearchParams,
   PartnerSearchParams,
+  ReconActionBody,
+  ReconciliationSearchParams,
   UpdatePartnerBody,
   UpdatePartnerClientBody,
+  UpdatePartnerCreditLimitBody,
   UpdatePartnerMemberBody,
 } from '@/shared/types/partner'
 
-export type { PartnerSearchParams }
+export type { PartnerSearchParams, ReconciliationSearchParams }
 
 const impl = () => (mockApiEnabled() ? partnersMockApi : partnersHttpApi)
 
@@ -20,6 +25,9 @@ export const partnersApi = {
   search: (params?: PartnerSearchParams) => impl().search(params),
   getDetail: (partnerId: string) => impl().getDetail(partnerId),
   getDashboard: (partnerId: string) => impl().getDashboard(partnerId),
+  getWallet: (partnerId: string) => impl().getWallet(partnerId),
+  updateCreditLimit: (partnerId: string, body: UpdatePartnerCreditLimitBody) =>
+    impl().updateCreditLimit(partnerId, body),
   create: (body: CreatePartnerBody) => impl().create(body),
   update: (partnerId: string, body: UpdatePartnerBody) =>
     impl().update(partnerId, body),
@@ -30,6 +38,9 @@ export const partnersApi = {
   terminate: (partnerId: string, reason: string) =>
     impl().terminate(partnerId, reason),
   listMembers: (partnerId: string) => impl().listMembers(partnerId),
+  listUserLinks: (partnerId: string) => impl().listUserLinks(partnerId),
+  listExchanges: (partnerId: string, params?: PartnerExchangeSearchParams) =>
+    impl().listExchanges(partnerId, params),
   assignMember: (partnerId: string, body: AssignPartnerMemberBody) =>
     impl().assignMember(partnerId, body),
   reassignMember: (partnerId: string, body: AssignPartnerMemberBody) =>
@@ -67,4 +78,29 @@ export const partnersApi = {
     policyId: string,
     reason: string,
   ) => impl().deactivateFeePolicy(partnerId, policyId, reason),
+  listReconciliations: (params?: ReconciliationSearchParams) =>
+    impl().listReconciliations(params),
+  getReconMetrics: () => impl().getReconMetrics(),
+  getReconDetail: (partnerId: string, exchangeId: string) =>
+    impl().getReconDetail(partnerId, exchangeId),
+  syncExchange: (
+    partnerId: string,
+    exchangeId: string,
+    body?: ReconActionBody,
+  ) => impl().syncExchange(partnerId, exchangeId, body),
+  settleExchange: (
+    partnerId: string,
+    exchangeId: string,
+    body?: ReconActionBody,
+  ) => impl().settleExchange(partnerId, exchangeId, body),
+  addOpsNote: (
+    partnerId: string,
+    exchangeId: string,
+    body: CreateOpsNoteBody,
+  ) => impl().addOpsNote(partnerId, exchangeId, body),
+  retryWebhook: (
+    partnerId: string,
+    deliveryId: string,
+    body?: ReconActionBody,
+  ) => impl().retryWebhook(partnerId, deliveryId, body),
 }

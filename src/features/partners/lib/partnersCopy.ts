@@ -5,6 +5,7 @@ import type {
   PartnerFeeTarget,
   PartnerMemberRole,
   PartnerStatus,
+  ReconPriority,
 } from '@/shared/types/partner'
 
 export const PARTNER_REASON_CATEGORIES = [
@@ -43,7 +44,25 @@ export const partnerLabels = {
   tabSummary: '개요',
   tabMembers: '담당자',
   tabClients: '연동 키',
+  tabExchanges: '전환',
   tabFees: '수수료',
+  exchangeEmptyTitle: '전환 내역이 없어요',
+  exchangeEmptyDescription: '충전·환전이 발생하면 여기에 쌓여요.',
+  exchangeColNumber: '전환 번호',
+  exchangeColType: '유형',
+  exchangeColAmount: '금액',
+  exchangeColStatus: '상태',
+  exchangeColRequested: '요청',
+  exchangeColActions: '조치',
+  exchangeReconCta: '대사',
+  exchangeFilterType: '유형',
+  exchangeFilterStatus: '상태',
+  exchangeStatusRequested: '요청됨',
+  exchangeStatusLocked: '자산 잠금',
+  exchangeStatusProcessing: '업체 처리 중',
+  exchangeStatusCompleted: '완료',
+  exchangeStatusFailed: '실패 확정',
+  exchangeStatusRecon: '대사 필요',
   actionsTitle: '관리 작업',
   actionsDescription:
     '영향을 확인한 뒤 사유를 적고, 마지막으로 한 번 더 확인해요.',
@@ -96,6 +115,44 @@ export function partnerExchangeTypeLabel(
       return partnerLabels.exchangeRedeem
     case 'ALL':
       return partnerLabels.exchangeAll
+  }
+}
+
+export function partnerExchangeStatusLabel(status: string): string {
+  switch (status) {
+    case 'REQUESTED':
+      return partnerLabels.exchangeStatusRequested
+    case 'ASSET_LOCKED':
+      return partnerLabels.exchangeStatusLocked
+    case 'PARTNER_PROCESSING':
+      return partnerLabels.exchangeStatusProcessing
+    case 'COMPLETED':
+      return partnerLabels.exchangeStatusCompleted
+    case 'FAILED_CONFIRMED':
+      return partnerLabels.exchangeStatusFailed
+    case 'RECONCILIATION_REQUIRED':
+      return partnerLabels.exchangeStatusRecon
+    default:
+      return status
+  }
+}
+
+export function partnerExchangeStatusTone(
+  status: string,
+): 'neutral' | 'brand' | 'warning' | 'danger' | 'success' {
+  switch (status) {
+    case 'COMPLETED':
+      return 'success'
+    case 'RECONCILIATION_REQUIRED':
+    case 'FAILED_CONFIRMED':
+      return 'danger'
+    case 'ASSET_LOCKED':
+    case 'PARTNER_PROCESSING':
+      return 'warning'
+    case 'REQUESTED':
+      return 'brand'
+    default:
+      return 'neutral'
   }
 }
 
@@ -266,4 +323,97 @@ export const partnerStatusTone: Record<
   ACTIVE: 'success',
   SUSPENDED: 'warning',
   TERMINATED: 'neutral',
+}
+
+export const reconLabels = {
+  pageTitle: '운영 대사',
+  pageDescription:
+    '미확정 충전(CHARGE)을 조사하고, 외부 확정 결과만 원장에 반영해요.',
+  listNotice:
+    '우선순위는 업체 SUCCEEDED 미완료 → 대사 필요 → 장기 잠금 순이에요. 증거 없는 강제 완료는 없어요.',
+  detailTitle: '대사 상세',
+  detailNotice:
+    '확정 반영(settle)은 외부 결과가 SUCCEEDED/FAILED일 때만 가능해요.',
+  backToQueue: '대사 목록',
+  emptyNoPermissionTitle: '권한이 없어요',
+  emptyNoPermissionDescription: '운영 대사는 관리자 권한이 필요해요.',
+  emptyForbiddenTitle: '접근할 수 없어요',
+  emptyForbiddenDescription: '대사 큐를 볼 수 없어요.',
+  emptyTitle: '대기 중인 대사가 없어요',
+  emptyDescription: 'RECONCILIATION_REQUIRED 또는 장기 잠금 건이 없어요.',
+  emptyNotFoundTitle: '대상을 찾을 수 없어요',
+  emptyNotFoundDescription: 'Exchange를 찾을 수 없어요.',
+  metricRecon: '대사 필요',
+  metricLocked: '잠금 금액',
+  metricOldest: '최장 대기',
+  metricSucceededOpen: 'SUCCEEDED 미확정',
+  metricWebhookFailed: 'Webhook 실패',
+  filterPartnerId: '업체 ID',
+  filterIncludeStale: '장기 잠금 포함',
+  filterReconOnly: '대사·SUCCEEDED만',
+  colPriority: '우선',
+  colExchange: '전환',
+  colPartner: '업체',
+  colAmount: '금액',
+  colStatus: '상태',
+  colExternal: '외부 결과',
+  colJob: 'Job',
+  colAge: '대기',
+  colRequested: '요청',
+  colActions: '작업',
+  sectionSummary: '요약',
+  sectionActions: '조치',
+  sectionAttempts: 'Attempt 타임라인',
+  sectionJob: 'Job',
+  sectionDeliveries: 'Webhook Delivery',
+  sectionNotes: '운영 메모',
+  remainingLocked: '잔여 잠금',
+  partnerTxn: '업체 거래 ID',
+  externalOrder: '외부 주문',
+  intentStatus: 'Intent',
+  failure: '실패 정보',
+  reasonPlaceholder: '조치 사유(선택)',
+  notePlaceholder: '운영 메모를 남겨 주세요',
+  actionSync: 'STATUS 재조회',
+  actionSettle: '외부 확정 결과 반영',
+  actionRetryWebhook: '재전송',
+  actionAddNote: '메모 저장',
+  settleDisabledHint:
+    '외부 결과가 SUCCEEDED 또는 FAILED일 때만 확정 반영할 수 있어요.',
+  attemptsEmpty: 'Attempt 기록이 없어요.',
+  attemptType: '유형',
+  attemptResult: '결과',
+  attemptPartnerStatus: '업체 상태',
+  attemptStarted: '시작',
+  jobEmpty: 'Job이 없어요.',
+  jobAttempts: '시도',
+  jobNextRun: '다음 실행',
+  jobError: '오류',
+  deliveriesEmpty: 'Delivery가 없어요.',
+  deliveryUrl: 'URL',
+  notesEmpty: '메모가 없어요.',
+  toastSync: 'STATUS를 다시 조회했어요.',
+  toastSettle: '외부 확정 결과를 반영했어요.',
+  toastNote: '메모를 저장했어요.',
+  toastRetry: 'Webhook을 다시 큐에 넣었어요.',
+}
+
+export function reconPriorityLabel(priority: ReconPriority): string {
+  switch (priority) {
+    case 'HIGH':
+      return '높음'
+    case 'MEDIUM':
+      return '중간'
+    case 'LOW':
+      return '낮음'
+  }
+}
+
+export const reconPriorityTone: Record<
+  ReconPriority,
+  'danger' | 'warning' | 'neutral'
+> = {
+  HIGH: 'danger',
+  MEDIUM: 'warning',
+  LOW: 'neutral',
 }
