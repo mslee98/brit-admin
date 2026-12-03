@@ -1,11 +1,13 @@
 import {
   Button,
   ConfirmDialog,
+  DataNotice,
   EmptyState,
   FormField,
   FormStack,
   Input,
   PageHeader,
+  SampleBadge,
   Surface,
   Textarea,
 } from '@/design-system'
@@ -68,13 +70,17 @@ export function MacrosPage() {
     <div className="p-[var(--space-page)]">
       <PageHeader
         title="매크로"
-        description="상담 답변에 삽입할 퀵 답변을 관리합니다. (localStorage mock)"
+        description="상담 답변에 삽입할 퀵 답변을 관리해요."
         actions={
           <Button size="sm" onClick={startCreate}>
             새 매크로
           </Button>
         }
       />
+      <DataNotice className="mb-4">
+        이 화면은 <SampleBadge className="align-middle">샘플</SampleBadge>{' '}
+        데이터예요. 저장해도 실서버·상담 Inbox에는 반영되지 않아요.
+      </DataNotice>
 
       {isLoading ? (
         <p className="text-sm text-text-secondary">불러오는 중이에요…</p>

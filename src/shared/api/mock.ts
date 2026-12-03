@@ -221,14 +221,14 @@ export const metricsApi = {
           label: '고객센터 접수',
           value: openInbox,
           tone: openInbox > 0 ? 'warning' : 'neutral',
-          href: '/inbox',
+          href: '/workbench?type=dispute',
         },
         {
           id: 'unassigned',
           label: '미배정',
           value: unassigned,
           tone: unassigned > 0 ? 'warning' : 'neutral',
-          href: '/inbox',
+          href: '/workbench?type=dispute',
         },
       ],
     }

@@ -31,6 +31,7 @@ import {
   tradeStatusTone,
 } from '@/features/p2p/lib/p2pCopy'
 import type { DisputeStatus } from '@/shared/types/disputes'
+import { safeReturnPath } from '@/features/workbench/returnPath'
 import { tradesApi } from '@/shared/api/trades'
 import { ApiError } from '@/shared/api/types'
 import { canManageTradeExceptions } from '@/shared/auth/session'
@@ -55,6 +56,7 @@ export function TradeDetailPage() {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const tab = (searchParams.get('tab') as TabId) || 'summary'
+  const returnTo = safeReturnPath(searchParams.get('return'))
   const queryClient = useQueryClient()
   const canException = canManageTradeExceptions()
   const [action, setAction] = useState<ActionKind | null>(null)
@@ -181,7 +183,9 @@ export function TradeDetailPage() {
 
   return (
     <div className="p-[var(--space-page)]">
-      <BackLink to="/trades">← 거래 목록</BackLink>
+      <BackLink to={returnTo ?? '/trades'}>
+        {returnTo ? '← 워크벤치로 돌아가기' : '← 거래 목록'}
+      </BackLink>
       <PageHeader
         title={
           <span className="inline-flex flex-wrap items-center gap-2">

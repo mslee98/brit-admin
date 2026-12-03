@@ -1,5 +1,6 @@
 import { notificationsApi } from '@/shared/api/notifications'
-import { RelativeTime } from '@/design-system'
+import { RelativeTime, useToast } from '@/design-system'
+import { resolveNotificationPath } from '@/features/notifications/resolveNotificationPath'
 import { cn } from '@/shared/lib/utils'
 import type { NotificationListItem } from '@/shared/types/notification'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -7,18 +8,12 @@ import { Bell } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
-function resolveNotificationPath(item: NotificationListItem): string | null {
-  if (item.event.referenceType === 'USER') {
-    return `/users/approvals?review=${item.event.referenceId}`
-  }
-  return null
-}
-
 export function NotificationBell() {
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const toast = useToast()
 
   const unreadQuery = useQuery({
     queryKey: ['notifications', 'unread-count'],
@@ -68,7 +63,11 @@ export function NotificationBell() {
     }
     const path = resolveNotificationPath(item)
     setOpen(false)
-    if (path) navigate(path)
+    if (path) {
+      navigate(path)
+      return
+    }
+    toast.info('이 알림에 연결된 화면이 없어요.')
   }
 
   return (

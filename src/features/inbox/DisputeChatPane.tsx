@@ -7,6 +7,11 @@ import {
   pickEvidenceFiles,
   pickEvidenceFilesFromClipboard,
 } from '@/features/inbox/evidence'
+import {
+  clearWorkbenchDraft,
+  loadWorkbenchDraft,
+  saveWorkbenchDraft,
+} from '@/features/workbench/draftStorage'
 import { formatApiError } from '@/shared/api/types'
 import { cn, formatDateTime } from '@/shared/lib/utils'
 import {
@@ -44,7 +49,9 @@ export function DisputeChatPane({
   ensureAssigned,
 }: Props) {
   const queryClient = useQueryClient()
-  const [draft, setDraft] = useState('')
+  const [draft, setDraft] = useState(() =>
+    loadWorkbenchDraft('dispute', disputeId),
+  )
   const [mode, setMode] = useState<ComposerMode>('public')
   const [error, setError] = useState('')
   const [macroOpen, setMacroOpen] = useState(false)
@@ -55,6 +62,14 @@ export function DisputeChatPane({
   const bottomRef = useRef<HTMLDivElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const uploadingRef = useRef(false)
+
+  useEffect(() => {
+    setDraft(loadWorkbenchDraft('dispute', disputeId))
+  }, [disputeId])
+
+  useEffect(() => {
+    saveWorkbenchDraft('dispute', disputeId, draft)
+  }, [disputeId, draft])
 
   const {
     data,
@@ -140,7 +155,10 @@ export function DisputeChatPane({
       })
     },
     onSuccess: async (_data, input) => {
-      if (input.clearDraft) setDraft('')
+      if (input.clearDraft) {
+        setDraft('')
+        clearWorkbenchDraft('dispute', disputeId)
+      }
       setError('')
       await queryClient.invalidateQueries({
         queryKey: ['dispute-messages', disputeId],

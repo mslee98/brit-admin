@@ -147,7 +147,7 @@ export function DisputeContextPanel({
               ]}
             />
             <InspectorExternalLink href={`/trades/${dispute.tradeId}`}>
-              새 탭에서 거래 전체보기
+              거래 전체보기
             </InspectorExternalLink>
           </div>
         ) : null}

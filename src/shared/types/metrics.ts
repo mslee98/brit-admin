@@ -15,3 +15,15 @@ export type CsMetricsSummary = {
   updatedAt: string
   metrics: CsMetric[]
 }
+
+export type AdminOpsSummary = {
+  updatedAt: string
+  ongoingTrades: number
+  openDisputes: number
+  unassignedDisputes: number
+  pendingRegistrations: number
+  pendingCoinPurchases: number
+  pendingBankAccountChanges: number
+  reconQueueCount: number
+  timedOutTrades: number
+}

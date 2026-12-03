@@ -2,10 +2,12 @@ import {
   Badge,
   Button,
   ConfirmDialog,
+  DataNotice,
   EmptyState,
   FormField,
   Input,
   PageHeader,
+  SampleBadge,
   Select,
   Surface,
 } from '@/design-system'
@@ -57,8 +59,12 @@ export function TagsPage() {
     <div className="p-[var(--space-page)]">
       <PageHeader
         title="태그"
-        description="고객·상담에 붙일 태그를 관리합니다."
+        description="고객·상담에 붙일 태그를 관리해요."
       />
+      <DataNotice className="mb-4">
+        이 화면은 <SampleBadge className="align-middle">샘플</SampleBadge>{' '}
+        데이터예요. 저장해도 실제 운영 태그에는 반영되지 않아요.
+      </DataNotice>
 
       <Surface className="mb-5">
         <div className="flex flex-wrap items-end gap-[var(--space-3)]">

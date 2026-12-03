@@ -1,6 +1,7 @@
 import { Button } from '@/design-system'
 import { HeaderMetrics } from '@/app/HeaderMetrics'
 import { NotificationBell } from '@/features/notifications/NotificationBell'
+import { RecentStackMenu } from '@/features/workbench/RecentStackMenu'
 import { authApi } from '@/shared/api/auth'
 import { getSessionUser } from '@/shared/auth/session'
 import { cn } from '@/shared/lib/utils'
@@ -8,8 +9,11 @@ import {
   ArrowLeftRight,
   Building2,
   ClipboardList,
+  Coins,
   Handshake,
+  Landmark,
   MessageSquare,
+  Scale,
   Settings2,
   SlidersHorizontal,
   Tags,
@@ -35,10 +39,15 @@ type NavGroup = {
 
 const navGroups: NavGroup[] = [
   {
+    label: '운영',
+    items: [{ to: '/workbench', label: '워크벤치', icon: MessageSquare }],
+  },
+  {
     label: '사용자 관리',
     items: [
       { to: '/users', label: '사용자', icon: Users },
       { to: '/users/approvals', label: '가입 승인', icon: UserCheck },
+      { to: '/users/bank-changes', label: '계좌 변경', icon: Landmark },
       { to: '/admins', label: '관리자', icon: ShieldCheck },
     ],
   },
@@ -47,22 +56,23 @@ const navGroups: NavGroup[] = [
     items: [
       { to: '/trades', label: '거래', icon: ArrowLeftRight },
       { to: '/orders', label: '주문', icon: ClipboardList },
+      { to: '/coin-purchases', label: '충전', icon: Coins },
       { to: '/matching-policy', label: '매칭 정책', icon: SlidersHorizontal },
     ],
   },
   {
-    label: '상담',
-    items: [{ to: '/inbox', label: '인박스', icon: MessageSquare }],
-  },
-  {
-    label: '기준정보',
+    label: '업체 운영',
     items: [
-      { to: '/banks', label: '은행', icon: Building2 },
       { to: '/partners', label: '업체', icon: Handshake },
+      { to: '/partners/reconciliations', label: '대사', icon: Scale },
     ],
   },
   {
-    label: '운영',
+    label: '기준정보',
+    items: [{ to: '/banks', label: '은행', icon: Building2 }],
+  },
+  {
+    label: '운영 (샘플)',
     items: [
       { to: '/ops/macros', label: '매크로', icon: Settings2 },
       { to: '/ops/tags', label: '태그', icon: Tags },
@@ -102,6 +112,7 @@ export function AppShell() {
         <HeaderMetrics />
 
         <div className="flex shrink-0 items-center gap-2">
+          <RecentStackMenu />
           <NotificationBell />
           <div className="flex items-center gap-2 pl-1">
             <span className="hidden text-sm text-text-body sm:inline">
@@ -139,7 +150,11 @@ export function AppShell() {
                     <NavLink
                       key={to}
                       to={to}
-                      end={to === '/users' || to === '/admins'}
+                      end={
+                        to === '/users' ||
+                        to === '/admins' ||
+                        to === '/partners'
+                      }
                       className={({ isActive }) =>
                         cn(
                           'flex items-center gap-2.5 rounded-ds-sm px-3 py-2 text-sm transition-colors',

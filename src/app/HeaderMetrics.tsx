@@ -1,6 +1,6 @@
-import { metricsApi } from '@/shared/api/mock'
+import { opsSummaryApi } from '@/shared/api/ops-summary'
 import { cn } from '@/shared/lib/utils'
-import type { CsMetricTone } from '@/shared/types/metrics'
+import type { AdminOpsSummary, CsMetricTone } from '@/shared/types/metrics'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 
@@ -11,10 +11,38 @@ const valueTone: Record<CsMetricTone, string> = {
   danger: 'text-danger',
 }
 
+type MetricView = {
+  id: string
+  label: string
+  value: number
+  tone: CsMetricTone
+  href: string
+}
+
+/** 글로벌 Header — 위험 신호만. 대기 건수는 Workbench 탭. */
+function toMetrics(summary: AdminOpsSummary): MetricView[] {
+  return [
+    {
+      id: 'unassigned',
+      label: '미배정 분쟁',
+      value: summary.unassignedDisputes,
+      tone: summary.unassignedDisputes > 0 ? 'warning' : 'neutral',
+      href: '/workbench?type=dispute',
+    },
+    {
+      id: 'recon',
+      label: '대사 대기',
+      value: summary.reconQueueCount,
+      tone: summary.reconQueueCount > 0 ? 'danger' : 'neutral',
+      href: '/workbench?type=recon',
+    },
+  ]
+}
+
 export function HeaderMetrics() {
-  const { data, isLoading } = useQuery({
-    queryKey: ['cs-metrics'],
-    queryFn: () => metricsApi.getSummary(),
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ['ops-summary'],
+    queryFn: () => opsSummaryApi.get(),
     refetchInterval: 30_000,
   })
 
@@ -26,52 +54,43 @@ export function HeaderMetrics() {
     )
   }
 
-  if (!data) return null
+  if (isError || !data) {
+    return (
+      <div className="flex items-center gap-4 text-sm text-text-tertiary">
+        운영 지표를 불러오지 못했어요.
+      </div>
+    )
+  }
+
+  const metrics = toMetrics(data)
 
   return (
     <div
       className="flex min-w-0 flex-1 items-center justify-center gap-1 overflow-x-auto px-2"
       role="status"
-      aria-label="CS 운영 지표"
+      aria-label="운영 위험 지표"
     >
-      {data.metrics.map((m, i) => {
-        const content = (
-          <>
-            <span className="text-sm text-text-secondary">{m.label}</span>
+      {metrics.map((metric, index) => (
+        <div key={metric.id} className="flex items-center gap-1">
+          {index > 0 ? (
+            <span className="mx-2 h-4 w-px shrink-0 bg-border" aria-hidden />
+          ) : null}
+          <Link
+            to={metric.href}
+            className="inline-flex items-baseline gap-1.5 rounded-ds-sm px-1.5 py-0.5 hover:bg-bg"
+          >
+            <span className="text-sm text-text-secondary">{metric.label}</span>
             <span
               className={cn(
                 'text-sm font-bold tabular-nums',
-                valueTone[m.tone],
+                valueTone[metric.tone],
               )}
             >
-              {m.value.toLocaleString('ko-KR')}
+              {metric.value.toLocaleString('ko-KR')}
             </span>
-          </>
-        )
-
-        return (
-          <div key={m.id} className="flex items-center gap-1">
-            {i > 0 ? (
-              <span
-                className="mx-2 h-4 w-px shrink-0 bg-border"
-                aria-hidden
-              />
-            ) : null}
-            {m.href ? (
-              <Link
-                to={m.href}
-                className="inline-flex items-baseline gap-1.5 rounded-ds-sm px-1.5 py-0.5 hover:bg-bg"
-              >
-                {content}
-              </Link>
-            ) : (
-              <span className="inline-flex items-baseline gap-1.5 px-1.5 py-0.5">
-                {content}
-              </span>
-            )}
-          </div>
-        )
-      })}
+          </Link>
+        </div>
+      ))}
     </div>
   )
 }

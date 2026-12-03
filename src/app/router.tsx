@@ -6,7 +6,10 @@ import { BankDetailPage } from '@/features/banks/BankDetailPage'
 import { BanksPage } from '@/features/banks/BanksPage'
 import { PartnerDetailPage } from '@/features/partners/PartnerDetailPage'
 import { PartnersPage } from '@/features/partners/PartnersPage'
+import { ReconciliationDetailPage } from '@/features/partners/ReconciliationDetailPage'
+import { ReconciliationsPage } from '@/features/partners/ReconciliationsPage'
 import { InboxPage } from '@/features/inbox/InboxPage'
+import { WorkbenchPage } from '@/features/workbench/WorkbenchPage'
 import { MacrosPage } from '@/features/ops/MacrosPage'
 import { RolesPage } from '@/features/ops/RolesPage'
 import { TagsPage } from '@/features/ops/TagsPage'
@@ -18,7 +21,9 @@ import { MatchingPolicyPage } from '@/features/p2p/MatchingPolicyPage'
 import { OrdersPage } from '@/features/p2p/OrdersPage'
 import { TradeDetailPage } from '@/features/p2p/TradeDetailPage'
 import { TradesPage } from '@/features/p2p/TradesPage'
+import { CoinPurchasesPage } from '@/features/coins/CoinPurchasesPage'
 import { ApprovalsPage } from '@/features/users/ApprovalsPage'
+import { BankChangesPage } from '@/features/users/BankChangesPage'
 import { UserDetailPage } from '@/features/users/UserDetailPage'
 import { UsersPage } from '@/features/users/UsersPage'
 import { AuthGate } from '@/shared/auth/AuthGate'
@@ -47,19 +52,30 @@ export function AppRouter() {
             path="users/approvals/:userId"
             element={<ApprovalDetailRedirect />}
           />
+          <Route path="users/bank-changes" element={<BankChangesPage />} />
           <Route path="users/:userId" element={<UserDetailPage />} />
           <Route path="admins" element={<AdminsPage />} />
           <Route path="admins/:adminId" element={<AdminDetailPage />} />
           <Route path="banks" element={<BanksPage />} />
           <Route path="banks/:bankId" element={<BankDetailPage />} />
           <Route path="partners" element={<PartnersPage />} />
+          <Route
+            path="partners/reconciliations"
+            element={<ReconciliationsPage />}
+          />
+          <Route
+            path="partners/:partnerId/exchanges/:exchangeId/recon"
+            element={<ReconciliationDetailPage />}
+          />
           <Route path="partners/:partnerId" element={<PartnerDetailPage />} />
           <Route path="trades" element={<TradesPage />} />
           <Route path="trades/:tradeId" element={<TradeDetailPage />} />
           <Route path="orders" element={<OrdersPage />} />
+          <Route path="coin-purchases" element={<CoinPurchasesPage />} />
           <Route path="orders/buy/:orderId" element={<BuyOrderDetailPage />} />
           <Route path="orders/sell/:orderId" element={<SellOrderDetailPage />} />
           <Route path="matching-policy" element={<MatchingPolicyPage />} />
+          <Route path="workbench" element={<WorkbenchPage />} />
           <Route path="inbox" element={<InboxPage />} />
           <Route path="ops/macros" element={<MacrosPage />} />
           <Route path="ops/tags" element={<TagsPage />} />
