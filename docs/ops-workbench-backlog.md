@@ -8,6 +8,7 @@
 >  
 > **관련 문서 (2026-11-26):**  
 > - 운영 감사: [`ops-audit-2026-11-26.md`](./ops-audit-2026-11-26.md)  
+> - 처리 검토(12-06): [`ops-review-2026-12-06.md`](./ops-review-2026-12-06.md)  
 > - Phase 2 UX·IA 설계: [`ops-phase2-ux-design.md`](./ops-phase2-ux-design.md)  
 > - 문서 인덱스: [`README.md`](./README.md)
 
@@ -272,6 +273,23 @@
 
 ---
 
+### 4.4 검토 후속 (AD-R*, 2026-12-06)
+
+근거: [`ops-review-2026-12-06.md`](./ops-review-2026-12-06.md)
+
+| ID | 내용 | 상태 |
+|---|---|---|
+| AD-R1 | Coin 지급 `Idempotency-Key`를 Drawer 1회 의도에 고정 (재시도 중복 지급 방지) | `[x]` |
+| AD-R2 | 분쟁 RESUME 안내 정정 · 입금 선언 있으면 경고 | `[x]` |
+| AD-R3 | 충전 입금 대조 필드 · PENDING 취소 · 생성자≠완료자 (API) | `[ ]` |
+| AD-R4 | 워크벤치 큐 오래된 순 · 자동 갱신 · 분쟁 소켓 | `[x]` (서버 정렬은 유지, FE 재정렬) |
+| AD-R5 | 상담 이관 시스템 메시지 한국어 · 거래 기반 분쟁 열기 · 보류 해제 | `[ ]` |
+| AD-R6 | Coin 차감 UI · 금액 임계 리더 승인 | `[ ]` |
+| AD-R7 | 계좌 변경 예금주·실명 일치 표시 · enum 노출 제거 | `[ ]` |
+| AD-R8 | 장기 미매칭·`COIN_TRANSFERRING` 정체 큐 · 주문 취소 정책 | `[ ]` |
+
+---
+
 ## 5. API 스펙 초안
 
 > 경로·필드는 구현 시 Swagger/DTO로 확정. 여기 표는 계약 의도.
@@ -453,4 +471,5 @@ API-CS ── AD-CS (Inquiry Workbench) ── FE-CS-3 (소비자)
 | 2026-11-25 | v1.0 초안 — API vs Admin 갭 · AD-1…12 · API/화면 스펙 |
 | 2026-12-03 | AD-CS Inquiry Conversation · §5.8 support API 요지 · support.md §9–§15 정합 |
 | 2026-12-03 | AD-CS `[x]` — Workbench `type=inquiry` UI (배정·채팅·이관·Inspector) |
+| 2026-12-06 | §4.4 AD-R* — 처리 검토 후속 (R1·R2·R4 완료) |
 | 2026-11-26 | 상단 링크 — 운영 감사·Phase 2 UX 설계 문서 고정 |
