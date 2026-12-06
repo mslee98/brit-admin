@@ -1,8 +1,9 @@
 ---
-description: brit-api P0 문서의 경로·예외 code를 Admin HTTP 클라이언트와 맞춘다.
-globs: src/shared/api/**/*.{ts,tsx}
-alwaysApply: false
+paths:
+  - "src/shared/api/**/*.{ts,tsx}"
 ---
+
+<!-- Cursor `brit-admin/.cursor/rules/p0-api.mdc`에서 이전(2026-12-06, 원본은 git 이력). 이 파일이 기준이다. -->
 
 # Admin ↔ P0 API
 
@@ -14,5 +15,7 @@ alwaysApply: false
 - 매칭 폴링: `p0-5-matching.md`
 - Trade: `p0-6-trade.md` (`PAYMENT_TIMEOUT` ≠ 취소, confirm 200 ≠ COMPLETED)
 - 분쟁: `p0-7-disputes.md` (deny/open → DISPUTED, resolve-dispute)
+- 업체·Client·CHARGE/REDEEM: `p0-partner-admin-onboarding.md`, front `docs/domains/merchant.md`
+- 알림: `p0-notifications.md` · 거래내역: `p0-transactions.md` · 고객센터: front `docs/domains/support.md`
 
 응답 래퍼 `{ success, data }` 없음. 오류는 `code`로 분기한다.

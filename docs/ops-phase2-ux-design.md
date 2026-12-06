@@ -3,7 +3,7 @@
 > **문서 상태:** Draft v1.0 · 2026-11-26  
 > **선행 감사:** [`ops-audit-2026-11-26.md`](./ops-audit-2026-11-26.md)  
 > **관련 백로그:** [`ops-workbench-backlog.md`](./ops-workbench-backlog.md) (AD-*)  
-> **UI 규칙:** [`src/design-system/README.md`](../src/design-system/README.md) · `.cursor/rules/admin-ui.mdc`  
+> **UI 규칙:** [`src/design-system/README.md`](../src/design-system/README.md) · `.claude/rules/admin-ui.md`  
 > **범위:** 설계·검증. 이 문서만으로 소스/DB를 임의 확정·구현하지 않는다.
 
 ---

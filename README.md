@@ -81,4 +81,4 @@ npm run dev
 색상·타이포는 [`src/styles/tokens.css`](src/styles/tokens.css)의 CSS 변수만 사용합니다.
 
 컴포넌트·템플릿: [`src/design-system/README.md`](src/design-system/README.md)  
-UI 규칙: [`.cursor/rules/admin-ui.mdc`](.cursor/rules/admin-ui.mdc)
+UI 규칙: [`.claude/rules/admin-ui.md`](.claude/rules/admin-ui.md)

@@ -1,8 +1,10 @@
 ---
-description: Brit Admin UI patterns and copy rules
-globs: src/features/**/*.{tsx,ts},src/design-system/**/*.{tsx,ts}
-alwaysApply: false
+paths:
+  - "src/features/**/*.{ts,tsx}"
+  - "src/design-system/**/*.{ts,tsx}"
 ---
+
+<!-- Cursor `brit-admin/.cursor/rules/admin-ui.mdc`에서 이전(2026-12-06, 원본은 git 이력). 이 파일이 기준이다. -->
 
 # Brit Admin UI
 

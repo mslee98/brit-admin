@@ -4,7 +4,7 @@
 > **범위:** `brit-admin` + `brit-api` Admin 계약  
 > **목적:** API 대비 미비·부재 화면을 고정하고, “한 페이지에서 관련 업무 + 한눈에 보는 지표 + 실시간” 방향을 이슈 단위로 쪼갠다.  
 > **체크리스트 요약:** [`brit-front/docs/roadmap/backlog-checklist.md`](../../brit-front/docs/roadmap/backlog-checklist.md) §9b (AD-*)  
-> **UI 규칙:** [`src/design-system/README.md`](../src/design-system/README.md) · `.cursor/rules/admin-ui.mdc`  
+> **UI 규칙:** [`src/design-system/README.md`](../src/design-system/README.md) · `.claude/rules/admin-ui.md`  
 >  
 > **관련 문서 (2026-11-26):**  
 > - 운영 감사: [`ops-audit-2026-11-26.md`](./ops-audit-2026-11-26.md)  
