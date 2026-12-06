@@ -237,6 +237,7 @@ export const partnerActionCopy = {
     confirmDescription: '신규 연동만 막아요. 담당자 추가는 가능해요.',
     confirmLabel: '중지',
     successToast: '업체를 중지했어요.',
+    danger: false,
     statusTransition: '활성 → 중지',
   },
   resume: {
@@ -252,6 +253,7 @@ export const partnerActionCopy = {
     confirmDescription: '활성 상태로 되돌립니다.',
     confirmLabel: '재개',
     successToast: '업체를 재개했어요.',
+    danger: false,
     statusTransition: '중지 → 활성',
   },
   terminate: {

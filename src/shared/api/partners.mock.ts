@@ -99,7 +99,7 @@ export const partnersMockApi = {
     await delay()
     const partner = partners.find((p) => p.id === partnerId)
     if (!partner) {
-      throw new ApiError(404, 'PARTNER_NOT_FOUND', '업체를 찾을 수 없어요.')
+      throw new ApiError({ statusCode: 404, code: 'PARTNER_NOT_FOUND', message: '업체를 찾을 수 없어요.' })
     }
     return partner
   },
@@ -108,7 +108,7 @@ export const partnersMockApi = {
     await delay()
     const partner = partners.find((p) => p.id === partnerId)
     if (!partner) {
-      throw new ApiError(404, 'PARTNER_NOT_FOUND', '업체를 찾을 수 없어요.')
+      throw new ApiError({ statusCode: 404, code: 'PARTNER_NOT_FOUND', message: '업체를 찾을 수 없어요.' })
     }
     const activePolicy = feePolicies.find(
       (p) => p.partnerId === partnerId && p.isActive,
@@ -208,7 +208,7 @@ export const partnersMockApi = {
     await delay()
     const idx = partners.findIndex((p) => p.id === partnerId)
     if (idx < 0) {
-      throw new ApiError(404, 'PARTNER_NOT_FOUND', '업체를 찾을 수 없어요.')
+      throw new ApiError({ statusCode: 404, code: 'PARTNER_NOT_FOUND', message: '업체를 찾을 수 없어요.' })
     }
     const current = partners[idx]
     const updated: Partner = {
@@ -310,7 +310,7 @@ export const partnersMockApi = {
     await delay()
     const partner = partners.find((p) => p.id === partnerId)
     if (!partner) {
-      throw new ApiError(404, 'PARTNER_NOT_FOUND', '업체를 찾을 수 없어요.')
+      throw new ApiError({ statusCode: 404, code: 'PARTNER_NOT_FOUND', message: '업체를 찾을 수 없어요.' })
     }
     if (partner.status === 'TERMINATED') {
       throw new ApiError({
