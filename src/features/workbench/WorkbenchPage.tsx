@@ -20,11 +20,17 @@ import {
   workItemKey,
   type WorkQueueItem,
 } from '@/features/workbench/workQueueTypes'
+import { useToast } from '@/design-system'
 import { opsSummaryApi } from '@/shared/api/ops-summary'
 import { cn } from '@/shared/lib/utils'
+import {
+  DISPUTE_WS_EVENTS,
+  getAdminDisputeSocket,
+  type DisputeQueueEventPayload,
+} from '@/shared/realtime/disputeSocket'
 import type { AdminOpsSummary } from '@/shared/types/metrics'
-import { useQuery } from '@tanstack/react-query'
-import { useMemo, type ReactElement } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useMemo, useRef, type ReactElement } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
 function tabCount(
@@ -59,6 +65,50 @@ function tabCount(
   }
 }
 
+/**
+ * 분쟁 접수·변경·종결을 소켓으로 받아 대기열·지표를 즉시 다시 불러온다.
+ * (나머지 유형은 `useWorkQueue` 폴링)
+ */
+function useDisputeQueueRealtime(selectedDisputeId: string | null) {
+  const queryClient = useQueryClient()
+  const toast = useToast()
+  const selectedRef = useRef(selectedDisputeId)
+  selectedRef.current = selectedDisputeId
+
+  useEffect(() => {
+    const socket = getAdminDisputeSocket()
+    const refreshQueue = () => {
+      void queryClient.invalidateQueries({ queryKey: ['work-queue'] })
+      void queryClient.invalidateQueries({ queryKey: ['ops-summary'] })
+    }
+    const onOpened = (payload: DisputeQueueEventPayload) => {
+      refreshQueue()
+      if (payload.disputeId !== selectedRef.current) {
+        toast.info('새 분쟁이 접수됐어요')
+      }
+    }
+    const onChanged = (payload: DisputeQueueEventPayload) => {
+      refreshQueue()
+      if (payload.disputeId === selectedRef.current) {
+        void queryClient.invalidateQueries({
+          queryKey: ['dispute', payload.disputeId],
+        })
+      }
+    }
+
+    socket.on(DISPUTE_WS_EVENTS.OPENED, onOpened)
+    socket.on(DISPUTE_WS_EVENTS.UPDATED, onChanged)
+    socket.on(DISPUTE_WS_EVENTS.RESOLVED, onChanged)
+    if (!socket.connected) socket.connect()
+
+    return () => {
+      socket.off(DISPUTE_WS_EVENTS.OPENED, onOpened)
+      socket.off(DISPUTE_WS_EVENTS.UPDATED, onChanged)
+      socket.off(DISPUTE_WS_EVENTS.RESOLVED, onChanged)
+    }
+  }, [queryClient, toast])
+}
+
 export function WorkbenchPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const rawType = searchParams.get('type')
@@ -68,6 +118,8 @@ export function WorkbenchPage() {
   const selectedId = searchParams.get('id')
   const partnerIdParam = searchParams.get('partnerId')
   const userIdParam = searchParams.get('userId')
+
+  useDisputeQueueRealtime(filterType === 'dispute' ? selectedId : null)
 
   const { data: summary } = useQuery({
     queryKey: ['ops-summary'],

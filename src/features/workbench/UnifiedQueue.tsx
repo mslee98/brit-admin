@@ -164,8 +164,8 @@ export function UnifiedQueue({
         </div>
         {filterType === 'all' ? (
           <p className="text-sm text-text-tertiary">
-            최근 대기(유형별 최대 {WORK_QUEUE_WINDOW}건). 전체 페이지 정렬이
-            아니에요.
+            유형별로 가장 오래 기다린 {WORK_QUEUE_WINDOW}건씩 모아 긴급 →
+            오래된 순으로 보여줘요.
           </p>
         ) : null}
       </div>
