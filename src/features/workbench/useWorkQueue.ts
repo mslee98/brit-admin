@@ -1,6 +1,7 @@
 import {
   fromCoinPurchase,
   fromDispute,
+  fromInquiry,
   fromBankReviewFull,
   fromReconciliation,
   fromRegistration,
@@ -14,6 +15,7 @@ import {
 import { coinsApi } from '@/shared/api/coins'
 import { disputesApi } from '@/shared/api/disputes'
 import { partnersApi } from '@/shared/api/partners'
+import { supportApi } from '@/shared/api/support'
 import { tradesApi } from '@/shared/api/trades'
 import { approvalsApi, usersApi } from '@/shared/api/users'
 import { useQuery } from '@tanstack/react-query'
@@ -41,6 +43,7 @@ async function fetchAllWindow(
   const size = WORK_QUEUE_WINDOW
   const [
     disputes,
+    inquiries,
     registrations,
     banks,
     purchases,
@@ -51,6 +54,7 @@ async function fetchAllWindow(
       size,
       priority: urgentOnly ? 'HIGH' : undefined,
     }),
+    supportApi.search({ size }).catch(() => ({ items: [] as never[] })),
     approvalsApi.listPending(1, size),
     usersApi.listBankAccountReviews(1, size),
     coinsApi.listPurchases({ status: 'PENDING', page: 1, size }),
@@ -66,6 +70,7 @@ async function fetchAllWindow(
 
   let items: WorkQueueItem[] = [
     ...(disputes.items ?? []).map(fromDispute),
+    ...(inquiries.items ?? []).map(fromInquiry),
     ...(registrations.items ?? []).map(fromRegistration),
     ...bankItems,
     ...(purchases.items ?? []).map(fromCoinPurchase),
@@ -130,6 +135,30 @@ async function fetchTyped(
       return {
         items: (data.items ?? []).map(fromDispute),
         totalItems: data.pagination.totalItems,
+        bankByAccountId,
+      }
+    }
+    case 'inquiry': {
+      const scope = input.scope ?? 'all'
+      const data = await supportApi.search({
+        page,
+        size,
+        unassigned: scope === 'unassigned' ? true : undefined,
+        assignee: scope === 'mine' ? 'me' : undefined,
+      })
+      let items = (data.items ?? []).map(fromInquiry)
+      if (keyword) {
+        const q = keyword.toLowerCase()
+        items = items.filter(
+          (row) =>
+            row.title.toLowerCase().includes(q) ||
+            row.subjectLabel.toLowerCase().includes(q) ||
+            row.statusLabel.toLowerCase().includes(q),
+        )
+      }
+      return {
+        items,
+        totalItems: keyword ? items.length : data.pagination.totalItems,
         bankByAccountId,
       }
     }

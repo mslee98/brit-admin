@@ -242,7 +242,7 @@ flowchart LR
 
 | 유형 | Workspace | 도메인 | 종결 |
 |---|---|---|---|
-| 단순 이용·로그인·가입질문 | Conversation(Inquiry) | **신규(Phase4)** | 답변 ≠ 거래완료 |
+| 단순 이용·로그인·가입질문 | Conversation(Inquiry) | `support_conversations` (Phase4 / **AD-CS**) | 답변 ≠ 거래완료 |
 | 거래 상태 문의 | Conv → Investigation | Inquiry → Trade | 문의만 종결 가능 |
 | 상대 이의 | Conversation(Dispute) | `trade_disputes` | resolve + 원장검증 |
 | 업체 연결 | Investigation | link | unlink 정책 |
@@ -251,7 +251,34 @@ flowchart LR
 
 **UI는 하나의 Workbench Conversation 셸**, **데이터는 dispute ≠ inquiry**.  
 문의→분쟁 연결 시 스레드 링크, 문의는 `ESCALATED`. 종결 상태 공유 금지.  
-분쟁 테이블에 문의 row 삽입 금지.
+분쟁 테이블에 문의 row 삽입 금지.  
+**티켓 폼 없음** — inquiry = 채팅 큐. 소비자 IA·API 계약 SoT: [`brit-front/docs/domains/support.md`](../../brit-front/docs/domains/support.md) §9–§15.
+
+### 9.1 Inquiry Workbench (`?type=inquiry`)
+
+| 열 | 내용 |
+|---|---|
+| Queue | topic 라벨 · leaf 요약 · 대기시간 · 담당 · trade 배지. 필터: topic / 미배정 / 내 담당 / hasTrade |
+| Main | Chat + 내부메모. 액션: 배정·인계·보류·문의종료·escalate·관련 Review/Trade 열기. **판결·강제완료·settle 없음** |
+| Inspector | User 요약 → `tradeId`면 Trade → 가이드 `topic`/`leafId` → 최근 동종 문의 |
+
+운영상태(`QUEUED`…`DONE`)는 §6과 동일 축. Inquiry `DONE`/`CLOSED`는 **상담 종료**일 뿐 Trade/Dispute를 바꾸지 않는다.
+
+### 9.2 Escalate (핸드오프)
+
+| 상황 | Inquiry 동작 | 다음 Workspace |
+|---|---|---|
+| 사기·상대 이의 | `escalate` → `escalatedDisputeId` 링크 | Conversation(Dispute) |
+| 입금·거래 심층 | Trade 열기 / Investigation | Investigation |
+| 계좌·가입 | Review deep-link (채팅에서 승인 금지) | Review |
+| CHARGE/REDEEM | Recovery deep-link | Recovery |
+
+### 9.3 데이터 경계 (요지)
+
+- 엔티티: `SupportConversation` + `SupportMessage` (분쟁 메시지 테이블과 분리).  
+- 소켓 네임스페이스 분리 (`/support` ≠ `/disputes`).  
+- 1차에서 `ops_cases` 필수 아님. 담당·보류는 conversation 필드(+ UI opsStatus)로 시작.  
+- 상세 필드·REST·수용 시나리오: support.md §10–§15.
 
 ---
 
@@ -402,7 +429,9 @@ flowchart TD
 | RECON sync | sync-partner-result | — | recon detail |
 | Exchange 목록 | 포털만 | **Admin GET** | partner tab |
 | 검색 | 부분 | **admin/search** | — |
-| 문의 종결 | 없음 | Phase4 | queue |
+| 문의 Queue/열기 | 없음 | `/admin/support/conversations` (API-CS) | 폴링/WS |
+| 문의 메시지 | 없음 | messages + `isInternal` | invalidate |
+| 문의 종결·escalate | 없음 | close / escalate (Phase4) | queue |
 
 UI 하나를 위해 기존 API 전체 재설계 금지.
 
@@ -460,10 +489,12 @@ UI 하나를 위해 기존 API 전체 재설계 금지.
 - AD-5 정합
 
 ### Phase 4 — 문의·배정·Case 검증
-- inquiry PoC → 필요 시 `ops_cases`  
-- 인계·보류 서버화  
-- 분쟁 테이블에 문의 삽입 금지  
-- 소비자 IA: 가이드(챗봇형 분기) + **상담 채팅**(티켓 폼 없음). [`brit-front/docs/domains/support.md`](../../brit-front/docs/domains/support.md) (일반 CS ≠ 분쟁 Conversation)
+- **API-CS + AD-CS:** `support_conversations` PoC · Workbench `type=inquiry` Conversation 셸  
+  - 상세 슬라이스·계약: [`support.md`](../../brit-front/docs/domains/support.md) §9–§14 · 백로그 **AD-CS**  
+- 인계·보류·close·escalate (Inquiry). 분쟁 테이블에 문의 삽입 금지  
+- 소비자: 가이드 완료 → **FE-CS-3** 실채팅 (티켓 폼 없음)  
+- `ops-summary`: `openInquiries` / `unassignedInquiries` (후속)  
+- 검증 후 필요 시에만 공통 `ops_cases` (담당·SLA 다도메인). **검증 없이 Case 테이블 확정 금지**
 
 ### Phase 5 — 정산·자동화
 - Accrual UI, SETTLED 정책, 분석 · AD-7
@@ -515,3 +546,4 @@ UI 하나를 위해 기존 API 전체 재설계 금지.
 | 날짜 | 내용 |
 |---|---|
 | 2026-11-26 | v1.0 — 운영 감사 후 Phase 2 UX·IA·Workbench·단계 계획 고정 |
+| 2026-12-03 | §9 Inquiry Workbench·escalate·데이터 경계 · Phase 4 = API-CS/AD-CS · support.md §9–§15 정합 |

@@ -35,7 +35,8 @@ export function UnifiedQueue({
 
   const { data, isLoading, isError } = useWorkQueue({
     type: filterType,
-    scope: filterType === 'dispute' ? scope : undefined,
+    scope:
+      filterType === 'dispute' || filterType === 'inquiry' ? scope : undefined,
     urgentOnly,
     page: filterType === 'all' ? 1 : page,
     keyword,
@@ -112,7 +113,7 @@ export function UnifiedQueue({
           className="w-full"
         />
         <div className="flex flex-wrap items-center gap-2">
-          {filterType === 'dispute' ? (
+          {filterType === 'dispute' || filterType === 'inquiry' ? (
             <div
               className="inline-flex rounded-ds-sm border border-border p-0.5"
               role="group"

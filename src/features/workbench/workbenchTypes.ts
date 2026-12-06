@@ -1,5 +1,6 @@
 export const WORKBENCH_TYPES = [
   'dispute',
+  'inquiry',
   'registration',
   'bank',
   'purchase',
@@ -15,6 +16,7 @@ export type WorkbenchFilterType = (typeof WORKBENCH_FILTER_TYPES)[number]
 
 export const WORKBENCH_TYPE_LABEL: Record<WorkbenchType, string> = {
   dispute: '분쟁',
+  inquiry: '일반 상담',
   registration: '가입 심사',
   bank: '계좌 변경',
   purchase: '충전',

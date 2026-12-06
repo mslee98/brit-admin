@@ -8,7 +8,7 @@ import {
 import { Layers } from 'lucide-react'
 
 type Props = {
-  type: Exclude<WorkbenchType, 'dispute'>
+  type: Exclude<WorkbenchType, 'dispute' | 'inquiry'>
 }
 
 /** Phase 2에서 Review/Recovery 본문을 꽂을 자리. */

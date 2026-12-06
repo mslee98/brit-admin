@@ -1,5 +1,6 @@
 import { confirmLeaveDraft } from '@/features/workbench/draftStorage'
 import { DisputeConversationWorkspace } from '@/features/workbench/DisputeConversationWorkspace'
+import { InquiryConversationWorkspace } from '@/features/workbench/InquiryConversationWorkspace'
 import { pushRecent } from '@/features/workbench/recentStack'
 import { UnifiedQueue } from '@/features/workbench/UnifiedQueue'
 import {
@@ -43,6 +44,8 @@ function tabCount(
       )
     case 'dispute':
       return summary.openDisputes
+    case 'inquiry':
+      return null
     case 'registration':
       return summary.pendingRegistrations
     case 'bank':
@@ -74,7 +77,8 @@ export function WorkbenchPage() {
 
   const queueQuery = useWorkQueue({
     type: filterType,
-    scope: filterType === 'dispute' ? 'all' : undefined,
+    scope:
+      filterType === 'dispute' || filterType === 'inquiry' ? 'all' : undefined,
     page: 1,
   })
   const queueItems = queueQuery.data?.items ?? []
@@ -85,6 +89,8 @@ export function WorkbenchPage() {
       (row) => row.type === filterType && row.referenceId === selectedId,
     )
     if (fromQueue) return fromQueue
+    const conversational =
+      filterType === 'dispute' || filterType === 'inquiry'
     return {
       key: workItemKey(filterType, selectedId),
       type: filterType,
@@ -96,9 +102,9 @@ export function WorkbenchPage() {
       partnerId: partnerIdParam ?? undefined,
       userId: userIdParam ?? undefined,
       capabilities: {
-        assignable: filterType === 'dispute',
-        hasConversation: filterType === 'dispute',
-        hasInspector: filterType === 'dispute',
+        assignable: conversational,
+        hasConversation: conversational,
+        hasInspector: conversational,
       },
     }
   }, [selectedId, filterType, queueItems, partnerIdParam, userIdParam])
@@ -106,9 +112,9 @@ export function WorkbenchPage() {
   function changeFilter(next: WorkbenchFilterType) {
     if (next === filterType) return
     if (
-      filterType === 'dispute' &&
+      (filterType === 'dispute' || filterType === 'inquiry') &&
       selectedId &&
-      !confirmLeaveDraft('dispute', selectedId)
+      !confirmLeaveDraft(filterType, selectedId)
     ) {
       return
     }
@@ -118,8 +124,8 @@ export function WorkbenchPage() {
   function selectItem(item: WorkQueueItem) {
     if (
       selectedId &&
-      filterType === 'dispute' &&
-      !confirmLeaveDraft('dispute', selectedId)
+      (filterType === 'dispute' || filterType === 'inquiry') &&
+      !confirmLeaveDraft(filterType, selectedId)
     ) {
       return
     }
@@ -160,6 +166,13 @@ export function WorkbenchPage() {
     body = (
       <DisputeConversationWorkspace
         disputeId={selectedItem.referenceId}
+        queue={queue}
+      />
+    )
+  } else if (selectedItem?.type === 'inquiry') {
+    body = (
+      <InquiryConversationWorkspace
+        conversationId={selectedItem.referenceId}
         queue={queue}
       />
     )

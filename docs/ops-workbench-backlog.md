@@ -243,6 +243,35 @@
 
 ---
 
+#### AD-CS 일반 CS Conversation (Inquiry)
+
+| | |
+|---|---|
+| **상태** | `[x]` Admin UI (2026-12) · ops-summary 카운트·소켓 후속 |
+| **문제** | 소비자 가이드 이후 사람 상담이 시트/외부 URL뿐. Admin에 일반 문의 모델·큐 없음 (S30). |
+| **제품 정책** | 티켓 없음. 채팅 큐. 분쟁 테이블에 문의 삽입 금지. SoT: [`brit-front/docs/domains/support.md`](../../brit-front/docs/domains/support.md) §9–§15 · Phase 2 [`ops-phase2-ux-design.md`](./ops-phase2-ux-design.md) §9·Phase 4 |
+| **선행** | **API-CS** REST 완료(2026-12, `brit-api` support 모듈). migration/sync로 테이블 필요 |
+| **Admin 화면** | `/workbench?type=inquiry` — Queue · Conversation(Inquiry) · Inspector(User±Trade·가이드 메타) |
+| **액션** | 배정 · 인계 · 보류 · 문의 종료 · escalate(Dispute/Review/Investigation/Recovery 링크) |
+| **금지 CTA** | 판결 · 강제완료 · settle · 심사 승인/거절 (해당 Workspace로 핸드오프) |
+| **KPI** | `ops-summary.openInquiries` / `unassignedInquiries` (후속) |
+| **실시간** | 분쟁 소켓과 네임스페이스 분리. 1차 폴링 허용 |
+| **완료 기준** | S30: 단순문의 답변·종결. CS-S1–S8(support.md §15). 분쟁 플로우 회귀 없음 |
+| **후속** | 소비자 **FE-CS-3**. 검증 후 공통 `ops_cases` (선택) |
+
+**와이어 (요지)**
+
+```text
+/workbench?type=inquiry&id={conversationId}
+┌ Queue ────────┬ Main (Inquiry Chat) ─────┬ Inspector ────────┐
+│ topic·대기·담당 │ timeline · internal note │ User · Trade?     │
+│ 미배정 필터     │ [배정][인계][보류][종료]   │ topic / leafId    │
+│               │ [escalate…]              │ 최근 문의         │
+└───────────────┴──────────────────────────┴───────────────────┘
+```
+
+---
+
 ## 5. API 스펙 초안
 
 > 경로·필드는 구현 시 Swagger/DTO로 확정. 여기 표는 계약 의도.
@@ -362,6 +391,19 @@ type PartnerOpsMetrics = {
 
 기존 `USER_REGISTRATION_REQUESTED` 경로는 유지.
 
+### 5.8 일반 CS (API-CS · AD-CS)
+
+계약 의도 전문: [`support.md`](../../brit-front/docs/domains/support.md) §10.
+
+| Method | Path | 비고 |
+|---|---|---|
+| `GET` | `/admin/support/conversations` | Queue 필터 |
+| `GET/POST` | `/admin/support/conversations/:id/messages` | `isInternal` |
+| `POST` | `…/assign` · `…/takeover` · `…/hold` · `…/close` · `…/escalate` | 분쟁 패턴 축소 |
+| `POST/GET` | `/support/conversations` (+ `…/messages`) | 소비자 |
+
+`trade_disputes`와 테이블·소켓 공유 금지.
+
 ---
 
 ## 6. 화면별 수용 기준 (요약)
@@ -387,9 +429,11 @@ AD-3 Exchange 목록 ── AD-7 Accrual · AD-6 전역 업체
 AD-4 연결 실연동
 AD-5 홈 대시보드 (AD-2 필드 + 신규 집계)
 AD-9/11 실시간 (AD-5 안정 후)
+API-CS ── AD-CS (Inquiry Workbench) ── FE-CS-3 (소비자)
 ```
 
-**TQ-2/TQ-3**(settle·게이트)과 병행 가능. Admin 워크벤치는 품질 TQ와 별 트랙이나, Production ON 전 AD-3·대사 UI는 운영 리스크를 낮춘다.
+**TQ-2/TQ-3**(settle·게이트)과 병행 가능. Admin 워크벤치는 품질 TQ와 별 트랙이나, Production ON 전 AD-3·대사 UI는 운영 리스크를 낮춘다.  
+**AD-CS**는 분쟁 Conversation 셸 이후·Phase 4. TQ와 병행 가능하나 분쟁 큐를 오염시키지 않도록 데이터 분리 유지.
 
 ---
 
@@ -407,4 +451,6 @@ AD-9/11 실시간 (AD-5 안정 후)
 | 날짜 | 내용 |
 |---|---|
 | 2026-11-25 | v1.0 초안 — API vs Admin 갭 · AD-1…12 · API/화면 스펙 |
+| 2026-12-03 | AD-CS Inquiry Conversation · §5.8 support API 요지 · support.md §9–§15 정합 |
+| 2026-12-03 | AD-CS `[x]` — Workbench `type=inquiry` UI (배정·채팅·이관·Inspector) |
 | 2026-11-26 | 상단 링크 — 운영 감사·Phase 2 UX 설계 문서 고정 |

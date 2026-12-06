@@ -3,6 +3,10 @@ import {
   disputeStatusLabel,
 } from '@/features/inbox/disputeCopy'
 import {
+  supportStatusLabel,
+  supportTopicLabel,
+} from '@/features/inbox/inquiryCopy'
+import {
   workItemKey,
   type WorkQueueItem,
 } from '@/features/workbench/workQueueTypes'
@@ -10,11 +14,32 @@ import type { CoinPurchase } from '@/shared/types/coin'
 import type { AdminDisputeListItem } from '@/shared/types/disputes'
 import type { AdminTradeListItem } from '@/shared/types/p2p'
 import type { ReconciliationQueueItem } from '@/shared/types/partner'
+import type { AdminSupportConversation } from '@/shared/types/support'
 import type {
   BankAccountReviewListItem,
   UserApprovalListItem,
 } from '@/shared/types/user'
 import { formatCoinAmount } from '@/shared/lib/utils'
+
+export function fromInquiry(row: AdminSupportConversation): WorkQueueItem {
+  const who =
+    row.userNickname ?? row.userLoginId ?? row.userId.slice(0, 8)
+  return {
+    key: workItemKey('inquiry', row.id),
+    type: 'inquiry',
+    referenceId: row.id,
+    title: supportTopicLabel(row.topic),
+    subjectLabel: `${who}${row.tradeId ? ' · 거래' : ''}`,
+    statusLabel: supportStatusLabel(row.status),
+    createdAt: row.lastMessageAt || row.createdAt,
+    userId: row.userId,
+    capabilities: {
+      assignable: true,
+      hasConversation: true,
+      hasInspector: true,
+    },
+  }
+}
 
 export function fromDispute(row: AdminDisputeListItem): WorkQueueItem {
   return {
