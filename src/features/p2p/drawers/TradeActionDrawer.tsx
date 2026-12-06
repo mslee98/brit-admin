@@ -1,6 +1,7 @@
 import {
   AdminActionDrawer,
   Button,
+  CheckboxField,
   ConfirmDialog,
   FormField,
   FormStack,
@@ -10,6 +11,7 @@ import {
   useToast,
 } from '@/design-system'
 import { tradesApi } from '@/shared/api/trades'
+import { formatDateTime } from '@/shared/lib/utils'
 import { formatApiError } from '@/shared/api/types'
 import type { AdminTradeDetail, DisputeResolution } from '@/shared/types/p2p'
 import { useMutation } from '@tanstack/react-query'
@@ -112,10 +114,11 @@ const COPY: Record<
   resume: {
     title: '입금 대기로 재개',
     description:
-      '허위 신고 등으로 입금을 다시 받을 여지가 있으면 구매자 입금 대기로 돌려요.',
+      '입금이 아직 없고 구매자에게 입금을 다시 받아야 할 때 써요. 분쟁 전에 어느 단계였든 항상 구매자 입금 대기로 돌아가요.',
     outcomes: [
-      '거래가 입금 대기로 바뀌어요.',
-      '입금 제한시간이 다시 계산돼요.',
+      '거래가 구매자 입금 대기로 바뀌어요. 판매자 확인 대기였어도 마찬가지예요.',
+      '구매자의 입금 완료 표시가 지워져요. 구매자가 다시 입금하고 완료를 눌러야 해요.',
+      '입금 제한시간이 지금부터 다시 계산돼요.',
       '분쟁이 종료돼요.',
     ],
     tone: 'warning',
@@ -150,7 +153,10 @@ export function TradeActionDrawer({
 }: {
   open: boolean
   kind: TradeActionKind | null
-  trade: Pick<AdminTradeDetail, 'id' | 'tradeNumber'>
+  trade: Pick<AdminTradeDetail, 'id' | 'tradeNumber'> & {
+    /** 있으면 재개 시 재입금 위험을 경고한다. */
+    buyerReportedPaidAt?: string | null
+  }
   onClose: () => void
   onDone: () => Promise<void>
 }) {
@@ -159,15 +165,22 @@ export function TradeActionDrawer({
   const [reasonCode, setReasonCode] = useState(DISPUTE_REASONS[0].value)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [error, setError] = useState('')
+  const [noPaymentChecked, setNoPaymentChecked] = useState(false)
 
   useEffect(() => {
     if (!open) return
     setReason('')
     setReasonCode(DISPUTE_REASONS[0].value)
     setError('')
+    setNoPaymentChecked(false)
   }, [open, kind])
 
   const copy = kind ? COPY[kind] : null
+  const reportedPaidAt = trade.buyerReportedPaidAt ?? null
+  /** 구매자가 입금했다고 했는데 재개하면 재입금(이중 입금)으로 이어질 수 있다. */
+  const resumeAfterReportedPaid = kind === 'resume' && reportedPaidAt != null
+  const canProceed =
+    reason.trim().length >= 5 && (!resumeAfterReportedPaid || noPaymentChecked)
 
   const mutation = useMutation({
     mutationFn: async () => {
@@ -211,7 +224,7 @@ export function TradeActionDrawer({
             <Button
               variant={copy.danger ? 'danger' : 'primary'}
               size="sm"
-              disabled={reason.trim().length < 5}
+              disabled={!canProceed}
               onClick={() => setConfirmOpen(true)}
             >
               {copy.next}
@@ -220,6 +233,16 @@ export function TradeActionDrawer({
         }
       >
         <FormStack gap="4">
+          {resumeAfterReportedPaid ? (
+            <OutcomeNotice
+              tone="danger"
+              items={[
+                `구매자가 ${formatDateTime(reportedPaidAt)}에 입금 완료를 눌렀어요.`,
+                '판매자 계좌에 입금이 확인되면 재개하지 말고 거래 완료로 판결하세요.',
+                '재개하면 구매자에게 다시 입금하라는 안내가 나가 이중 입금이 생길 수 있어요.',
+              ]}
+            />
+          ) : null}
           <OutcomeNotice items={[...copy.outcomes]} tone={copy.tone} />
           {kind === 'dispute' ? (
             <FormField label="사유 코드">
@@ -250,6 +273,13 @@ export function TradeActionDrawer({
               onChange={(e) => setReason(e.target.value)}
             />
           </FormField>
+          {resumeAfterReportedPaid ? (
+            <CheckboxField
+              label="판매자 계좌에 이 거래 입금이 없다는 걸 확인했어요"
+              checked={noPaymentChecked}
+              onChange={setNoPaymentChecked}
+            />
+          ) : null}
           {error ? <p className="text-sm text-danger">{error}</p> : null}
         </FormStack>
       </AdminActionDrawer>
@@ -258,7 +288,12 @@ export function TradeActionDrawer({
         title={copy.confirm}
         description={trade.tradeNumber}
         confirmLabel={copy.next}
-        danger={copy.danger}
+        danger={copy.danger || resumeAfterReportedPaid}
+        outcomes={
+          resumeAfterReportedPaid
+            ? ['구매자의 입금 완료 표시가 지워지고 다시 입금을 기다려요.']
+            : undefined
+        }
         error={error}
         onClose={() => setConfirmOpen(false)}
         onConfirm={async () => {

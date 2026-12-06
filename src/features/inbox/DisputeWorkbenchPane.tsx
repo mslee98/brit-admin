@@ -136,6 +136,7 @@ export function DisputeWorkbenchPane({
 
       {resolvePickerOpen ? (
         <ResolvePicker
+          buyerReportedPaidAt={dispute.trade.buyerReportedPaidAt}
           onClose={onCloseResolve}
           onPick={pickResolve}
         />
@@ -161,7 +162,11 @@ export function DisputeWorkbenchPane({
       <TradeActionDrawer
         open={action !== null}
         kind={action}
-        trade={{ id: dispute.tradeId, tradeNumber: dispute.tradeNumber }}
+        trade={{
+          id: dispute.tradeId,
+          tradeNumber: dispute.tradeNumber,
+          buyerReportedPaidAt: dispute.trade.buyerReportedPaidAt,
+        }}
         onClose={() => setAction(null)}
         onDone={refresh}
       />
@@ -170,9 +175,11 @@ export function DisputeWorkbenchPane({
 }
 
 function ResolvePicker({
+  buyerReportedPaidAt,
   onClose,
   onPick,
 }: {
+  buyerReportedPaidAt: string | null
   onClose: () => void
   onPick: (kind: ResolveChoice) => void
 }) {
@@ -202,18 +209,26 @@ function ResolvePicker({
         <div className="space-y-2 p-4">
           <ResolveOption
             title="거래 완료"
-            description="실제 입금이 확인되었고 Coin 이전을 진행합니다."
+            description="판매자 계좌에 입금이 확인됐어요. Coin을 구매자에게 이전해요."
+            actionLabel={tradeLabels.actionForceComplete}
             onClick={() => onPick('forceComplete')}
           />
           <ResolveOption
             title="거래 취소"
-            description="입금되지 않았거나 환불이 확인되었습니다."
+            description="입금되지 않았거나 환불이 확인됐어요. 판매 Coin 예약을 풀어요."
+            actionLabel={tradeLabels.actionForceCancel}
             danger
             onClick={() => onPick('forceCancel')}
           />
           <ResolveOption
-            title="거래 상태 복구"
-            description="분쟁 이전 단계(입금 대기)로 되돌립니다."
+            title="입금 대기로 재개"
+            description="아직 입금이 없고 다시 입금을 받아야 해요. 분쟁 전 단계와 상관없이 구매자 입금 대기로 돌아가고, 입금 완료 표시가 지워져요."
+            actionLabel={tradeLabels.actionResume}
+            warning={
+              buyerReportedPaidAt
+                ? '구매자가 입금 완료를 눌렀던 거래예요. 이중 입금에 주의하세요.'
+                : undefined
+            }
             onClick={() => onPick('resume')}
           />
         </div>
@@ -230,11 +245,15 @@ function ResolvePicker({
 function ResolveOption({
   title,
   description,
+  actionLabel,
+  warning,
   danger,
   onClick,
 }: {
   title: string
   description: string
+  actionLabel: string
+  warning?: string
   danger?: boolean
   onClick: () => void
 }) {
@@ -256,13 +275,10 @@ function ResolveOption({
         {title}
       </p>
       <p className="mt-0.5 text-sm text-text-secondary">{description}</p>
-      <p className="mt-1 text-xs text-text-tertiary">
-        {title === '거래 완료'
-          ? tradeLabels.actionForceComplete
-          : title === '거래 취소'
-            ? tradeLabels.actionForceCancel
-            : tradeLabels.actionResume}
-      </p>
+      {warning ? (
+        <p className="mt-1 text-sm font-medium text-danger">{warning}</p>
+      ) : null}
+      <p className="mt-1 text-xs text-text-tertiary">{actionLabel}</p>
     </button>
   )
 }

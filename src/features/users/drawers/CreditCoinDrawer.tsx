@@ -13,12 +13,26 @@ import {
   useToast,
 } from '@/design-system'
 import { coinsApi } from '@/shared/api/coins'
-import { formatApiError } from '@/shared/api/types'
+import { ApiError, formatApiError } from '@/shared/api/types'
 import { canCreditSellableCoin } from '@/shared/auth/session'
 import { formatCoinAmount } from '@/shared/lib/utils'
 import type { CoinWallet } from '@/shared/types/coin'
 import { useMutation } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+
+/**
+ * 서버가 처리하지 않았다고 확정할 수 있는 실패인지.
+ * 4xx(처리 중·키 충돌 제외)만 확정 실패로 보고 키를 새로 만든다.
+ * 네트워크 오류·5xx·처리 중은 결과를 모르므로 같은 키로만 재시도한다.
+ */
+function isDefiniteRejection(error: unknown): boolean {
+  if (!(error instanceof ApiError)) return false
+  if (error.statusCode >= 500) return false
+  return (
+    error.code !== 'REQUEST_IN_PROGRESS' &&
+    error.code !== 'IDEMPOTENCY_KEY_CONFLICT'
+  )
+}
 
 function addAmount(base: string, delta: string): string {
   try {
@@ -50,6 +64,12 @@ export function CreditCoinDrawer({
   const [reason, setReason] = useState('')
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [error, setError] = useState('')
+  /** 결과를 모르는 실패 후에는 입력을 잠그고 같은 키로만 재시도한다. */
+  const [outcomeUnknown, setOutcomeUnknown] = useState(false)
+  /** 지급 1건(의도)당 키 1개. 요청마다 새로 만들면 응답 유실 후 재시도가 중복 지급된다. */
+  const idempotencyRef = useRef<{ key: string; signature: string } | null>(
+    null,
+  )
 
   useEffect(() => {
     if (!open) return
@@ -58,19 +78,28 @@ export function CreditCoinDrawer({
     setReason('')
     setError('')
     setConfirmOpen(false)
+    setOutcomeUnknown(false)
+    idempotencyRef.current = null
   }, [open])
 
+  const body = {
+    amount: amount.trim(),
+    sellable: sysAdmin ? sellable : false,
+    reason: reason.trim(),
+  }
+  const signature = JSON.stringify(body)
+
+  function idempotencyKeyFor(sig: string): string {
+    const current = idempotencyRef.current
+    if (current && current.signature === sig) return current.key
+    const next = { key: crypto.randomUUID(), signature: sig }
+    idempotencyRef.current = next
+    return next.key
+  }
+
   const mutation = useMutation({
-    mutationFn: () =>
-      coinsApi.credit(
-        userId,
-        {
-          amount: amount.trim(),
-          sellable: sysAdmin ? sellable : false,
-          reason: reason.trim(),
-        },
-        crypto.randomUUID(),
-      ),
+    mutationFn: (input: { body: typeof body; key: string }) =>
+      coinsApi.credit(userId, input.body, input.key),
   })
 
   const amountValid = /^[1-9]\d*$/.test(amount.trim())
@@ -84,6 +113,14 @@ export function CreditCoinDrawer({
     ? (wallet?.nonSellableBalance ?? '0')
     : addAmount(wallet?.nonSellableBalance ?? '0', amount.trim() || '0')
 
+  function handleClose() {
+    if (outcomeUnknown) {
+      // 이미 지급됐을 수 있으니 닫을 때 잔액·내역을 다시 불러온다.
+      void onCredited().catch(() => undefined)
+    }
+    onClose()
+  }
+
   return (
     <>
       <AdminActionDrawer
@@ -91,10 +128,10 @@ export function CreditCoinDrawer({
         title="Coin 보정"
         description={`${userName} 지갑을 보정해요. 현재는 지급만 가능하고, 차감 API는 연동 예정이에요.`}
         size="md"
-        onClose={onClose}
+        onClose={handleClose}
         footer={
           <div className="flex justify-end gap-2">
-            <Button variant="secondary" size="sm" onClick={onClose}>
+            <Button variant="secondary" size="sm" onClick={handleClose}>
               취소
             </Button>
             <Button
@@ -111,6 +148,16 @@ export function CreditCoinDrawer({
         }
       >
         <FormStack gap="4">
+          {outcomeUnknown ? (
+            <OutcomeNotice
+              tone="danger"
+              items={[
+                '지급 결과를 확인하지 못했어요. 이미 지급됐을 수 있어요.',
+                '같은 내용으로 다시 시도하면 두 번 지급되지 않아요. 그래서 입력을 잠갔어요.',
+                '내용을 바꾸려면 창을 닫고 Coin 내역에서 지급 여부를 먼저 확인해 주세요.',
+              ]}
+            />
+          ) : null}
           <OutcomeNotice
             tone="warning"
             items={[
@@ -140,6 +187,7 @@ export function CreditCoinDrawer({
               inputMode="numeric"
               value={amount}
               placeholder="예: 500000"
+              disabled={outcomeUnknown}
               onChange={(e) =>
                 setAmount(e.target.value.replace(/[^\d]/g, ''))
               }
@@ -148,7 +196,7 @@ export function CreditCoinDrawer({
           <CheckboxField
             label="판매 가능 Coin으로 지급"
             checked={sysAdmin ? sellable : false}
-            disabled={!sysAdmin}
+            disabled={!sysAdmin || outcomeUnknown}
             onChange={setSellable}
           />
           {!sysAdmin ? (
@@ -167,6 +215,7 @@ export function CreditCoinDrawer({
               rows={3}
               value={reason}
               placeholder="매칭 테스트용 판매 가능 Coin 지급"
+              disabled={outcomeUnknown}
               onChange={(e) => setReason(e.target.value)}
             />
           </FormField>
@@ -203,15 +252,23 @@ export function CreditCoinDrawer({
         onClose={() => setConfirmOpen(false)}
         onConfirm={async () => {
           setError('')
+          const key = idempotencyKeyFor(signature)
           try {
-            await mutation.mutateAsync()
-            await onCredited()
-            toast.success('Coin을 보정했어요.')
-            onClose()
+            await mutation.mutateAsync({ body, key })
           } catch (e) {
+            if (isDefiniteRejection(e)) {
+              idempotencyRef.current = null
+            } else {
+              setOutcomeUnknown(true)
+            }
             setError(formatApiError(e))
             throw e
           }
+          idempotencyRef.current = null
+          setOutcomeUnknown(false)
+          toast.success('Coin을 보정했어요.')
+          await onCredited().catch(() => undefined)
+          onClose()
         }}
       />
     </>
