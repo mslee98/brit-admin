@@ -1,5 +1,4 @@
 import {
-  ActionMenu,
   BackLink,
   Badge,
   BentoCell,
@@ -18,10 +17,7 @@ import {
   disputeReasonLabel,
   disputeStatusLabel,
 } from '@/features/inbox/disputeCopy'
-import {
-  TradeActionDrawer,
-  type TradeActionKind,
-} from '@/features/p2p/drawers/TradeActionDrawer'
+import { TradeActionDrawer } from '@/features/p2p/drawers/TradeActionDrawer'
 import {
   formatSeconds,
   tradeActorTypeLabel,
@@ -32,6 +28,7 @@ import {
 } from '@/features/p2p/lib/p2pCopy'
 import type { DisputeStatus } from '@/shared/types/disputes'
 import { safeReturnPath } from '@/features/workbench/returnPath'
+import { workbenchPath } from '@/features/workbench/workbenchTypes'
 import { tradesApi } from '@/shared/api/trades'
 import { ApiError } from '@/shared/api/types'
 import { canManageTradeExceptions } from '@/shared/auth/session'
@@ -49,7 +46,6 @@ const TABS = [
 ] as const
 
 type TabId = (typeof TABS)[number]['id']
-type ActionKind = TradeActionKind
 
 export function TradeDetailPage() {
   const { tradeId = '' } = useParams()
@@ -59,7 +55,7 @@ export function TradeDetailPage() {
   const returnTo = safeReturnPath(searchParams.get('return'))
   const queryClient = useQueryClient()
   const canException = canManageTradeExceptions()
-  const [action, setAction] = useState<ActionKind | null>(null)
+  const [disputeOpen, setDisputeOpen] = useState(false)
 
   const {
     data: trade,
@@ -116,70 +112,18 @@ export function TradeDetailPage() {
     )
   }
 
-  const canLate = canException && trade.status === 'PAYMENT_TIMEOUT'
-  const canUnpaid = canException && trade.status === 'PAYMENT_TIMEOUT'
+  // 입금 기한 초과·분쟁 판결은 워크벤치 한 곳에서 확정한다 (AD-R11). 여기서는 넘기기만.
+  const dispute = trade.dispute
   const canDispute =
     trade.status !== 'COMPLETED' &&
     trade.status !== 'CANCELLED' &&
     trade.status !== 'DISPUTED'
-  const canResolve = canException && trade.status === 'DISPUTED'
-  const hasActions = canLate || canUnpaid || canDispute || canResolve
-
-  const menuItems = [
-    ...(canLate
-      ? [
-          {
-            id: 'late',
-            label: tradeLabels.actionLate,
-            onSelect: () => setAction('late'),
-          },
-        ]
-      : []),
-    ...(canDispute
-      ? [
-          {
-            id: 'dispute',
-            label: tradeLabels.actionDispute,
-            onSelect: () => setAction('dispute'),
-          },
-        ]
-      : []),
-    ...(canResolve
-      ? [
-          {
-            id: 'resume',
-            label: tradeLabels.actionResume,
-            onSelect: () => setAction('resume'),
-          },
-        ]
-      : []),
-    ...(canUnpaid
-      ? [
-          {
-            id: 'unpaid',
-            label: tradeLabels.actionUnpaid,
-            onSelect: () => setAction('unpaid'),
-            tone: 'danger' as const,
-          },
-        ]
-      : []),
-    ...(canResolve
-      ? [
-          {
-            id: 'forceComplete',
-            label: tradeLabels.actionForceComplete,
-            onSelect: () => setAction('forceComplete'),
-            tone: 'danger' as const,
-          },
-          {
-            id: 'forceCancel',
-            label: tradeLabels.actionForceCancel,
-            onSelect: () => setAction('forceCancel'),
-            tone: 'danger' as const,
-          },
-        ]
-      : []),
-  ]
+  const workbenchHref =
+    trade.status === 'PAYMENT_TIMEOUT'
+      ? workbenchPath('timeout', trade.id)
+      : trade.status === 'DISPUTED' && dispute
+        ? workbenchPath('dispute', dispute.id)
+        : null
 
   return (
     <div className="p-[var(--space-page)]">
@@ -197,12 +141,19 @@ export function TradeDetailPage() {
         }
         description={`${trade.buyer.name} ↔ ${trade.seller.name}`}
         actions={
-          hasActions ? (
-            <ActionMenu items={menuItems}>
-              <Button variant="secondary" size="sm">
-                예외 조치 ▾
-              </Button>
-            </ActionMenu>
+          canDispute || workbenchHref ? (
+            <div className="flex gap-2">
+              {canDispute ? (
+                <Button variant="weak" size="sm" onClick={() => setDisputeOpen(true)}>
+                  {tradeLabels.actionDispute}
+                </Button>
+              ) : null}
+              {workbenchHref ? (
+                <Button size="sm" onClick={() => navigate(workbenchHref)}>
+                  워크벤치에서 처리
+                </Button>
+              ) : null}
+            </div>
           ) : null
         }
       />
@@ -468,10 +419,10 @@ export function TradeDetailPage() {
       ) : null}
 
       <TradeActionDrawer
-        open={action !== null}
-        kind={action}
+        open={disputeOpen}
+        kind={disputeOpen ? 'dispute' : null}
         trade={trade}
-        onClose={() => setAction(null)}
+        onClose={() => setDisputeOpen(false)}
         onDone={refresh}
       />
     </div>

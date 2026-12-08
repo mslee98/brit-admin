@@ -212,11 +212,7 @@ export function UserDetailPage() {
       ) : tab === 'orders' ? (
         <UserOrdersTab userId={user.id} opsSnapshot={opsSnapshot} />
       ) : tab === 'accountReview' ? (
-        <AccountReviewPanel
-          user={user}
-          opsSnapshot={opsSnapshot}
-          onChanged={refreshUser}
-        />
+        <AccountReviewPanel user={user} opsSnapshot={opsSnapshot} />
       ) : tab === 'disputes' ? (
         <UserDisputesTab userId={user.id} opsSnapshot={opsSnapshot} />
       ) : tab === 'security' ? (

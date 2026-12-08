@@ -8,9 +8,9 @@ import {
   UserStatusBadge,
   WidgetCard,
 } from '@/design-system'
-import { BankAccountChangeDrawer } from '@/features/users/drawers/BankAccountChangeDrawer'
 import { bankChangeLabels } from '@/features/users/lib/bankCopy'
 import { approvalResultLabel } from '@/features/users/lib/userDisplay'
+import { workbenchPath } from '@/features/workbench/workbenchTypes'
 import { formatAccountNumber, formatDateTime } from '@/shared/lib/utils'
 import type {
   AdminBankAccountSummary,
@@ -18,13 +18,12 @@ import type {
   UserOpsSnapshot,
 } from '@/shared/types/user'
 import { Landmark } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import type { ReactNode } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 
 type Props = {
   user: AdminUserDetail
   opsSnapshot?: UserOpsSnapshot
-  onChanged?: () => Promise<void>
 }
 
 function AccountCard({
@@ -85,13 +84,13 @@ function AccountCard({
 /**
  * 가입 심사·계좌 자격 — ACTIVE vs PENDING 변경 신청을 한눈에.
  */
-export function AccountReviewPanel({ user, opsSnapshot, onChanged }: Props) {
+export function AccountReviewPanel({ user, opsSnapshot }: Props) {
   const joinPending = user.status === 'PENDING'
   const active = opsSnapshot?.activeBankAccount ?? null
   const pendingChange = opsSnapshot?.pendingBankAccount ?? null
-  const [drawerMode, setDrawerMode] = useState<'approve' | 'reject' | null>(
-    null,
-  )
+  const navigate = useNavigate()
+  const bankReviewHref = (bankAccountId: string) =>
+    workbenchPath('bank', bankAccountId, { userId: user.id })
 
   const bankOk = Boolean(active) && !pendingChange
 
@@ -169,27 +168,19 @@ export function AccountReviewPanel({ user, opsSnapshot, onChanged }: Props) {
         <BentoCell span={12}>
           <AccountCard
             title={bankChangeLabels.labelPending}
-            description="ACTIVE 사용자가 신청한 계좌 변경이에요."
+            description="회원이 신청한 계좌 변경이에요. 승인·반려는 워크벤치에서 해요."
             account={pendingChange}
             emptyLabel={bankChangeLabels.noPending}
             actions={
               pendingChange ? (
-                <div className="flex gap-2">
-                  <Button
-                    size="sm"
-                    variant="primary"
-                    onClick={() => setDrawerMode('approve')}
-                  >
-                    {bankChangeLabels.approveCta}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="danger"
-                    onClick={() => setDrawerMode('reject')}
-                  >
-                    {bankChangeLabels.rejectCta}
-                  </Button>
-                </div>
+                // 계좌 변경 승인·반려는 워크벤치 한 곳에서 확정한다 (AD-R11)
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => navigate(bankReviewHref(pendingChange.id))}
+                >
+                  워크벤치에서 심사
+                </Button>
               ) : undefined
             }
           />
@@ -253,10 +244,10 @@ export function AccountReviewPanel({ user, opsSnapshot, onChanged }: Props) {
             {pendingChange ? (
               <div className="mt-4">
                 <Link
-                  to="/users/bank-changes"
+                  to={bankReviewHref(pendingChange.id)}
                   className="text-sm font-medium text-brand hover:underline"
                 >
-                  계좌 변경 대기 목록
+                  워크벤치에서 계좌 변경 심사
                 </Link>
               </div>
             ) : null}
@@ -264,17 +255,6 @@ export function AccountReviewPanel({ user, opsSnapshot, onChanged }: Props) {
         </BentoCell>
       </BentoGrid>
 
-      {pendingChange && drawerMode ? (
-        <BankAccountChangeDrawer
-          open
-          mode={drawerMode}
-          userId={user.id}
-          pendingAccount={pendingChange}
-          activeAccount={active}
-          onClose={() => setDrawerMode(null)}
-          onDone={onChanged}
-        />
-      ) : null}
     </>
   )
 }
