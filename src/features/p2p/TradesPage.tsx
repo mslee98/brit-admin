@@ -1,6 +1,7 @@
 import {
   Badge,
   DataTable,
+  DateRangeFilter,
   EmptyState,
   FilterBar,
   ListDetailLayout,
@@ -19,6 +20,7 @@ import {
 } from '@/features/p2p/lib/p2pCopy'
 import { TradeSidePanel } from '@/features/p2p/panels/TradeSidePanel'
 import { tradesApi } from '@/shared/api/trades'
+import { dateRangeToApi } from '@/shared/lib/dateRange'
 import { formatCoinAmount, formatDateTime } from '@/shared/lib/utils'
 import type { AdminTradeListItem, TradeStatus } from '@/shared/types/p2p'
 import { useListParams } from '@/shared/hooks/useListParams'
@@ -45,20 +47,33 @@ const TABS: Array<{ id: TabId; label: string }> = [
 ]
 
 /** `selected` = 패널로 연 거래 id — 탭·필터·페이지를 유지한다 */
-const LIST_DEFAULTS = { tab: 'ALL', q: '', closed: 'COMPLETED', selected: '' }
+const LIST_DEFAULTS = {
+  tab: 'ALL',
+  q: '',
+  closed: 'COMPLETED',
+  from: '',
+  to: '',
+  selected: '',
+}
 
 export function TradesPage() {
   const list = useListParams(LIST_DEFAULTS)
   const tab = list.values.tab as TabId
   const keyword = list.values.q
   const closedStatus = list.values.closed as 'COMPLETED' | 'CANCELLED'
+  const range = { from: list.values.from, to: list.values.to }
   const page = list.page
 
   const { data, isLoading, isError, error, refetch, isPlaceholderData } =
     useQuery({
-      queryKey: ['trades', tab, keyword, page, closedStatus],
+      queryKey: ['trades', tab, keyword, page, closedStatus, range.from, range.to],
       queryFn: () => {
-        const common = { keyword: keyword || undefined, page, size: PAGE_SIZE }
+        const common = {
+          keyword: keyword || undefined,
+          ...dateRangeToApi(range),
+          page,
+          size: PAGE_SIZE,
+        }
         if (tab === 'TIMEOUT') {
           return tradesApi.listTimeouts(common)
         }
@@ -102,7 +117,15 @@ export function TradesPage() {
       <div className="p-[var(--space-page)]">
         <PageHeader title={tradeLabels.pageTitle} />
         <Tabs items={TABS} value={tab} onChange={changeTab} className="mb-4" />
-        <FilterBar onReset={() => list.set({ q: '', closed: 'COMPLETED' })}>
+        <FilterBar
+          onReset={() => list.set({ q: '', closed: 'COMPLETED', from: '', to: '' })}
+        >
+          <DateRangeFilter
+            label="생성일"
+            value={range}
+            onChange={(next) => list.set(next)}
+            className="w-full"
+          />
           <SearchInput
             placeholder={tradeLabels.keywordPlaceholder}
             value={keyword}

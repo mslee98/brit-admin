@@ -1,6 +1,7 @@
 import {
   Badge,
   DataTable,
+  DateRangeFilter,
   EmptyState,
   FilterBar,
   ListDetailLayout,
@@ -21,6 +22,7 @@ import {
 } from '@/features/p2p/lib/p2pCopy'
 import { OrderSidePanel } from '@/features/p2p/panels/OrderSidePanel'
 import { ordersApi } from '@/shared/api/orders'
+import { dateRangeToApi } from '@/shared/lib/dateRange'
 import { formatCoinAmount, formatDateTime } from '@/shared/lib/utils'
 import type {
   AdminBuyOrderListItem,
@@ -53,7 +55,15 @@ const SELL_STATUSES: SellOrderStatus[] = [
 ]
 
 /** `selected` = 현재 탭(구매/판매)에서 패널로 연 주문 id */
-const LIST_DEFAULTS = { tab: 'buy', q: '', buyStatus: 'ALL', sellStatus: 'ALL', selected: '' }
+const LIST_DEFAULTS = {
+  tab: 'buy',
+  q: '',
+  buyStatus: 'ALL',
+  sellStatus: 'ALL',
+  from: '',
+  to: '',
+  selected: '',
+}
 
 export function OrdersPage() {
   const list = useListParams(LIST_DEFAULTS)
@@ -61,13 +71,15 @@ export function OrdersPage() {
   const keyword = list.values.q
   const buyStatus = list.values.buyStatus as BuyOrderStatus | 'ALL'
   const sellStatus = list.values.sellStatus as SellOrderStatus | 'ALL'
+  const range = { from: list.values.from, to: list.values.to }
   const page = list.page
 
   const buyQuery = useQuery({
-    queryKey: ['buy-orders', keyword, buyStatus, page],
+    queryKey: ['buy-orders', keyword, buyStatus, page, range.from, range.to],
     queryFn: () =>
       ordersApi.searchBuyOrders({
         keyword: keyword || undefined,
+        ...dateRangeToApi(range),
         status: buyStatus === 'ALL' ? undefined : buyStatus,
         page,
         size: PAGE_SIZE,
@@ -76,10 +88,11 @@ export function OrdersPage() {
     placeholderData: keepPreviousData,
   })
   const sellQuery = useQuery({
-    queryKey: ['sell-orders', keyword, sellStatus, page],
+    queryKey: ['sell-orders', keyword, sellStatus, page, range.from, range.to],
     queryFn: () =>
       ordersApi.searchSellOrders({
         keyword: keyword || undefined,
+        ...dateRangeToApi(range),
         status: sellStatus === 'ALL' ? undefined : sellStatus,
         page,
         size: PAGE_SIZE,
@@ -132,8 +145,16 @@ export function OrdersPage() {
           className="mb-4"
         />
         <FilterBar
-          onReset={() => list.set({ q: '', buyStatus: 'ALL', sellStatus: 'ALL' })}
+          onReset={() =>
+            list.set({ q: '', buyStatus: 'ALL', sellStatus: 'ALL', from: '', to: '' })
+          }
         >
+          <DateRangeFilter
+            label="생성일"
+            value={range}
+            onChange={(next) => list.set(next)}
+            className="w-full"
+          />
           <SearchInput
             placeholder={orderLabels.keywordPlaceholder}
             value={keyword}

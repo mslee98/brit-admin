@@ -53,6 +53,7 @@ import { Section } from './Section'
 import { SidePanel } from './SidePanel'
 import { PanelSection } from './PanelSection'
 import { TableSkeleton } from './TableSkeleton'
+import { DateRangeFilter } from './DateRangeFilter'
 import { PanelLoadState } from './PanelLoadState'
 import {
   SegmentedControl,
@@ -146,6 +147,7 @@ export {
   SidePanel,
   PanelSection,
   TableSkeleton,
+  DateRangeFilter,
   PanelLoadState,
   SIDE_PANEL_SPLIT_QUERY,
   SegmentedControl,

@@ -88,6 +88,7 @@ File: `src/styles/tokens.css` · Tailwind bridge: `@theme` in `src/index.css`. �
 | `PageHeader` | 페이지 제목 + CTA |
 | `BackLink` | 목록으로 돌아가기 |
 | `FilterBar` | 검색·필터 툴바 (+ 초기화) |
+| `DateRangeFilter` | 조회 조건 첫 줄 — 라벨 + 시작~끝 날짜 + 빠른 선택. 값은 `YYYY-MM-DD`, API 변환은 `dateRangeToApi` (`shared/lib/dateRange`) |
 | `Input` / `Select` / `Textarea` | 폼 컨트롤 |
 | `FormField` / `CheckboxField` / `FormStack` | 라벨+필드 간격 통일 (`--space-1`/`--space-3`). 체크박스는 `.ds-checkbox` |
 | `DataTable` | 목록 테이블. 머리줄 고정(가까운 스크롤 영역 기준) — 감싸는 요소에 `overflow-hidden/auto`를 두지 않는다 |

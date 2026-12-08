@@ -1,4 +1,5 @@
 import { ApiError } from '@/shared/api/types'
+import { inCreatedRange } from '@/shared/lib/dateRange'
 import type { PageResult } from '@/shared/api/types'
 import type {
   AdminBuyOrderDetail,
@@ -128,6 +129,7 @@ export const ordersMockApi = {
       ),
     )
     if (params.status) rows = rows.filter((row) => row.status === params.status)
+    rows = rows.filter((row) => inCreatedRange(row.createdAt, params))
     return delay(pageResult(rows, page, size))
   },
 
@@ -160,6 +162,7 @@ export const ordersMockApi = {
       ),
     )
     if (params.status) rows = rows.filter((row) => row.status === params.status)
+    rows = rows.filter((row) => inCreatedRange(row.createdAt, params))
     return delay(pageResult(rows, page, size))
   },
 

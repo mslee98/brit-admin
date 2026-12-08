@@ -1,4 +1,5 @@
 import { ApiError } from '@/shared/api/types'
+import { inCreatedRange } from '@/shared/lib/dateRange'
 import type { PageResult } from '@/shared/api/types'
 import type {
   AdminTradeDetail,
@@ -260,7 +261,10 @@ export const tradesMockApi = {
   search(params: TradeSearchParams = {}) {
     const page = params.page ?? 1
     const size = params.size ?? 20
-    let rows = trades.filter((row) => matchesKeyword(row, params.keyword))
+    let rows = trades.filter(
+      (row) =>
+        matchesKeyword(row, params.keyword) && inCreatedRange(row.createdAt, params),
+    )
     if (params.status) rows = rows.filter((row) => row.status === params.status)
     if (params.buyerUserId) {
       rows = rows.filter((row) => row.buyer.userId === params.buyerUserId)
@@ -283,7 +287,10 @@ export const tradesMockApi = {
     const page = params.page ?? 1
     const size = params.size ?? 20
     const rows = trades.filter(
-      (row) => matchesKeyword(row, params.keyword) && isTimedOut(row),
+      (row) =>
+        matchesKeyword(row, params.keyword) &&
+        isTimedOut(row) &&
+        inCreatedRange(row.createdAt, params),
     )
     return delay(pageResult(rows, page, size))
   },
