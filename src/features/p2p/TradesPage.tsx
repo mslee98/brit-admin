@@ -9,6 +9,7 @@ import {
   Pagination,
   SearchInput,
   Select,
+  TableSkeleton,
   Tabs,
 } from '@/design-system'
 import {
@@ -119,7 +120,7 @@ export function TradesPage() {
           ) : null}
         </FilterBar>
         {isLoading ? (
-          <p className="text-sm text-text-secondary">불러오는 중이에요…</p>
+          <TableSkeleton />
         ) : isError ? (
           <ListError error={error} onRetry={() => void refetch()} />
         ) : rows.length === 0 ? (

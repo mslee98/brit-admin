@@ -101,7 +101,7 @@ export function RolesPage() {
                     <td key={key} className="px-3 py-3.5 text-center">
                       <input
                         type="checkbox"
-                        className="size-4 accent-[var(--brand)]"
+                        className="ds-checkbox"
                         checked={row.permissions[key]}
                         disabled={toggle.isPending}
                         aria-label={`${roleLabel(row.role)} · ${PERMISSION_LABELS[key]}`}

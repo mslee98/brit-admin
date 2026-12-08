@@ -111,23 +111,26 @@ export function DataTable<T>({
   }
 
   return (
+    // overflow-hidden/-auto는 스크롤 기준이 되어 머리줄 sticky가 안 먹는다(B-7).
+    // clip은 스크롤 기준을 만들지 않으면서 둥근 모서리는 잘라낸다. 가로로 넘치면 바깥 목록 영역이 스크롤한다.
     <div
       className={cn(
-        'overflow-hidden bg-surface transition-opacity duration-[var(--duration-fast)]',
+        'overflow-clip bg-surface transition-opacity duration-[var(--duration-fast)]',
         framed && 'rounded-ds border border-border',
         stale && 'opacity-60',
       )}
       aria-busy={stale || undefined}
     >
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[640px] border-collapse text-left text-sm">
+      <div>
+        {/* separate: collapse 모드에서는 sticky 머리줄의 아래 선이 스크롤과 함께 사라진다 */}
+        <table className="w-full min-w-[640px] border-separate border-spacing-0 text-left text-sm">
           <thead>
-            <tr className="border-b border-border">
+            <tr>
               {columns.map((col) => (
                 <th
                   key={col.key}
                   className={cn(
-                    'sticky top-0 h-[var(--table-header-h)] bg-[var(--table-header-bg)] px-[var(--table-cell-px)] text-label font-medium text-text-secondary',
+                    'sticky top-0 z-[1] h-[var(--table-header-h)] border-b border-border bg-[var(--table-header-bg)] px-[var(--table-cell-px)] text-label font-medium text-text-secondary',
                     alignClass[col.align ?? 'left'],
                     col.className,
                   )}
@@ -147,11 +150,11 @@ export function DataTable<T>({
                 data-row-key={key}
                 aria-selected={selectedKey != null ? selected : undefined}
                 className={cn(
-                  'border-b border-border last:border-0',
+                  'group',
                   onRowClick &&
                     'cursor-pointer transition-colors hover:bg-[var(--table-row-hover)]',
                   selected &&
-                    'bg-[var(--table-row-selected)] shadow-[inset_3px_0_0_var(--brand)] hover:bg-[var(--table-row-selected)]',
+                    'bg-[var(--table-row-selected)] hover:bg-[var(--table-row-selected)]',
                 )}
                 onClick={() => onRowClick?.(row)}
               >
@@ -159,7 +162,9 @@ export function DataTable<T>({
                   <td
                     key={col.key}
                     className={cn(
-                      'h-[var(--table-row-h)] px-[var(--table-cell-px)] py-2 text-sm text-text-body',
+                      'h-[var(--table-row-h)] border-b border-border px-[var(--table-cell-px)] py-2 text-sm text-text-body group-last:border-b-0',
+                      // 선택 행 왼쪽 파란 막대 — tr 그림자는 separate 표에서 브라우저마다 달라 첫 칸에 그린다
+                      selected && 'first:shadow-[inset_3px_0_0_var(--brand)]',
                       alignClass[col.align ?? 'left'],
                       col.className,
                     )}

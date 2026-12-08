@@ -52,6 +52,7 @@ import { SearchInput, SEARCH_DEBOUNCE_MS } from './SearchInput'
 import { Section } from './Section'
 import { SidePanel } from './SidePanel'
 import { PanelSection } from './PanelSection'
+import { TableSkeleton } from './TableSkeleton'
 import { PanelLoadState } from './PanelLoadState'
 import {
   SegmentedControl,
@@ -144,6 +145,7 @@ export {
   Section,
   SidePanel,
   PanelSection,
+  TableSkeleton,
   PanelLoadState,
   SIDE_PANEL_SPLIT_QUERY,
   SegmentedControl,

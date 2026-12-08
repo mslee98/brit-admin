@@ -10,6 +10,7 @@ import {
   Pagination,
   SearchInput,
   Select,
+  TableSkeleton,
 } from '@/design-system'
 import { CreateBankDrawer } from '@/features/banks/drawers/CreateBankDrawer'
 import { BankSidePanel } from '@/features/banks/BankSidePanel'
@@ -154,7 +155,7 @@ export function BanksPage() {
           </Select>
         </FilterBar>
         {isLoading ? (
-          <p className="text-sm text-text-secondary">불러오는 중이에요…</p>
+          <TableSkeleton />
         ) : isError ? (
           <ListError error={error} onRetry={() => void refetch()} />
         ) : (

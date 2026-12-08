@@ -10,6 +10,7 @@ import {
   Pagination,
   SearchInput,
   Select,
+  TableSkeleton,
 } from '@/design-system'
 import { RegisterAdminDrawer } from '@/features/admins/drawers/RegisterAdminDrawer'
 import { AdminSidePanel } from '@/features/admins/AdminSidePanel'
@@ -206,7 +207,7 @@ export function AdminsPage() {
           </Select>
         </FilterBar>
         {isLoading ? (
-          <p className="text-sm text-text-secondary">불러오는 중이에요…</p>
+          <TableSkeleton />
         ) : isError ? (
           <ListError error={error} onRetry={() => void refetch()} />
         ) : (

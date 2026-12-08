@@ -20,7 +20,7 @@ export function Checklist({ items, onChange, className }: Props) {
         >
           <input
             type="checkbox"
-            className="size-4 accent-[var(--brand)]"
+            className="ds-checkbox"
             checked={item.checked}
             onChange={(e) => onChange(item.id, e.target.checked)}
           />

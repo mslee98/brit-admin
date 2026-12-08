@@ -9,6 +9,7 @@ import {
   Pagination,
   SearchInput,
   Select,
+  TableSkeleton,
   Tabs,
 } from '@/design-system'
 import {
@@ -168,7 +169,7 @@ export function OrdersPage() {
 
         {side === 'buy' ? (
           buyQuery.isLoading ? (
-            <p className="text-sm text-text-secondary">불러오는 중이에요…</p>
+            <TableSkeleton />
           ) : buyQuery.isError ? (
             <ListError
               error={buyQuery.error}
@@ -247,7 +248,7 @@ export function OrdersPage() {
             </>
           )
         ) : sellQuery.isLoading ? (
-          <p className="text-sm text-text-secondary">불러오는 중이에요…</p>
+          <TableSkeleton />
         ) : sellQuery.isError ? (
           <ListError
             error={sellQuery.error}

@@ -8,6 +8,7 @@ import {
   PageHeader,
   RelativeTime,
   SearchInput,
+  TableSkeleton,
 } from '@/design-system'
 import { bankChangeLabels } from '@/features/users/lib/bankCopy'
 import { workbenchPath } from '@/features/workbench/workbenchTypes'
@@ -95,7 +96,7 @@ export function BankChangesPage() {
       </FilterBar>
 
       {isLoading ? (
-        <p className="text-sm text-text-secondary">불러오는 중이에요…</p>
+        <TableSkeleton />
       ) : isError ? (
         <ListError error={error} onRetry={() => void refetch()} />
       ) : (

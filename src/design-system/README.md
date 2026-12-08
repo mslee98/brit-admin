@@ -89,9 +89,10 @@ File: `src/styles/tokens.css` · Tailwind bridge: `@theme` in `src/index.css`. �
 | `BackLink` | 목록으로 돌아가기 |
 | `FilterBar` | 검색·필터 툴바 (+ 초기화) |
 | `Input` / `Select` / `Textarea` | 폼 컨트롤 |
-| `FormField` / `CheckboxField` / `FormStack` | 라벨+필드 간격 통일 (`--space-1`/`--space-3`) |
-| `DataTable` | 목록 테이블 |
-| `Pagination` | 페이지 이동 |
+| `FormField` / `CheckboxField` / `FormStack` | 라벨+필드 간격 통일 (`--space-1`/`--space-3`). 체크박스는 `.ds-checkbox` |
+| `DataTable` | 목록 테이블. 머리줄 고정(가까운 스크롤 영역 기준) — 감싸는 요소에 `overflow-hidden/auto`를 두지 않는다 |
+| `TableSkeleton` | 목록 첫 로딩 자리 (`rows`·`columns`) — 문장 대신 써서 레이아웃이 뛰지 않게 |
+| `Pagination` | 페이지 번호(처음·끝·현재 ±2, `…`) + 이전/다음 + 총 건수 |
 | `LinkCell` | 테이블 드릴다운 링크 |
 | `Tabs` | 360·설정 탭 (`count`로 라벨 옆 숫자 Badge) |
 | `ActionMenu` | 헤더 관리 작업 등 경량 드롭다운 메뉴. 패널 하단에서는 `side="top"`. Esc는 메뉴만 닫는다 |

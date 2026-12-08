@@ -124,6 +124,56 @@
     display: none;
   }
 
+  /* B-9 체크박스 — 브라우저 기본 모양 대신 토큰 색 (18px · 4px 둥근 모서리 · 흰 체크) */
+  .ds-checkbox {
+    appearance: none;
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    border: 1.5px solid var(--input-border);
+    border-radius: 4px;
+    background-color: var(--surface);
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: 12px 12px;
+    cursor: pointer;
+    transition:
+      background-color var(--duration-fast),
+      border-color var(--duration-fast);
+  }
+  .ds-checkbox:hover:not(:disabled) {
+    border-color: var(--brand);
+  }
+  .ds-checkbox:checked {
+    border-color: var(--brand);
+    background-color: var(--brand);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+  }
+  .ds-checkbox:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+  .ds-checkbox:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+  }
+
+  /* B-9 날짜 입력 — 숫자 폭 고정, 달력 아이콘은 회색·손가락 커서 */
+  input[type='date'],
+  input[type='datetime-local'] {
+    color-scheme: light;
+    font-variant-numeric: tabular-nums;
+  }
+  input[type='date']::-webkit-calendar-picker-indicator,
+  input[type='datetime-local']::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    opacity: 0.5;
+  }
+  input[type='date']::-webkit-calendar-picker-indicator:hover,
+  input[type='datetime-local']::-webkit-calendar-picker-indicator:hover {
+    opacity: 0.8;
+  }
+
   .ds-drawer-overlay,
   .ds-drawer-panel {
     transition-timing-function: var(--ease-drawer);

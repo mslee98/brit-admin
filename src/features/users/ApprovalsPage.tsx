@@ -6,9 +6,10 @@ import {
   ListError,
   PageHeader,
   Pagination,
-  SearchInput,
   RelativeTime,
+  SearchInput,
   Select,
+  TableSkeleton,
   UserStatusBadge,
 } from '@/design-system'
 import { RegistrationReviewPanel } from '@/features/users/registration/RegistrationReviewPanel'
@@ -119,7 +120,7 @@ export function ApprovalsPage() {
 
 
         {isLoading ? (
-          <p className="text-sm text-text-secondary">불러오는 중이에요…</p>
+          <TableSkeleton />
         ) : isError ? (
           <ListError error={error} onRetry={() => void refetch()} />
         ) : (

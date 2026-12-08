@@ -9,6 +9,7 @@ import {
   Pagination,
   Section,
   Surface,
+  TableSkeleton,
 } from '@/design-system'
 import { CreateMatchingPolicyDrawer } from '@/features/p2p/drawers/CreateMatchingPolicyDrawer'
 import {
@@ -97,7 +98,7 @@ export function MatchingPolicyPage() {
 
       <Section title="현재 정책" className="mb-8">
         {activeQuery.isLoading ? (
-          <p className="text-sm text-text-secondary">불러오는 중이에요…</p>
+          <TableSkeleton />
         ) : active ? (
           <Surface>
             <div className="mb-3">
@@ -117,7 +118,7 @@ export function MatchingPolicyPage() {
             description={matchingPolicyLabels.emptyNoPermissionDescription}
           />
         ) : historyQuery.isLoading ? (
-          <p className="text-sm text-text-secondary">불러오는 중이에요…</p>
+          <TableSkeleton />
         ) : (
           <>
             <DataTable<MatchingPolicy>

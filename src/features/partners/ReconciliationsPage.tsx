@@ -10,6 +10,7 @@ import {
   SearchInput,
   Select,
   SummaryMetricCard,
+  TableSkeleton,
 } from '@/design-system'
 import {
   partnerExchangeStatusLabel,
@@ -190,7 +191,7 @@ export function ReconciliationsPage() {
         </FilterBar>
 
         {listQuery.isLoading ? (
-          <p className="text-sm text-text-secondary">불러오는 중이에요…</p>
+          <TableSkeleton />
         ) : listQuery.isError ? (
           <ListError
             error={listQuery.error}

@@ -9,6 +9,7 @@ import {
   PageHeader,
   Pagination,
   Select,
+  TableSkeleton,
 } from '@/design-system'
 import {
   COIN_PURCHASE_STATUS_LABEL,
@@ -92,7 +93,7 @@ export function CoinPurchasesPage() {
           ) : null}
         </FilterBar>
         {query.isLoading ? (
-          <p className="text-sm text-text-secondary">불러오는 중이에요…</p>
+          <TableSkeleton />
         ) : query.isError ? (
           <ListError error={query.error} onRetry={() => void query.refetch()} />
         ) : rows.length === 0 ? (

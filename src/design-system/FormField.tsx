@@ -71,7 +71,7 @@ export function CheckboxField({
         checked={checked}
         disabled={disabled}
         onChange={(e) => onChange(e.target.checked)}
-        className="size-4 shrink-0 accent-brand"
+        className="ds-checkbox"
       />
       {label}
     </label>
