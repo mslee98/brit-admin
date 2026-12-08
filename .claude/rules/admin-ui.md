@@ -18,7 +18,7 @@ Source of truth: `src/design-system/README.md`.
 - User-facing labels: Korean via copy helpers. Never show raw enums (`ACTIVE`, `PENDING_APPROVAL`, `ADMIN_CREDIT`, etc.).
 - Entity 360: BackLink → PageHeader → MetricWidget row → Tabs → overview `BentoGrid` + `WidgetCard` (non-overview tabs may use Surface/DataTable). Put dangerous actions in `ActionMenu` (or one primary recovery CTA). Prefer management CTAs in the header menu over duplicating them in overview widgets.
 - Sample / mock / provisional data: `DataNotice` + `SampleBadge`. Do not look like live success.
-- UI copy glossary: `CoinLot` → 들어온 Coin; ledger → 내역; device session → 로그인 기기.
+- UI copy glossary: `CoinLot` → 들어온 Coin; ledger → 내역; device session → 로그인 기기; reconciliation(대사) → 업체 결과 확인 (sync → 업체에 다시 조회, settle → 업체 결과로 확정).
 
 ## Avoid
 
