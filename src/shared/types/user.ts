@@ -47,6 +47,8 @@ export type AdminUserListItem = {
 
 /** AdminUserDetailDto */
 export type AdminUserDetail = AdminUserListItem & {
+  /** 전체 주민등록번호 `000000-0000000` — 관리자 API 전용 (모든 관리자에게 공개, 2026-12-08) */
+  residentRegistrationNumber: string
   residentRegistrationNumberMasked: string
   birthDate: string
   genderCode: GenderCode
@@ -88,6 +90,8 @@ export type UserApprovalListItem = {
 
 /** UserApprovalDetailDto */
 export type UserApprovalDetail = UserApprovalListItem & {
+  /** 전체 주민등록번호 `000000-0000000` — 관리자 API 전용 (모든 관리자에게 공개, 2026-12-08) */
+  residentRegistrationNumber: string
   residentRegistrationNumberMasked: string
   birthDate: string
   genderCode: GenderCode

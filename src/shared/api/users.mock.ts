@@ -108,6 +108,7 @@ function toApprovalListItem(u: AdminUserDetail): UserApprovalListItem {
 function toApprovalDetail(u: AdminUserDetail): UserApprovalDetail {
   return {
     ...toApprovalListItem(u),
+    residentRegistrationNumber: u.residentRegistrationNumber,
     residentRegistrationNumberMasked: u.residentRegistrationNumberMasked,
     birthDate: u.birthDate,
     genderCode: u.genderCode,

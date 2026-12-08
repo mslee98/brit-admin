@@ -19,7 +19,7 @@ import {
 } from '@/features/users/lib/userDisplay'
 import { formatApiError } from '@/shared/api/types'
 import { approvalsApi, getBankDisplayName } from '@/shared/api/users'
-import { formatAccountNumber, formatDateTime, formatPhone } from '@/shared/lib/utils'
+import { formatAccountNumber, formatDateTime, formatPhone, formatResidentNumber } from '@/shared/lib/utils'
 import type { UserApprovalDetail } from '@/shared/types/user'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState, type ReactNode } from 'react'
@@ -409,7 +409,7 @@ function ViewStep({
             { label: '통신사', value: detail.mobileCarrier },
             {
               label: '주민번호',
-              value: detail.residentRegistrationNumberMasked,
+              value: formatResidentNumber(detail),
             },
             {
               label: '신청 시각',

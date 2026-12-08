@@ -21,6 +21,23 @@ export function formatPhone(phoneE164: string | null | undefined): string {
 /**
  * 관리자 화면 계좌번호 — 전체 번호를 보여준다. 예전 응답(전체 번호 없음)이면 가린 값으로 대신한다.
  */
+/** 주민등록번호 — 관리자 API의 전체 값, 없으면(구버전 응답) 마스킹 값 */
+export function formatResidentNumber(
+  identity:
+    | {
+        residentRegistrationNumber?: string | null
+        residentRegistrationNumberMasked?: string | null
+      }
+    | null
+    | undefined,
+): string {
+  return (
+    identity?.residentRegistrationNumber ||
+    identity?.residentRegistrationNumberMasked ||
+    '—'
+  )
+}
+
 export function formatAccountNumber(
   account:
     | { accountNumber?: string | null; accountNumberMasked?: string | null }

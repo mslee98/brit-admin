@@ -1,6 +1,6 @@
 import { Badge, DefinitionList, WidgetCard } from '@/design-system'
 import { approvalResultLabel } from '@/features/users/lib/userDisplay'
-import { formatDateTime, formatPhone } from '@/shared/lib/utils'
+import { formatDateTime, formatPhone, formatResidentNumber } from '@/shared/lib/utils'
 import type { AdminUserDetail } from '@/shared/types/user'
 
 type Props = {
@@ -29,6 +29,7 @@ export function UserBasicInfoWidget({ user, onGoAudit }: Props) {
         items={[
           { label: '휴대전화', value: formatPhone(user.phoneE164) },
           { label: '생년월일', value: user.birthDate },
+          { label: '주민번호', value: formatResidentNumber(user) },
           { label: '통신사', value: user.mobileCarrier },
           {
             label: '가입 승인',

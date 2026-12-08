@@ -25,7 +25,7 @@ import { useUserWallet } from '@/features/users/lib/useUserWallet'
 import { workbenchPath } from '@/features/workbench/workbenchTypes'
 import { formatApiError } from '@/shared/api/types'
 import { usersApi } from '@/shared/api/users'
-import { formatAccountNumber, formatCoinAmount, formatDateTime, formatPhone } from '@/shared/lib/utils'
+import { formatAccountNumber, formatCoinAmount, formatDateTime, formatPhone, formatResidentNumber } from '@/shared/lib/utils'
 import type { AdminUserListItem } from '@/shared/types/user'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
@@ -313,6 +313,9 @@ export function UserSidePanel({ userId, row, onClose }: Props) {
               items={[
                 { label: '닉네임', value: user.nickname ?? '—' },
                 { label: '휴대전화', value: formatPhone(user.phoneE164) },
+                ...(detail
+                  ? [{ label: '주민번호', value: formatResidentNumber(detail) }]
+                  : []),
                 { label: '가입 신청', value: formatDateTime(user.registrationSubmittedAt) },
                 { label: '최근 로그인', value: formatDateTime(user.lastLoginAt) },
                 ...(status === 'SUSPENDED' && detail
