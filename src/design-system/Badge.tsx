@@ -7,7 +7,7 @@ const tones: Record<Tone, string> = {
   neutral: 'bg-bg text-text-secondary',
   brand: 'bg-brand-soft text-brand',
   success: 'bg-success-soft text-success',
-  warning: 'bg-warning-soft text-warning',
+  warning: 'bg-warning-soft text-warning-strong',
   danger: 'bg-danger-soft text-danger',
 }
 
@@ -21,7 +21,7 @@ export function Badge({ children, tone = 'neutral', className }: Props) {
   return (
     <span
       className={cn(
-        'inline-flex items-center rounded-ds-sm px-2 py-0.5 text-label font-medium',
+        'inline-flex h-[var(--badge-h)] shrink-0 items-center whitespace-nowrap rounded-[var(--badge-radius)] px-[var(--badge-px)] text-[length:var(--badge-font)] font-semibold',
         tones[tone],
         className,
       )}

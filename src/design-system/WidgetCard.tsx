@@ -26,7 +26,7 @@ export function WidgetCard({
   return (
     <section
       className={cn(
-        'rounded-ds border border-border bg-surface p-[var(--space-card)]',
+        'rounded-[var(--card-radius)] border border-border bg-surface p-[var(--card-padding)]',
         fill && 'flex h-full min-h-0 flex-col',
         className,
       )}

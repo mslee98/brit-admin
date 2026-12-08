@@ -2,8 +2,11 @@
 @import './styles/tokens.css';
 
 @theme {
+  /* semantic colors → bg-*, text-*, border-* */
   --color-bg: var(--bg);
   --color-bg-sidebar: var(--bg-sidebar);
+  --color-bg-subtle: var(--bg-subtle);
+  --color-bg-pressed: var(--bg-pressed);
   --color-surface: var(--surface);
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
@@ -11,20 +14,45 @@
   --color-text-body: var(--text-body);
   --color-text-secondary: var(--text-secondary);
   --color-text-tertiary: var(--text-tertiary);
+  --color-text-disabled: var(--text-disabled);
   --color-brand: var(--brand);
   --color-brand-hover: var(--brand-hover);
+  --color-brand-pressed: var(--brand-pressed);
   --color-brand-soft: var(--brand-soft);
+  --color-brand-soft-hover: var(--brand-soft-hover);
   --color-danger: var(--danger);
+  --color-danger-hover: var(--danger-hover);
   --color-danger-soft: var(--danger-soft);
+  --color-danger-soft-hover: var(--danger-soft-hover);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
   --color-warning: var(--warning);
+  --color-warning-strong: var(--warning-strong);
   --color-warning-soft: var(--warning-soft);
+  --color-sla-ok: var(--sla-ok);
+  --color-sla-warn: var(--sla-warn);
+  --color-sla-over: var(--sla-over);
+
   --font-sans: var(--font);
-  --radius-ds: var(--radius);
+
+  /* radius → rounded-ds-* */
+  --radius-ds-xs: var(--radius-xs);
   --radius-ds-sm: var(--radius-sm);
+  --radius-ds: var(--radius);
+  --radius-ds-lg: var(--radius-lg);
+  --radius-ds-full: var(--radius-full);
+
+  /* elevation → shadow-ds-* */
+  --shadow-ds-sm: var(--shadow-sm);
+  --shadow-ds-md: var(--shadow-md);
+  --shadow-ds-lg: var(--shadow-lg);
+
+  /* type scale → text-* */
+  --text-display: var(--font-size-display);
   --text-page-title: var(--font-size-page-title);
+  --text-title: var(--font-size-title);
   --text-section: var(--font-size-section);
+  --text-body-lg: var(--font-size-body-lg);
   --text-body-size: var(--font-size-body);
   --text-label: var(--font-size-label);
   --text-caption: var(--font-size-caption);
@@ -64,11 +92,38 @@
     color: inherit;
     text-decoration: none;
   }
+
+  /* 키보드 포커스만 링을 보인다 */
+  :focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+
+  /* 금액·건수는 자릿수를 맞춘다 */
+  .tabular-nums,
+  td {
+    font-variant-numeric: tabular-nums;
+  }
 }
 
 /* Drawer motion — AdminActionDrawer also sets inline transition for reliability.
    Keep these as fallbacks / reduced-motion. */
 @layer components {
+  /* Select 화살표 — 오른쪽 12px·세로 가운데 고정, 16px 셰브론 (grey-500) */
+  .ds-select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238b95a1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 16px 16px;
+  }
+  .ds-select:disabled {
+    cursor: not-allowed;
+    opacity: 1;
+  }
+  .ds-select::-ms-expand {
+    display: none;
+  }
+
   .ds-drawer-overlay,
   .ds-drawer-panel {
     transition-timing-function: var(--ease-drawer);

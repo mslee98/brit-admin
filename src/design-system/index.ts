@@ -1,5 +1,7 @@
 import { ActionDialog } from './ActionDialog'
+import { ActionBar } from './ActionBar'
 import { ActionMenu, type ActionMenuItem } from './ActionMenu'
+import { Amount } from './Amount'
 import {
   Autocomplete,
   type AutocompleteOptionState,
@@ -11,12 +13,17 @@ import {
   type BalanceBreakdownItem,
 } from './BalanceSummaryCard'
 import { BentoCell, BentoGrid } from './BentoGrid'
-import { Button } from './Button'
+import { Button, type ButtonSize, type ButtonVariant } from './Button'
 import { Checklist } from './Checklist'
+import {
+  CompareList,
+  type CompareResult,
+  type CompareRow,
+} from './CompareList'
 import { ConfirmationModal } from './ConfirmationModal'
 import { ConfirmDialog } from './ConfirmDialog'
 import { DataNotice, SampleBadge } from './DataNotice'
-import { DataTable } from './DataTable'
+import { DataTable, type DataTableColumn } from './DataTable'
 import { DefinitionList } from './DefinitionList'
 import { EmptyState } from './EmptyState'
 import { FieldHint } from './FieldHint'
@@ -29,6 +36,8 @@ import {
 } from './FormField'
 import { ImpactSummary } from './ImpactSummary'
 import { LinkCell } from './LinkCell'
+import { ListDetailLayout, SIDE_PANEL_SPLIT_QUERY } from './ListDetailLayout'
+import { ListError } from './ListError'
 import { MetricWidget } from './MetricWidget'
 import {
   OutcomeNotice,
@@ -39,7 +48,15 @@ import { Pagination } from './Pagination'
 import { RelativeTime } from './RelativeTime'
 import { AdminActionDrawer, DRAWER_MOTION_MS } from './AdminActionDrawer'
 import { ReasonField, type ReasonFieldValue } from './ReasonField'
+import { SearchInput, SEARCH_DEBOUNCE_MS } from './SearchInput'
 import { Section } from './Section'
+import { SidePanel } from './SidePanel'
+import { PanelSection } from './PanelSection'
+import { PanelLoadState } from './PanelLoadState'
+import {
+  SegmentedControl,
+  type SegmentedOption,
+} from './SegmentedControl'
 import {
   BankAccountStatusBadge,
   ConversationStatusBadge,
@@ -53,6 +70,7 @@ import {
 import { SummaryMetricCard } from './SummaryMetricCard'
 import { Surface } from './Surface'
 import { Tabs } from './Tabs'
+import { TaskPanel } from './TaskPanel'
 import { ToastProvider, useToast } from './Toast'
 import { UserSearchField } from './UserSearchField'
 import { WidgetCard } from './WidgetCard'
@@ -67,7 +85,9 @@ import { WidgetCard } from './WidgetCard'
  * Ops copy: Confirm 제목은 `~할까요?`, toast는 `~했어요`, 위험 조치는 danger + outcomes.
  */
 export {
+  ActionBar,
   ActionDialog,
+  Amount,
   ActionMenu,
   type ActionMenuItem,
   Autocomplete,
@@ -80,6 +100,11 @@ export {
   BentoCell,
   BentoGrid,
   Button,
+  type ButtonSize,
+  type ButtonVariant,
+  CompareList,
+  type CompareResult,
+  type CompareRow,
   labelBankAccountStatus,
   labelUserStatus,
   labelWalletStatus,
@@ -92,6 +117,7 @@ export {
   ConversationStatusBadge,
   DataNotice,
   DataTable,
+  type DataTableColumn,
   DefinitionList,
   EmptyState,
   FieldHint,
@@ -102,6 +128,8 @@ export {
   ImpactSummary,
   Input,
   LinkCell,
+  ListDetailLayout,
+  ListError,
   MetricWidget,
   OutcomeNotice,
   type OutcomeNoticeItem,
@@ -111,12 +139,21 @@ export {
   type ReasonFieldValue,
   RelativeTime,
   SampleBadge,
+  SearchInput,
+  SEARCH_DEBOUNCE_MS,
   Section,
+  SidePanel,
+  PanelSection,
+  PanelLoadState,
+  SIDE_PANEL_SPLIT_QUERY,
+  SegmentedControl,
+  type SegmentedOption,
   Select,
   StatusBadge,
   SummaryMetricCard,
   Surface,
   Tabs,
+  TaskPanel,
   Textarea,
   ToastProvider,
   useToast,

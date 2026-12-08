@@ -25,6 +25,8 @@ type Props = {
   children: ReactNode
   items: ActionMenuItem[]
   align?: 'start' | 'end'
+  /** 메뉴가 열리는 쪽 — 화면 아래쪽(패널 하단 버튼)에서는 'top' */
+  side?: 'bottom' | 'top'
   className?: string
 }
 
@@ -36,6 +38,7 @@ export function ActionMenu({
   children,
   items,
   align = 'end',
+  side = 'bottom',
   className,
 }: Props) {
   const [open, setOpen] = useState(false)
@@ -52,7 +55,11 @@ export function ActionMenu({
     }
 
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') setOpen(false)
+      if (event.key === 'Escape') {
+        // 메뉴만 닫는다 — 바깥 패널·Drawer의 Esc 처리는 건너뛰게 한다
+        event.preventDefault()
+        setOpen(false)
+      }
     }
 
     document.addEventListener('mousedown', onPointerDown)
@@ -91,7 +98,8 @@ export function ActionMenu({
           id={menuId}
           role="menu"
           className={cn(
-            'absolute top-full z-40 mt-1 min-w-44 rounded-ds-sm border border-border bg-surface py-1 shadow-sm',
+            'absolute z-40 min-w-44 rounded-ds-sm border border-border bg-surface py-1 shadow-sm',
+            side === 'top' ? 'bottom-full mb-1' : 'top-full mt-1',
             align === 'end' ? 'right-0' : 'left-0',
           )}
         >

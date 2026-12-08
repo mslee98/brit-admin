@@ -16,7 +16,7 @@ export const Input = forwardRef<
     <input
       ref={ref}
       className={cn(
-        'h-9 w-full rounded-ds-sm border border-border bg-surface px-3 py-2 text-sm text-text outline-none placeholder:text-text-tertiary focus:border-brand',
+        'h-[var(--control-h-md)] w-full rounded-[var(--control-radius)] border border-[var(--input-border)] bg-[var(--input-bg)] px-3 text-sm text-text outline-none transition-colors placeholder:text-text-disabled hover:border-text-tertiary focus:border-[var(--input-border-focus)] focus:shadow-[var(--focus-ring)] disabled:cursor-not-allowed disabled:bg-[var(--input-bg-disabled)] disabled:text-text-tertiary',
         className,
       )}
       {...rest}
@@ -31,7 +31,7 @@ export function Textarea({
   return (
     <textarea
       className={cn(
-        'w-full resize-y rounded-ds-sm border border-border bg-surface px-3 py-2 text-sm text-text outline-none placeholder:text-text-tertiary focus:border-brand',
+        'w-full resize-y rounded-[var(--control-radius)] border border-[var(--input-border)] bg-[var(--input-bg)] px-3 py-2.5 text-sm text-text outline-none transition-colors placeholder:text-text-disabled hover:border-text-tertiary focus:border-[var(--input-border-focus)] focus:shadow-[var(--focus-ring)] disabled:cursor-not-allowed disabled:bg-[var(--input-bg-disabled)] disabled:text-text-tertiary',
         className,
       )}
       {...rest}
@@ -47,7 +47,8 @@ export function Select({
   return (
     <select
       className={cn(
-        'h-9 rounded-ds-sm border border-border bg-surface px-3 py-2 text-sm text-text outline-none focus:border-brand',
+        // 브라우저 기본 화살표는 위치·크기가 OS마다 달라 숨기고 .ds-select 화살표를 쓴다
+        'ds-select h-[var(--control-h-md)] cursor-pointer appearance-none rounded-[var(--control-radius)] border border-[var(--input-border)] bg-[var(--input-bg)] pl-3 pr-9 text-sm text-text outline-none transition-colors hover:border-text-tertiary focus:border-[var(--input-border-focus)] focus:shadow-[var(--focus-ring)] disabled:cursor-not-allowed disabled:bg-[var(--input-bg-disabled)] disabled:text-text-tertiary',
         className,
       )}
       {...rest}

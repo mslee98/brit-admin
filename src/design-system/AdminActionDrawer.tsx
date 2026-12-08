@@ -26,9 +26,9 @@ type Props = {
 }
 
 const sizeClass: Record<DrawerSize, string> = {
-  sm: 'w-[min(100%,440px)]',
-  md: 'w-[min(100%,620px)] min-w-0 sm:min-w-[520px] sm:w-[min(38vw,620px)]',
-  lg: 'w-[min(100%,760px)]',
+  sm: 'w-[min(100%,var(--drawer-w-sm))]',
+  md: 'w-[min(100%,var(--drawer-w-md))]',
+  lg: 'w-[min(100%,var(--drawer-w-lg))]',
 }
 
 /** Keep in sync with --duration-drawer in tokens.css */
@@ -121,7 +121,8 @@ export function AdminActionDrawer({
   useEffect(() => {
     if (!mounted) return
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key !== 'Escape') return
+      // 위에 뜬 확인 창이 먼저 처리했으면 Drawer는 닫지 않는다.
+      if (e.key !== 'Escape' || e.defaultPrevented) return
       e.preventDefault()
       requestClose()
     }
@@ -144,11 +145,11 @@ export function AdminActionDrawer({
   }
 
   return (
-    <div className="fixed inset-0 z-50" role="presentation">
+    <div className="fixed inset-0 z-[var(--z-drawer)]" role="presentation">
       <button
         type="button"
         className={cn(
-          'ds-drawer-overlay absolute inset-0 bg-text/40',
+          'ds-drawer-overlay absolute inset-0 bg-[var(--overlay)]',
           !entered && 'pointer-events-none',
         )}
         style={overlayStyle}
@@ -165,16 +166,19 @@ export function AdminActionDrawer({
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={chrome === 'none' ? -1 : undefined}
         className={cn(
-          'ds-drawer-panel absolute right-0 top-0 flex h-full max-w-full flex-col border-l border-border bg-surface shadow-sm outline-none will-change-transform',
+          'ds-drawer-panel absolute right-0 top-0 flex h-full max-w-full flex-col bg-surface shadow-ds-lg outline-none will-change-transform',
           sizeClass[size],
         )}
         style={panelStyle}
       >
         {chrome === 'default' ? (
-          <header className="border-b border-border px-5 py-4">
+          <header className="px-6 pb-2 pt-6">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <h2 id={titleId} className="text-base font-semibold text-text">
+                <h2
+                  id={titleId}
+                  className="text-title font-bold tracking-[var(--letter-spacing-title)] text-text"
+                >
                   {title}
                 </h2>
                 {description ? (
@@ -202,13 +206,13 @@ export function AdminActionDrawer({
             'min-h-0 flex-1',
             chrome === 'none'
               ? 'flex flex-col overflow-hidden'
-              : 'overflow-y-auto px-5 py-4',
+              : 'overflow-y-auto px-6 py-4',
           )}
         >
           {children}
         </div>
         {footer ? (
-          <footer className="border-t border-border p-4">{footer}</footer>
+          <footer className="border-t border-border px-6 py-4">{footer}</footer>
         ) : null}
       </aside>
     </div>

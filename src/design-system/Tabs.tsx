@@ -36,17 +36,17 @@ export function Tabs({ items, value, onChange, className }: Props) {
             aria-selected={active}
             onClick={() => onChange(item.id)}
             className={cn(
-              'inline-flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2.5 text-sm transition-colors',
+              '-mb-px inline-flex h-[var(--control-h-lg)] shrink-0 items-center gap-1.5 border-b-2 px-3 text-body-lg transition-colors duration-[var(--duration-fast)]',
               active
-                ? 'border-text font-semibold text-text'
-                : 'border-transparent text-text-secondary hover:text-text',
+                ? 'border-text font-bold text-text'
+                : 'border-transparent font-medium text-text-tertiary hover:text-text-secondary',
             )}
           >
             {item.label}
             {showCount ? (
               <Badge
                 tone={active ? 'brand' : 'neutral'}
-                className="min-w-5 justify-center px-1.5 py-0 text-caption tabular-nums"
+                className="min-w-5 justify-center px-1.5 tabular-nums"
               >
                 {item.count}
               </Badge>
