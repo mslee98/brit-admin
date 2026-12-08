@@ -19,6 +19,11 @@ export type WorkQueueItem = {
   exchangeId?: string
   /** bank 등 사용자 연결 */
   userId?: string
+  /** 큐 한 줄에 보일 금액 (bigint 문자열) */
+  amount?: string
+  amountUnit?: '원' | 'Coin'
+  /** 배정형 업무만: 담당자가 있으면 true */
+  assigned?: boolean
   capabilities: {
     assignable: boolean
     hasConversation: boolean

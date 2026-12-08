@@ -45,7 +45,7 @@ export function AppRouter() {
       <Route path="/login" element={<LoginPage />} />
       <Route element={<AuthGate />}>
         <Route element={<AppShell />}>
-          <Route index element={<Navigate to="/users" replace />} />
+          <Route index element={<Navigate to="/workbench" replace />} />
           <Route path="users" element={<UsersPage />} />
           <Route path="users/approvals" element={<ApprovalsPage />} />
           <Route

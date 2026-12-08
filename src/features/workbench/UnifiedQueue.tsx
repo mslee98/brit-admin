@@ -1,4 +1,9 @@
-import { EmptyState, Input, Pagination } from '@/design-system'
+import {
+  EmptyState,
+  Input,
+  Pagination,
+  SegmentedControl,
+} from '@/design-system'
 import { WorkQueueItemRow } from '@/features/workbench/WorkQueueItemRow'
 import {
   WORK_QUEUE_WINDOW,
@@ -93,7 +98,7 @@ export function UnifiedQueue({
     if (filterType !== 'recon' && summary.reconQueueCount > 0) {
       hints.push({
         type: 'recon',
-        label: '대사',
+        label: '결과 확인',
         count: summary.reconQueueCount,
       })
     }
@@ -114,36 +119,19 @@ export function UnifiedQueue({
         />
         <div className="flex flex-wrap items-center gap-2">
           {filterType === 'dispute' || filterType === 'inquiry' ? (
-            <div
-              className="inline-flex rounded-ds-sm border border-border p-0.5"
-              role="group"
+            <SegmentedControl
               aria-label="담당 범위"
-            >
-              {(
-                [
-                  { id: 'unassigned' as const, label: '미배정' },
-                  { id: 'mine' as const, label: '내 담당' },
-                  { id: 'all' as const, label: '전체' },
-                ] as const
-              ).map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => {
-                    setScope(item.id)
-                    setPage(1)
-                  }}
-                  className={cn(
-                    'h-7 rounded-ds-sm px-2.5 text-sm transition-colors',
-                    scope === item.id
-                      ? 'bg-bg font-medium text-text'
-                      : 'text-text-secondary hover:text-text',
-                  )}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
+              value={scope}
+              onChange={(next) => {
+                setScope(next)
+                setPage(1)
+              }}
+              options={[
+                { value: 'unassigned', label: '미배정' },
+                { value: 'mine', label: '내 담당' },
+                { value: 'all', label: '전체' },
+              ]}
+            />
           ) : null}
           <button
             type="button"
@@ -152,10 +140,10 @@ export function UnifiedQueue({
               setPage(1)
             }}
             className={cn(
-              'inline-flex h-8 items-center rounded-ds-sm border px-2.5 text-sm font-medium transition-colors',
+              'inline-flex h-[var(--control-h-sm)] items-center rounded-[var(--control-radius)] px-2.5 text-label font-medium transition-colors',
               urgentOnly
-                ? 'border-warning bg-warning/10 text-warning'
-                : 'border-border text-text-secondary hover:bg-bg hover:text-text',
+                ? 'bg-danger-soft text-danger'
+                : 'bg-bg text-text-secondary hover:text-text',
             )}
             aria-pressed={urgentOnly}
           >
@@ -164,8 +152,8 @@ export function UnifiedQueue({
         </div>
         {filterType === 'all' ? (
           <p className="text-sm text-text-tertiary">
-            유형별로 가장 오래 기다린 {WORK_QUEUE_WINDOW}건씩 모아 긴급 →
-            오래된 순으로 보여줘요.
+            긴급이거나 대기 시간 기준을 넘긴 건만 모았어요. 나머지는 유형
+            탭에서 처리해요.
           </p>
         ) : null}
       </div>
@@ -181,7 +169,11 @@ export function UnifiedQueue({
         ) : items.length === 0 ? (
           <div className="p-2">
             <EmptyState
-              title="이 필터에 대기 업무가 없어요"
+              title={
+                filterType === 'all'
+                  ? '지금 급한 일이 없어요'
+                  : '이 필터에 대기 업무가 없어요'
+              }
               description={
                 otherPendingHint
                   ? `${otherPendingHint.label} ${otherPendingHint.count}건이 있어요.`

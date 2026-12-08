@@ -20,9 +20,8 @@ import {
   workItemKey,
   type WorkQueueItem,
 } from '@/features/workbench/workQueueTypes'
-import { useToast } from '@/design-system'
+import { Tabs, useToast } from '@/design-system'
 import { opsSummaryApi } from '@/shared/api/ops-summary'
-import { cn } from '@/shared/lib/utils'
 import {
   DISPUTE_WS_EVENTS,
   getAdminDisputeSocket,
@@ -40,14 +39,8 @@ function tabCount(
   if (!summary) return null
   switch (type) {
     case 'all':
-      return (
-        summary.openDisputes +
-        summary.pendingRegistrations +
-        summary.pendingBankAccountChanges +
-        summary.pendingCoinPurchases +
-        summary.timedOutTrades +
-        summary.reconQueueCount
-      )
+      // '급한 일'은 대기열에서 걸러 세므로 지표 합계와 다르다 — 탭에는 숫자를 두지 않는다.
+      return null
     case 'dispute':
       return summary.openDisputes
     case 'inquiry':
@@ -261,41 +254,23 @@ export function WorkbenchPage() {
     <div className="flex h-full min-h-0 flex-col">
       <header className="shrink-0 border-b border-border bg-surface px-4 pt-3">
         <div>
-          <h1 className="text-base font-semibold text-text">워크벤치</h1>
+          <h1 className="text-section font-bold text-text">워크벤치</h1>
           <p className="mt-0.5 text-sm text-text-secondary">
             처리할 업무를 한곳에서 고르고 이어서 조치해요.
           </p>
         </div>
-        <nav className="mt-3 flex gap-1 overflow-x-auto" aria-label="업무 유형">
-          {WORKBENCH_FILTER_TYPES.map((item) => {
-            const count = tabCount(item, summary)
-            return (
-              <button
-                key={item}
-                type="button"
-                onClick={() => changeFilter(item)}
-                className={cn(
-                  '-mb-px border-b-2 px-3 py-2 text-sm transition-colors',
-                  filterType === item
-                    ? 'border-text font-medium text-text'
-                    : 'border-transparent text-text-secondary hover:text-text',
-                )}
-              >
-                {WORKBENCH_FILTER_LABEL[item]}
-                {count != null ? (
-                  <span
-                    className={cn(
-                      'ml-1.5 tabular-nums',
-                      count > 0 ? 'text-warning' : 'text-text-tertiary',
-                    )}
-                  >
-                    {count}
-                  </span>
-                ) : null}
-              </button>
-            )
-          })}
-        </nav>
+        <Tabs
+          className="mt-2 border-b-0"
+          value={filterType}
+          onChange={(id) => {
+            if (isWorkbenchFilterType(id)) changeFilter(id)
+          }}
+          items={WORKBENCH_FILTER_TYPES.map((item) => ({
+            id: item,
+            label: WORKBENCH_FILTER_LABEL[item],
+            count: tabCount(item, summary) ?? undefined,
+          }))}
+        />
       </header>
       <div className="min-h-0 flex-1">{body}</div>
     </div>

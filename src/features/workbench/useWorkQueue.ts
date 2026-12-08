@@ -19,6 +19,7 @@ import { supportApi } from '@/shared/api/support'
 import { tradesApi } from '@/shared/api/trades'
 import type { PageResult } from '@/shared/api/types'
 import { approvalsApi, usersApi } from '@/shared/api/users'
+import { isSlaOver } from '@/features/workbench/workbenchTypes'
 import { useQuery } from '@tanstack/react-query'
 
 /** 대기열 자동 갱신 주기. 분쟁은 소켓으로 즉시 무효화한다. */
@@ -144,9 +145,13 @@ async function fetchAllWindow(
     ...(recons.items ?? []).map(fromReconciliation),
   ]
 
-  if (urgentOnly) {
-    items = items.filter((row) => row.priority === 'HIGH')
-  }
+  // '급한 일' 탭: 긴급이거나 SLA를 넘긴 건만. 나머지는 유형 탭에서 처리한다.
+  const now = Date.now()
+  items = items.filter((row) =>
+    urgentOnly
+      ? row.priority === 'HIGH'
+      : row.priority === 'HIGH' || isSlaOver(row.type, row.createdAt, now),
+  )
 
   return { items: sortForQueue(items), bankByAccountId }
 }

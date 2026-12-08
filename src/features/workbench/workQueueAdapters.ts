@@ -19,7 +19,6 @@ import type {
   BankAccountReviewListItem,
   UserApprovalListItem,
 } from '@/shared/types/user'
-import { formatCoinAmount } from '@/shared/lib/utils'
 
 export function fromInquiry(row: AdminSupportConversation): WorkQueueItem {
   const who =
@@ -33,6 +32,7 @@ export function fromInquiry(row: AdminSupportConversation): WorkQueueItem {
     statusLabel: supportStatusLabel(row.status),
     createdAt: row.lastMessageAt || row.createdAt,
     userId: row.userId,
+    assigned: row.assigneeAdminId != null,
     capabilities: {
       assignable: true,
       hasConversation: true,
@@ -50,6 +50,9 @@ export function fromDispute(row: AdminDisputeListItem): WorkQueueItem {
     subjectLabel: `${row.buyer.name} · ${row.disputeNumber}`,
     statusLabel: disputeStatusLabel(row.status),
     createdAt: row.requestedAt,
+    amount: row.paymentAmount,
+    amountUnit: '원',
+    assigned: row.assignedAdminUserId != null,
     priority: row.priority === 'HIGH' ? 'HIGH' : undefined,
     capabilities: {
       assignable: true,
@@ -108,9 +111,12 @@ export function fromCoinPurchase(row: CoinPurchase): WorkQueueItem {
     type: 'purchase',
     referenceId: row.id,
     title: 'Coin 충전 신청',
-    subjectLabel: `${row.name ?? row.loginId} · ${formatCoinAmount(row.amount)}`,
+    subjectLabel: row.name ?? row.loginId,
     statusLabel: '입금 확인 필요',
     createdAt: row.createdAt,
+    userId: row.userId,
+    amount: row.amount,
+    amountUnit: 'Coin',
     capabilities: {
       assignable: false,
       hasConversation: false,
@@ -128,6 +134,8 @@ export function fromTradeTimeout(row: AdminTradeListItem): WorkQueueItem {
     subjectLabel: `${row.buyer.name} · ${row.tradeNumber}`,
     statusLabel: '입금 초과',
     createdAt: row.buyerPaymentDueAt || row.createdAt,
+    amount: row.paymentAmount,
+    amountUnit: '원',
     capabilities: {
       assignable: false,
       hasConversation: false,
@@ -141,10 +149,11 @@ export function fromReconciliation(row: ReconciliationQueueItem): WorkQueueItem 
     key: workItemKey('recon', row.exchangeId),
     type: 'recon',
     referenceId: row.exchangeId,
-    title: '업체 전환 대사 필요',
+    title: '업체 전환 결과 확인 필요',
     subjectLabel: `${row.partnerName} · ${row.exchangeNumber}`,
     statusLabel: '외부 결과 확인',
     createdAt: row.requestedAt,
+    amount: row.amount,
     priority: row.priority === 'HIGH' ? 'HIGH' : undefined,
     partnerId: row.partnerId,
     exchangeId: row.exchangeId,

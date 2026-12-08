@@ -12,7 +12,7 @@ export function LoginPage() {
     (location.state as { from?: string } | null)?.from &&
     (location.state as { from: string }).from !== '/login'
       ? (location.state as { from: string }).from
-      : '/users'
+      : '/workbench'
 
   const [loginId, setLoginId] = useState('')
   const [password, setPassword] = useState('')
@@ -20,7 +20,7 @@ export function LoginPage() {
   const [pending, setPending] = useState(false)
 
   if (isAuthenticated()) {
-    return <Navigate to="/users" replace />
+    return <Navigate to="/workbench" replace />
   }
 
   async function onSubmit(e: FormEvent) {

@@ -1,13 +1,12 @@
 import { EmptyState } from '@/design-system'
 import { RegistrationReviewDrawer } from '@/features/users/RegistrationReviewDrawer'
-import {
-  WORKBENCH_TYPE_LABEL,
-  workbenchPath,
-} from '@/features/workbench/workbenchTypes'
+import { BankReviewTask } from '@/features/workbench/tasks/BankReviewTask'
+import { PurchaseTask } from '@/features/workbench/tasks/PurchaseTask'
+import { ReconTask } from '@/features/workbench/tasks/ReconTask'
+import { TimeoutTask } from '@/features/workbench/tasks/TimeoutTask'
 import type { WorkQueueItem } from '@/features/workbench/workQueueTypes'
 import { usersApi } from '@/shared/api/users'
 import { useQueryClient } from '@tanstack/react-query'
-import { Link, useLocation } from 'react-router-dom'
 
 type Props = {
   item: WorkQueueItem
@@ -16,81 +15,66 @@ type Props = {
   queueItems: WorkQueueItem[]
 }
 
-function existingPageHref(item: WorkQueueItem, returnPath: string): string {
-  const ret = encodeURIComponent(returnPath)
-  switch (item.type) {
-    case 'bank': {
-      const userId = item.userId
-      if (userId) {
-        return `/users/${userId}?tab=accountReview&return=${ret}`
-      }
-      return `/users/bank-changes?return=${ret}`
-    }
-    case 'purchase':
-      return `/coin-purchases?return=${ret}`
-    case 'timeout':
-      return `/trades/${item.referenceId}?return=${ret}`
-    case 'recon':
-      if (item.partnerId) {
-        return `/partners/${item.partnerId}/exchanges/${item.referenceId}/recon?return=${ret}`
-      }
-      return `/partners/reconciliations?return=${ret}`
-    default:
-      return workbenchPath(item.type, item.referenceId)
-  }
-}
-
 export function WorkItemActionPanel({
   item,
   onClearSelection,
   onSelectNext,
   queueItems,
 }: Props) {
-  const location = useLocation()
-  const returnPath = `${location.pathname}${location.search}`
-
-  if (item.type === 'registration') {
-    return (
-      <RegistrationWorkspace
-        userId={item.referenceId}
-        queueItems={queueItems}
-        onClearSelection={onClearSelection}
-        onSelectNext={onSelectNext}
-      />
-    )
+  // key: 다음 건으로 넘어가면 확인 체크·Drawer 상태를 새로 시작한다.
+  switch (item.type) {
+    case 'registration':
+      return (
+        <RegistrationWorkspace
+          key={item.key}
+          userId={item.referenceId}
+          queueItems={queueItems}
+          onClearSelection={onClearSelection}
+          onSelectNext={onSelectNext}
+        />
+      )
+    case 'bank':
+      return (
+        <BankReviewTask
+          key={item.key}
+          item={item}
+          queueItems={queueItems}
+          onSelectNext={onSelectNext}
+          onClearSelection={onClearSelection}
+        />
+      )
+    case 'timeout':
+      return (
+        <TimeoutTask
+          key={item.key}
+          item={item}
+          queueItems={queueItems}
+          onSelectNext={onSelectNext}
+          onClearSelection={onClearSelection}
+        />
+      )
+    case 'purchase':
+      return (
+        <PurchaseTask
+          key={item.key}
+          item={item}
+          queueItems={queueItems}
+          onSelectNext={onSelectNext}
+          onClearSelection={onClearSelection}
+        />
+      )
+    case 'recon':
+      return (
+        <ReconTask
+          key={item.key}
+          item={item}
+          onClearSelection={onClearSelection}
+        />
+      )
+    default:
+      // 분쟁·상담은 WorkbenchPage가 대화형 화면으로 연다.
+      return <WorkbenchSelectPrompt />
   }
-
-  const href = existingPageHref(item, returnPath)
-
-  return (
-    <div className="flex h-full flex-col p-6">
-      <p className="text-sm text-text-tertiary">
-        {WORKBENCH_TYPE_LABEL[item.type]}
-      </p>
-      <h2 className="mt-1 text-lg font-semibold text-text">{item.title}</h2>
-      <p className="mt-1 text-sm text-text-secondary">{item.subjectLabel}</p>
-      <p className="mt-2 text-sm text-text-secondary">{item.statusLabel}</p>
-      <p className="mt-6 max-w-md text-sm text-text-tertiary">
-        이 유형의 상세 조치는 Phase 2b에서 워크벤치에 붙일 예정이에요. 지금은
-        기존 관리 화면에서 이어서 처리하세요.
-      </p>
-      <div className="mt-4 flex flex-wrap gap-2">
-        <Link
-          to={href}
-          className="inline-flex h-9 items-center rounded-ds-sm bg-brand px-3.5 text-sm font-medium text-white hover:bg-brand-hover"
-        >
-          기존 화면에서 처리
-        </Link>
-        <button
-          type="button"
-          onClick={onClearSelection}
-          className="inline-flex h-9 items-center rounded-ds-sm border border-border bg-surface px-3.5 text-sm font-medium text-text hover:bg-bg"
-        >
-          선택 해제
-        </button>
-      </div>
-    </div>
-  )
 }
 
 function RegistrationWorkspace({
