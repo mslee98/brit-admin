@@ -2,12 +2,32 @@ export function delay(ms = 200): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
-export function maskPhone(phoneE164: string): string {
-  // +821012345678 → +82-10-****-5678
+/**
+ * 휴대전화 번호를 전부 보여준다 (운영 확인용, 가리지 않음).
+ * +821012345678 → 010-1234-5678. 형식을 모르면 받은 값 그대로.
+ */
+export function formatPhone(phoneE164: string | null | undefined): string {
+  if (!phoneE164) return '—'
   const digits = phoneE164.replace(/\D/g, '')
-  if (digits.length < 8) return phoneE164
-  const last4 = digits.slice(-4)
-  return `+${digits.slice(0, 2)}-****-****-${last4}`
+  const local = digits.startsWith('82') ? `0${digits.slice(2)}` : digits
+  if (/^01\d{8,9}$/.test(local)) {
+    return local.length === 11
+      ? `${local.slice(0, 3)}-${local.slice(3, 7)}-${local.slice(7)}`
+      : `${local.slice(0, 3)}-${local.slice(3, 6)}-${local.slice(6)}`
+  }
+  return phoneE164
+}
+
+/**
+ * 관리자 화면 계좌번호 — 전체 번호를 보여준다. 예전 응답(전체 번호 없음)이면 가린 값으로 대신한다.
+ */
+export function formatAccountNumber(
+  account:
+    | { accountNumber?: string | null; accountNumberMasked?: string | null }
+    | null
+    | undefined,
+): string {
+  return account?.accountNumber || account?.accountNumberMasked || '—'
 }
 
 export function formatCoinAmount(amount: string | number | null | undefined): string {

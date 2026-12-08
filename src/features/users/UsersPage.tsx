@@ -23,7 +23,7 @@ import {
 import { userListProcessingReasons } from '@/features/users/lib/userDisplay'
 import { UserSidePanel } from '@/features/users/panel/UserSidePanel'
 import { usersApi } from '@/shared/api/users'
-import { formatDateTime, maskPhone } from '@/shared/lib/utils'
+import { formatDateTime, formatPhone } from '@/shared/lib/utils'
 import type {
   AdminUserListItem,
   UserBankAccountStatus,
@@ -211,7 +211,7 @@ export function UsersPage() {
                 {
                   key: 'phone',
                   header: '휴대전화',
-                  render: (r) => maskPhone(r.phoneE164),
+                  render: (r) => formatPhone(r.phoneE164),
                 },
                 {
                   key: 'status',

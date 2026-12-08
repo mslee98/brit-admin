@@ -25,7 +25,7 @@ import { useUserWallet } from '@/features/users/lib/useUserWallet'
 import { workbenchPath } from '@/features/workbench/workbenchTypes'
 import { formatApiError } from '@/shared/api/types'
 import { usersApi } from '@/shared/api/users'
-import { formatCoinAmount, formatDateTime, maskPhone } from '@/shared/lib/utils'
+import { formatAccountNumber, formatCoinAmount, formatDateTime, formatPhone } from '@/shared/lib/utils'
 import type { AdminUserListItem } from '@/shared/types/user'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
@@ -281,7 +281,7 @@ export function UserSidePanel({ userId, row, onClose }: Props) {
               items={[
                 // 은행과 계좌번호를 한 줄에 붙이면 좁은 패널에서 번호가 끊겨 따로 둔다
                 { label: '은행', value: snapshot?.bankName ?? '—' },
-                { label: '계좌번호', value: snapshot?.accountNumberMasked ?? '—' },
+                { label: '계좌번호', value: formatAccountNumber(snapshot) },
                 { label: '상태', value: <BankAccountStatusBadge status={bankStatus} /> },
                 ...(pendingBank
                   ? [
@@ -289,7 +289,7 @@ export function UserSidePanel({ userId, row, onClose }: Props) {
                         label: '변경 신청 은행',
                         value: pendingBank.bankName ?? pendingBank.bankCode,
                       },
-                      { label: '변경 신청 계좌', value: pendingBank.accountNumberMasked },
+                      { label: '변경 신청 계좌', value: formatAccountNumber(pendingBank) },
                     ]
                   : []),
               ]}
@@ -312,7 +312,7 @@ export function UserSidePanel({ userId, row, onClose }: Props) {
               dense
               items={[
                 { label: '닉네임', value: user.nickname ?? '—' },
-                { label: '휴대전화', value: maskPhone(user.phoneE164) },
+                { label: '휴대전화', value: formatPhone(user.phoneE164) },
                 { label: '가입 신청', value: formatDateTime(user.registrationSubmittedAt) },
                 { label: '최근 로그인', value: formatDateTime(user.lastLoginAt) },
                 ...(status === 'SUSPENDED' && detail

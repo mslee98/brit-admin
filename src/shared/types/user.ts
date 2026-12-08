@@ -67,6 +67,8 @@ export type AdminUserDetail = AdminUserListItem & {
 export type UserApprovalBankAccount = {
   id: string
   bankCode: string
+  /** 전체 계좌번호 — 관리자 API 전용 (모든 관리자에게 공개, 2026-12-08) */
+  accountNumber: string
   accountNumberMasked: string
   holderName: string
   status: UserBankAccountStatus
@@ -137,6 +139,8 @@ export type AdminBankAccountSummary = {
   id: string
   bankCode: string
   bankName: string | null
+  /** 전체 계좌번호 — 관리자 API 전용 (모든 관리자에게 공개, 2026-12-08) */
+  accountNumber: string
   accountNumberMasked: string
   status: UserBankAccountStatus
   holderName: string | null
@@ -153,6 +157,8 @@ export type BankAccountReviewListItem = {
   bankAccountId: string
   bankCode: string
   bankName: string | null
+  /** 전체 계좌번호 — 관리자 API 전용 (모든 관리자에게 공개, 2026-12-08) */
+  accountNumber: string
   accountNumberMasked: string
   holderName: string
   replacesBankAccountId: string | null
@@ -204,6 +210,8 @@ export type UserOpsSnapshot = {
   activeSessions: number
   needsPinUnlock: boolean
   bankName: string | null
+  /** ACTIVE 계좌의 전체 번호 — 관리자 API 전용 */
+  accountNumber: string | null
   accountNumberMasked: string | null
   activeBankAccount?: AdminBankAccountSummary | null
   pendingBankAccount?: AdminBankAccountSummary | null

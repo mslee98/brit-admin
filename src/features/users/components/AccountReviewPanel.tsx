@@ -11,7 +11,7 @@ import {
 import { BankAccountChangeDrawer } from '@/features/users/drawers/BankAccountChangeDrawer'
 import { bankChangeLabels } from '@/features/users/lib/bankCopy'
 import { approvalResultLabel } from '@/features/users/lib/userDisplay'
-import { formatDateTime } from '@/shared/lib/utils'
+import { formatAccountNumber, formatDateTime } from '@/shared/lib/utils'
 import type {
   AdminBankAccountSummary,
   AdminUserDetail,
@@ -56,7 +56,7 @@ function AccountCard({
                 {account.bankName ?? account.bankCode}
               </p>
               <p className="truncate text-sm text-text-secondary">
-                {account.accountNumberMasked}
+                {formatAccountNumber(account)}
               </p>
             </div>
             <BankAccountStatusBadge status={account.status} />

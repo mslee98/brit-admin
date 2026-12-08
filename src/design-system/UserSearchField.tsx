@@ -1,5 +1,5 @@
 import { usersApi } from '@/shared/api/users'
-import { maskPhone } from '@/shared/lib/utils'
+import { formatPhone } from '@/shared/lib/utils'
 import type { AdminUserListItem, UserStatus } from '@/shared/types/user'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
@@ -116,7 +116,7 @@ export function UserSearchField({
                 {user.loginId}
                 <span className="text-text-tertiary">
                   {' '}
-                  · {maskPhone(user.phoneE164)}
+                  · {formatPhone(user.phoneE164)}
                 </span>
               </span>
             </>
@@ -153,7 +153,7 @@ function SelectedUserCard({
             {user.nickname ? ` · @${user.nickname}` : ''}
           </p>
           <p className="text-sm text-text-tertiary">
-            {maskPhone(user.phoneE164)}
+            {formatPhone(user.phoneE164)}
           </p>
         </div>
         <Button type="button" variant="ghost" size="sm" onClick={onClear}>

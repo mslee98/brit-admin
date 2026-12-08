@@ -41,7 +41,8 @@ let pendingBankChanges: MockPendingChange[] = [
       id: 'ba-1',
       bankCode: '088',
       bankName: '신한은행',
-      accountNumberMasked: '****-****-1234',
+      accountNumber: '110-482-901234',
+      accountNumberMasked: '****1234',
       status: 'ACTIVE',
       holderName: '박민수',
       requestedAt: '2026-01-10T00:00:00.000Z',
@@ -51,7 +52,8 @@ let pendingBankChanges: MockPendingChange[] = [
       id: 'ba-1-pending',
       bankCode: '090',
       bankName: '카카오뱅크',
-      accountNumberMasked: '****-****-9999',
+      accountNumber: '3333-01-9879999',
+      accountNumberMasked: '****9999',
       status: 'PENDING_APPROVAL',
       holderName: '박민수',
       requestedAt: '2026-11-24T08:00:00.000Z',
@@ -310,6 +312,7 @@ export const usersMockApi = {
             id: bank.id,
             bankCode: bank.bankCode,
             bankName: getBankDisplayName(bank.bankCode),
+            accountNumber: bank.accountNumber,
             accountNumberMasked: bank.accountNumberMasked,
             status: bank.status,
             holderName: bank.holderName,
@@ -321,6 +324,8 @@ export const usersMockApi = {
     const bankName =
       activeBankAccount?.bankName ??
       (bank ? getBankDisplayName(bank.bankCode) : (mockBankNames['088'] ?? '신한'))
+    const accountNumber =
+      activeBankAccount?.accountNumber ?? bank?.accountNumber ?? null
     const accountNumberMasked =
       activeBankAccount?.accountNumberMasked ??
       bank?.accountNumberMasked ??
@@ -353,6 +358,7 @@ export const usersMockApi = {
       activeSessions,
       needsPinUnlock: user.status === 'SUSPENDED' || ongoingDisputes > 1,
       bankName,
+      accountNumber,
       accountNumberMasked,
       activeBankAccount,
       pendingBankAccount,
@@ -378,6 +384,7 @@ export const usersMockApi = {
           bankAccountId: row.pending.id,
           bankCode: row.pending.bankCode,
           bankName: row.pending.bankName,
+          accountNumber: row.pending.accountNumber,
           accountNumberMasked: row.pending.accountNumberMasked,
           holderName: row.pending.holderName ?? user.name,
           replacesBankAccountId: row.pending.replacesBankAccountId,
@@ -412,6 +419,7 @@ export const usersMockApi = {
     bankAccounts[userId] = {
       id: row.pending.id,
       bankCode: row.pending.bankCode,
+      accountNumber: row.pending.accountNumber,
       accountNumberMasked: row.pending.accountNumberMasked,
       holderName: row.pending.holderName ?? '예금주',
       status: 'ACTIVE',

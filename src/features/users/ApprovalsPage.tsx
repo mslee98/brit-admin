@@ -13,7 +13,7 @@ import {
 } from '@/design-system'
 import { RegistrationReviewPanel } from '@/features/users/registration/RegistrationReviewPanel'
 import { approvalsApi, getBankDisplayName } from '@/shared/api/users'
-import { formatDateTime, maskPhone } from '@/shared/lib/utils'
+import { formatAccountNumber, formatDateTime, formatPhone } from '@/shared/lib/utils'
 import type { UserApprovalListItem } from '@/shared/types/user'
 import { useListParams } from '@/shared/hooks/useListParams'
 import { useListSelection } from '@/shared/hooks/useListSelection'
@@ -150,7 +150,7 @@ export function ApprovalsPage() {
                 {
                   key: 'phone',
                   header: '휴대전화',
-                  render: (r) => maskPhone(r.phoneE164),
+                  render: (r) => formatPhone(r.phoneE164),
                 },
                 {
                   key: 'userStatus',
@@ -175,7 +175,7 @@ export function ApprovalsPage() {
                       <div>
                         <p>{getBankDisplayName(r.bankAccount.bankCode)}</p>
                         <p className="text-sm text-text-tertiary">
-                          {r.bankAccount.accountNumberMasked}
+                          {formatAccountNumber(r.bankAccount)}
                         </p>
                       </div>
                     ) : (

@@ -29,13 +29,14 @@ export const mockTags: Tag[] = [
 const bank = (
   id: string,
   bankCode: string,
-  masked: string,
+  accountNumber: string,
   holder: string,
   status: UserApprovalBankAccount['status'] = 'PENDING_APPROVAL',
 ): UserApprovalBankAccount => ({
   id,
   bankCode,
-  accountNumberMasked: masked,
+  accountNumber,
+  accountNumberMasked: `****${accountNumber.replace(/\D/g, '').slice(-4)}`,
   holderName: holder,
   status,
 })
@@ -217,13 +218,13 @@ const mockAdminUsersSeed: Omit<
 
 /** Bank accounts keyed by userId (for approval detail) */
 export const mockUserBankAccounts: Record<string, UserApprovalBankAccount> = {
-  'user-1': bank('ba-1', '088', '****-****-1234', '박민수', 'ACTIVE'),
-  'user-2': bank('ba-2', '004', '****-****-5678', '김지은', 'ACTIVE'),
-  'user-3': bank('ba-3', '011', '****-****-9012', '이파트너', 'ACTIVE'),
-  'user-4': bank('ba-4', '088', '****-****-3456', '최대기', 'PENDING_APPROVAL'),
-  'user-5': bank('ba-5', '020', '****-****-7890', '오정지', 'SUSPENDED'),
-  'user-6': bank('ba-6', '088', '****-****-1111', '한반려', 'REJECTED'),
-  'user-7': bank('ba-7', '081', '****-****-2222', '윤신청', 'PENDING_APPROVAL'),
+  'user-1': bank('ba-1', '088', '110-482-901234', '박민수', 'ACTIVE'),
+  'user-2': bank('ba-2', '004', '943102-01-345678', '김지은', 'ACTIVE'),
+  'user-3': bank('ba-3', '011', '302-1187-9012-71', '이파트너', 'ACTIVE'),
+  'user-4': bank('ba-4', '088', '110-555-283456', '최대기', 'PENDING_APPROVAL'),
+  'user-5': bank('ba-5', '020', '1002-934-567890', '오정지', 'SUSPENDED'),
+  'user-6': bank('ba-6', '088', '110-301-221111', '한반려', 'REJECTED'),
+  'user-7': bank('ba-7', '081', '1013-44-552222', '윤신청', 'PENDING_APPROVAL'),
 }
 
 function mockWalletStatus(status: UserStatus): WalletStatus {

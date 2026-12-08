@@ -19,7 +19,7 @@ import {
 } from '@/features/users/lib/userDisplay'
 import { formatApiError } from '@/shared/api/types'
 import { approvalsApi, getBankDisplayName } from '@/shared/api/users'
-import { formatDateTime, maskPhone } from '@/shared/lib/utils'
+import { formatAccountNumber, formatDateTime, formatPhone } from '@/shared/lib/utils'
 import type { UserApprovalDetail } from '@/shared/types/user'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState, type ReactNode } from 'react'
@@ -387,7 +387,7 @@ function ViewStep({
               },
               {
                 label: '계좌',
-                submitted: `${getBankDisplayName(ba.bankCode)} ${ba.accountNumberMasked}`,
+                submitted: `${getBankDisplayName(ba.bankCode)} ${formatAccountNumber(ba)}`,
                 reference: '—',
               },
             ]}
@@ -405,7 +405,7 @@ function ViewStep({
             { label: '닉네임', value: detail.nickname ?? '—' },
             { label: '생년월일', value: detail.birthDate },
             { label: '성별', value: detail.genderCode === 'M' ? '남' : '여' },
-            { label: '휴대전화', value: maskPhone(detail.phoneE164) },
+            { label: '휴대전화', value: formatPhone(detail.phoneE164) },
             { label: '통신사', value: detail.mobileCarrier },
             {
               label: '주민번호',

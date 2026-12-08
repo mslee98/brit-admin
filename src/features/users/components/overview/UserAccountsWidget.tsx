@@ -5,6 +5,7 @@ import {
 } from '@/design-system'
 import type { UserBankAccountStatus, UserOpsSnapshot } from '@/shared/types/user'
 import { Landmark } from 'lucide-react'
+import { formatAccountNumber } from '@/shared/lib/utils'
 
 type Props = {
   bankStatus: UserBankAccountStatus
@@ -18,8 +19,8 @@ export function UserAccountsWidget({
   onGoAccountReview,
 }: Props) {
   const bankName = opsSnapshot?.bankName
-  const accountMasked = opsSnapshot?.accountNumberMasked
-  const hasAccount = Boolean(bankName || accountMasked)
+  const accountNumber = opsSnapshot ? formatAccountNumber(opsSnapshot) : null
+  const hasAccount = Boolean(bankName || opsSnapshot?.accountNumberMasked)
 
   return (
     <WidgetCard
@@ -49,7 +50,7 @@ export function UserAccountsWidget({
                 {bankName ?? '은행'}
               </p>
               <p className="truncate text-sm text-text-secondary">
-                {accountMasked ?? '—'}
+                {accountNumber ?? '—'}
               </p>
             </div>
             <BankAccountStatusBadge status={bankStatus} />

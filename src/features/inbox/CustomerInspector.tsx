@@ -13,7 +13,7 @@ import { tradeStatusLabel } from '@/features/p2p/lib/p2pCopy'
 import { disputesApi } from '@/shared/api/disputes'
 import { tradesApi } from '@/shared/api/trades'
 import { usersApi } from '@/shared/api/users'
-import { formatCoinAmount, maskPhone } from '@/shared/lib/utils'
+import { formatCoinAmount, formatPhone } from '@/shared/lib/utils'
 import type { AdminParty } from '@/shared/types/p2p'
 import { useQuery } from '@tanstack/react-query'
 
@@ -103,7 +103,7 @@ export function CustomerInspector({
           {user ? (
             <div>
               <dt className="text-text-tertiary">전화번호</dt>
-              <dd className="mt-0.5 text-text">{maskPhone(user.phoneE164)}</dd>
+              <dd className="mt-0.5 text-text">{formatPhone(user.phoneE164)}</dd>
             </div>
           ) : null}
           <div>

@@ -16,7 +16,7 @@ import {
 } from '@/features/users/lib/bankCopy'
 import { usersApi } from '@/shared/api/users'
 import { formatApiError } from '@/shared/api/types'
-import { formatDateTime } from '@/shared/lib/utils'
+import { formatAccountNumber, formatDateTime } from '@/shared/lib/utils'
 import type { AdminBankAccountSummary } from '@/shared/types/user'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
@@ -37,7 +37,7 @@ type Props = {
 function accountLine(account: AdminBankAccountSummary | null): string {
   if (!account) return '—'
   const bank = account.bankName ?? account.bankCode
-  return `${bank} · ${account.accountNumberMasked}`
+  return `${bank} · ${formatAccountNumber(account)}`
 }
 
 export function BankAccountChangeDrawer({

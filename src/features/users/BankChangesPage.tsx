@@ -12,7 +12,7 @@ import {
 import { bankChangeLabels } from '@/features/users/lib/bankCopy'
 import { workbenchPath } from '@/features/workbench/workbenchTypes'
 import { usersApi } from '@/shared/api/users'
-import { formatDateTime } from '@/shared/lib/utils'
+import { formatAccountNumber, formatDateTime } from '@/shared/lib/utils'
 import type {
   AdminBankAccountSummary,
   BankAccountReviewListItem,
@@ -28,7 +28,7 @@ const FETCH_SIZE = 100
 function accountLine(account: AdminBankAccountSummary | null | undefined): string {
   if (!account) return '—'
   const bank = account.bankName ?? account.bankCode
-  return `${bank} · ${account.accountNumberMasked}`
+  return `${bank} · ${formatAccountNumber(account)}`
 }
 
 const LIST_DEFAULTS = { q: '' }
@@ -50,12 +50,15 @@ export function BankChangesPage() {
   const rows = useMemo(() => {
     const query = q.trim().toLowerCase()
     if (!query) return rawRows
+    // 계좌번호는 '-' 유무와 상관없이 숫자로 찾는다
+    const queryDigits = query.replace(/\D/g, '')
     return rawRows.filter((row) => {
       return (
         row.name.toLowerCase().includes(query) ||
         row.loginId.toLowerCase().includes(query) ||
         (row.nickname?.toLowerCase().includes(query) ?? false) ||
-        row.accountNumberMasked.toLowerCase().includes(query) ||
+        (queryDigits !== '' &&
+          formatAccountNumber(row).replace(/\D/g, '').includes(queryDigits)) ||
         (row.bankName?.toLowerCase().includes(query) ?? false) ||
         row.bankCode.toLowerCase().includes(query)
       )
@@ -129,7 +132,7 @@ export function BankChangesPage() {
                 <div>
                   <p>{r.bankName ?? r.bankCode}</p>
                   <p className="text-sm text-text-tertiary">
-                    {r.accountNumberMasked}
+                    {formatAccountNumber(r)}
                   </p>
                   <p className="text-sm text-text-tertiary">
                     예금주 {r.holderName}

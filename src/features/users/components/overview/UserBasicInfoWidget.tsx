@@ -1,6 +1,6 @@
 import { Badge, DefinitionList, WidgetCard } from '@/design-system'
 import { approvalResultLabel } from '@/features/users/lib/userDisplay'
-import { formatDateTime, maskPhone } from '@/shared/lib/utils'
+import { formatDateTime, formatPhone } from '@/shared/lib/utils'
 import type { AdminUserDetail } from '@/shared/types/user'
 
 type Props = {
@@ -27,7 +27,7 @@ export function UserBasicInfoWidget({ user, onGoAudit }: Props) {
       <DefinitionList
         dense
         items={[
-          { label: '휴대전화', value: maskPhone(user.phoneE164) },
+          { label: '휴대전화', value: formatPhone(user.phoneE164) },
           { label: '생년월일', value: user.birthDate },
           { label: '통신사', value: user.mobileCarrier },
           {

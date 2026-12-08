@@ -25,7 +25,7 @@ import { WORKBENCH_SLA_MINUTES } from '@/features/workbench/workbenchTypes'
 import type { WorkQueueItem } from '@/features/workbench/workQueueTypes'
 import { formatApiError } from '@/shared/api/types'
 import { usersApi } from '@/shared/api/users'
-import { formatDateTime } from '@/shared/lib/utils'
+import { formatAccountNumber, formatDateTime } from '@/shared/lib/utils'
 import type {
   AdminBankAccountSummary,
   BankAccountReviewListItem,
@@ -60,7 +60,7 @@ function compareHolder(
 
 function accountText(account: AdminBankAccountSummary | null): string {
   if (!account) return bankChangeLabels.noActive
-  return `${account.bankName ?? account.bankCode} ${account.accountNumberMasked}`
+  return `${account.bankName ?? account.bankCode} ${formatAccountNumber(account)}`
 }
 
 function toPendingSummary(
@@ -70,6 +70,7 @@ function toPendingSummary(
     id: row.bankAccountId,
     bankCode: row.bankCode,
     bankName: row.bankName,
+    accountNumber: row.accountNumber,
     accountNumberMasked: row.accountNumberMasked,
     status: 'PENDING_APPROVAL',
     holderName: row.holderName,
@@ -210,7 +211,7 @@ export function BankReviewTask({
               },
               {
                 label: '계좌',
-                submitted: `${row.bankName ?? row.bankCode} ${row.accountNumberMasked}`,
+                submitted: `${row.bankName ?? row.bankCode} ${formatAccountNumber(row)}`,
                 reference: `현재 ${accountText(row.activeBankAccount)}`,
               },
             ]}
@@ -237,7 +238,7 @@ export function BankReviewTask({
       <ConfirmDialog
         open={approveOpen}
         title={bankChangeLabels.approveConfirmTitle}
-        description={`${row.name} · ${row.bankName ?? row.bankCode} ${row.accountNumberMasked}`}
+        description={`${row.name} · ${row.bankName ?? row.bankCode} ${formatAccountNumber(row)}`}
         confirmLabel={bankChangeLabels.approveCta}
         danger={mismatch}
         outcomes={[
