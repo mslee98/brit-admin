@@ -1,19 +1,18 @@
 import {
   Badge,
   Button,
-  DataNotice,
   DataTable,
   EmptyState,
   FilterBar,
-  FilterChip,
-  Input,
-  LinkCell,
+  ListDetailLayout,
+  ListError,
   PageHeader,
   Pagination,
+  SearchInput,
   Select,
-  SummaryMetricCard,
 } from '@/design-system'
 import { RegisterAdminDrawer } from '@/features/admins/drawers/RegisterAdminDrawer'
+import { AdminSidePanel } from '@/features/admins/AdminSidePanel'
 import {
   adminDisplayName,
   adminDutyLabel,
@@ -26,8 +25,10 @@ import { ApiError } from '@/shared/api/types'
 import { canListAdmins, isSysAdmin } from '@/shared/auth/session'
 import { formatDateTime } from '@/shared/lib/utils'
 import type { AdminListItem, AdminRole } from '@/shared/types/admin'
-import { useQuery } from '@tanstack/react-query'
-import { useMemo, useState } from 'react'
+import { useListParams } from '@/shared/hooks/useListParams'
+import { useListSelection } from '@/shared/hooks/useListSelection'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 const PAGE_SIZE = 20
@@ -36,20 +37,32 @@ type RoleFilter = AdminRole | 'ALL'
 type BoolFilter = 'ALL' | 'true' | 'false'
 type LevelFilter = 'ALL' | '1' | '2' | '3'
 
+const FILTER_DEFAULTS = { keyword: '', role: 'ALL', isActive: 'ALL', adminLevel: 'ALL', isLeader: 'ALL' }
+/** `selected` = 패널로 연 관리자 id — 필터·페이지를 유지한다 */
+const LIST_DEFAULTS = { ...FILTER_DEFAULTS, selected: '' }
+
 export function AdminsPage() {
   const navigate = useNavigate()
   const sysAdmin = isSysAdmin()
   const canList = canListAdmins()
 
-  const [keyword, setKeyword] = useState('')
-  const [role, setRole] = useState<RoleFilter>('ALL')
-  const [isActive, setIsActive] = useState<BoolFilter>('ALL')
-  const [adminLevel, setAdminLevel] = useState<LevelFilter>('ALL')
-  const [isLeader, setIsLeader] = useState<BoolFilter>('ALL')
-  const [page, setPage] = useState(1)
+  const list = useListParams(LIST_DEFAULTS)
+  const keyword = list.values.keyword
+  const setKeyword = (v: string) => list.set({ keyword: v })
+  const role = list.values.role as RoleFilter
+  const setRole = (v: string) => list.set({ role: v })
+  const isActive = list.values.isActive as BoolFilter
+  const setIsActive = (v: string) => list.set({ isActive: v })
+  const adminLevel = list.values.adminLevel as LevelFilter
+  const setAdminLevel = (v: string) => list.set({ adminLevel: v })
+  const isLeader = list.values.isLeader as BoolFilter
+  const setIsLeader = (v: string) => list.set({ isLeader: v })
+  const page = list.page
+  const setPage = list.setPage
   const [registerOpen, setRegisterOpen] = useState(false)
 
-  const { data, isLoading, error, isError } = useQuery({
+  const { data, isLoading, error, isError, refetch, isPlaceholderData } =
+    useQuery({
     queryKey: [
       'admins',
       keyword,
@@ -70,19 +83,20 @@ export function AdminsPage() {
         size: PAGE_SIZE,
       }),
     enabled: canList,
+    placeholderData: keepPreviousData,
   })
 
   const rows = data?.items ?? []
   const total = data?.pagination.totalItems ?? 0
-  const counts = useMemo(() => {
-    const totalCount = rows.length
-    const activeCount = rows.filter((r) => r.isActive).length
-    const inactiveCount = rows.filter((r) => !r.isActive).length
-    const sysCount = rows.filter((r) => r.roles.includes('SYS_ADMIN')).length
-    return { totalCount, activeCount, inactiveCount, sysCount }
-  }, [rows])
 
-  const chips = getActiveChips({ keyword, role, isActive, adminLevel, isLeader })
+  const selection = useListSelection({
+    rows,
+    rowKey: (r) => r.id,
+    selected: list.values.selected,
+    onChange: (key) => list.set({ selected: key }, { keepPage: true }),
+  })
+  const { selected, selectedRow } = selection
+
 
   if (!canList) {
     return (
@@ -119,244 +133,172 @@ export function AdminsPage() {
   }
 
   return (
-    <div className="p-[var(--space-page)]">
-      <PageHeader
-        title={adminLabels.pageTitle}
-        description={adminLabels.pageDescription}
-        actions={
-          sysAdmin ? (
-            <Button size="sm" onClick={() => setRegisterOpen(true)}>
-              {adminLabels.promoteCta}
-            </Button>
-          ) : null
-        }
-      />
-      <DataNotice>
-        {adminLabels.listNotice} 요약 숫자는{' '}
-        <strong className="font-medium text-text">현재 페이지</strong> 기준이에요.
-      </DataNotice>
-      <div className="mb-4 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
-        <SummaryMetricCard
-          label={adminLabels.metricAll}
-          value={counts.totalCount}
-          hint="현재 페이지"
-          selected={isActive === 'ALL' && role === 'ALL'}
-          onClick={() => {
-            setIsActive('ALL')
-            setRole('ALL')
-            setPage(1)
-          }}
+    <ListDetailLayout
+      panel={
+        selected ? (
+          <AdminSidePanel
+            key={selected}
+            adminId={selected}
+            row={selectedRow}
+            onClose={selection.close}
+          />
+        ) : null
+      }
+    >
+      <div className="p-[var(--space-page)]">
+        <PageHeader
+          title={adminLabels.pageTitle}
+          actions={
+            sysAdmin ? (
+              <Button size="sm" onClick={() => setRegisterOpen(true)}>
+                {adminLabels.promoteCta}
+              </Button>
+            ) : null
+          }
         />
-        <SummaryMetricCard
-          label={adminLabels.metricActive}
-          value={counts.activeCount}
-          hint="현재 페이지"
-          selected={isActive === 'true'}
-          onClick={() => {
-            setIsActive('true')
-            setPage(1)
-          }}
-        />
-        <SummaryMetricCard
-          label={adminLabels.metricPaused}
-          value={counts.inactiveCount}
-          hint="현재 페이지"
-          selected={isActive === 'false'}
-          onClick={() => {
-            setIsActive('false')
-            setPage(1)
-          }}
-        />
-        <SummaryMetricCard
-          label={adminLabels.metricSysAdmin}
-          value={counts.sysCount}
-          hint="현재 페이지"
-          selected={role === 'SYS_ADMIN'}
-          onClick={() => {
-            setRole('SYS_ADMIN')
-            setPage(1)
-          }}
+        <FilterBar onReset={() => list.set(FILTER_DEFAULTS)}>
+          <SearchInput
+            placeholder="로그인 ID, 이름"
+            value={keyword}
+            onSearch={setKeyword}
+            className="max-w-xs"
+          />
+          <Select
+            value={role}
+            onChange={(e) => {
+              setRole(e.target.value as RoleFilter)
+            }}
+          >
+            <option value="ALL">{adminLabels.filterRoleAll}</option>
+            <option value="ADMIN">{adminRoleLabel('ADMIN')}</option>
+            <option value="SYS_ADMIN">{adminRoleLabel('SYS_ADMIN')}</option>
+          </Select>
+          <Select
+            value={isActive}
+            onChange={(e) => {
+              setIsActive(e.target.value as BoolFilter)
+            }}
+          >
+            <option value="ALL">{adminLabels.filterDutyAll}</option>
+            <option value="true">{adminLabels.metricActive}</option>
+            <option value="false">{adminLabels.metricPaused}</option>
+          </Select>
+          <Select
+            value={adminLevel}
+            onChange={(e) => {
+              setAdminLevel(e.target.value as LevelFilter)
+            }}
+          >
+            <option value="ALL">{adminLabels.filterLevelAll}</option>
+            <option value="1">Lv.1</option>
+            <option value="2">Lv.2</option>
+            <option value="3">Lv.3</option>
+          </Select>
+          <Select
+            value={isLeader}
+            onChange={(e) => {
+              setIsLeader(e.target.value as BoolFilter)
+            }}
+          >
+            <option value="ALL">{adminLabels.filterLeaderAll}</option>
+            <option value="true">{adminLabels.filterLeaderYes}</option>
+            <option value="false">{adminLabels.filterLeaderNo}</option>
+          </Select>
+        </FilterBar>
+        {isLoading ? (
+          <p className="text-sm text-text-secondary">불러오는 중이에요…</p>
+        ) : isError ? (
+          <ListError error={error} onRetry={() => void refetch()} />
+        ) : (
+          <>
+            <DataTable<AdminListItem>
+              rows={rows}
+              stale={isPlaceholderData}
+              rowKey={(r) => r.id}
+              selectedKey={selected || undefined}
+              keyboardNav
+              onRowClick={(r) => selection.open(r.id)}
+              columns={[
+                {
+                  key: 'name',
+                  header: adminLabels.colAdmin,
+                  render: (r) => (
+                    <div>
+                      <p className="font-semibold text-text">{adminDisplayName(r)}</p>
+                      <p className="text-sm text-text-tertiary">{r.loginId}</p>
+                    </div>
+                  ),
+                },
+                {
+                  key: 'roles',
+                  header: adminLabels.colRole,
+                  render: (r) => (
+                    <div className="flex flex-wrap gap-1">
+                      {r.roles.map((roleName) => (
+                        <Badge
+                          key={roleName}
+                          tone={roleName === 'SYS_ADMIN' ? 'brand' : 'neutral'}
+                        >
+                          {adminRoleLabel(roleName)}
+                        </Badge>
+                      ))}
+                    </div>
+                  ),
+                },
+                {
+                  key: 'level',
+                  header: adminLabels.colLevel,
+                  render: (r) => `Lv.${r.adminLevel}`,
+                },
+                {
+                  key: 'leader',
+                  header: adminLabels.colLeader,
+                  render: (r) => (r.isLeader ? '리더' : '—'),
+                },
+                {
+                  key: 'perms',
+                  header: adminLabels.colPerms,
+                  render: (r) => {
+                    const chipsList = permissionChips(r)
+                    return chipsList.length ? chipsList.join(', ') : '—'
+                  },
+                },
+                {
+                  key: 'duty',
+                  header: adminLabels.colDuty,
+                  render: (r) => (
+                    <Badge tone={r.isActive ? 'success' : 'warning'}>
+                      {adminDutyLabel(r.isActive)}
+                    </Badge>
+                  ),
+                },
+                {
+                  key: 'login',
+                  header: adminLabels.colLastLogin,
+                  render: (r) => formatDateTime(r.lastLoginAt),
+                },
+                {
+                  key: 'created',
+                  header: adminLabels.colCreated,
+                  render: (r) => formatDateTime(r.createdAt),
+                },
+              ]}
+            />
+            <Pagination
+              page={page}
+              size={PAGE_SIZE}
+              total={total}
+              onPageChange={setPage}
+            />
+          </>
+        )}
+        <RegisterAdminDrawer
+          open={registerOpen}
+          onClose={() => setRegisterOpen(false)}
+          onRegistered={(id) => selection.open(id)}
         />
       </div>
-      <FilterBar
-        onReset={() => {
-          setKeyword('')
-          setRole('ALL')
-          setIsActive('ALL')
-          setAdminLevel('ALL')
-          setIsLeader('ALL')
-          setPage(1)
-        }}
-      >
-        <Input
-          placeholder="로그인 ID, 이름"
-          value={keyword}
-          onChange={(e) => {
-            setKeyword(e.target.value)
-            setPage(1)
-          }}
-          className="max-w-xs"
-        />
-        <Select
-          value={role}
-          onChange={(e) => {
-            setRole(e.target.value as RoleFilter)
-            setPage(1)
-          }}
-        >
-          <option value="ALL">{adminLabels.filterRoleAll}</option>
-          <option value="ADMIN">{adminRoleLabel('ADMIN')}</option>
-          <option value="SYS_ADMIN">{adminRoleLabel('SYS_ADMIN')}</option>
-        </Select>
-        <Select
-          value={isActive}
-          onChange={(e) => {
-            setIsActive(e.target.value as BoolFilter)
-            setPage(1)
-          }}
-        >
-          <option value="ALL">{adminLabels.filterDutyAll}</option>
-          <option value="true">{adminLabels.metricActive}</option>
-          <option value="false">{adminLabels.metricPaused}</option>
-        </Select>
-        <Select
-          value={adminLevel}
-          onChange={(e) => {
-            setAdminLevel(e.target.value as LevelFilter)
-            setPage(1)
-          }}
-        >
-          <option value="ALL">{adminLabels.filterLevelAll}</option>
-          <option value="1">Lv.1</option>
-          <option value="2">Lv.2</option>
-          <option value="3">Lv.3</option>
-        </Select>
-        <Select
-          value={isLeader}
-          onChange={(e) => {
-            setIsLeader(e.target.value as BoolFilter)
-            setPage(1)
-          }}
-        >
-          <option value="ALL">{adminLabels.filterLeaderAll}</option>
-          <option value="true">{adminLabels.filterLeaderYes}</option>
-          <option value="false">{adminLabels.filterLeaderNo}</option>
-        </Select>
-      </FilterBar>
-      {chips.length > 0 ? (
-        <div className="mb-3 flex flex-wrap gap-2">
-          {chips.map((chip) => (
-            <FilterChip key={chip} label={chip} />
-          ))}
-        </div>
-      ) : null}
-      {isLoading ? (
-        <p className="text-sm text-text-secondary">불러오는 중이에요…</p>
-      ) : (
-        <>
-          <DataTable<AdminListItem>
-            rows={rows}
-            rowKey={(r) => r.id}
-            onRowClick={(r) => navigate(`/admins/${r.id}`)}
-            columns={[
-              {
-                key: 'name',
-                header: adminLabels.colAdmin,
-                render: (r) => (
-                  <LinkCell to={`/admins/${r.id}`}>
-                    <span className="font-medium">{adminDisplayName(r)}</span>
-                    <span className="mt-0.5 block text-xs text-text-tertiary">
-                      {r.loginId}
-                    </span>
-                  </LinkCell>
-                ),
-              },
-              {
-                key: 'roles',
-                header: adminLabels.colRole,
-                render: (r) => (
-                  <div className="flex flex-wrap gap-1">
-                    {r.roles.map((roleName) => (
-                      <Badge
-                        key={roleName}
-                        tone={roleName === 'SYS_ADMIN' ? 'brand' : 'neutral'}
-                      >
-                        {adminRoleLabel(roleName)}
-                      </Badge>
-                    ))}
-                  </div>
-                ),
-              },
-              {
-                key: 'level',
-                header: adminLabels.colLevel,
-                render: (r) => `Lv.${r.adminLevel}`,
-              },
-              {
-                key: 'leader',
-                header: adminLabels.colLeader,
-                render: (r) => (r.isLeader ? '리더' : '—'),
-              },
-              {
-                key: 'perms',
-                header: adminLabels.colPerms,
-                render: (r) => {
-                  const chipsList = permissionChips(r)
-                  return chipsList.length ? chipsList.join(', ') : '—'
-                },
-              },
-              {
-                key: 'duty',
-                header: adminLabels.colDuty,
-                render: (r) => (
-                  <Badge tone={r.isActive ? 'success' : 'warning'}>
-                    {adminDutyLabel(r.isActive)}
-                  </Badge>
-                ),
-              },
-              {
-                key: 'login',
-                header: adminLabels.colLastLogin,
-                render: (r) => formatDateTime(r.lastLoginAt),
-              },
-              {
-                key: 'created',
-                header: adminLabels.colCreated,
-                render: (r) => formatDateTime(r.createdAt),
-              },
-            ]}
-          />
-          <Pagination
-            page={page}
-            size={PAGE_SIZE}
-            total={total}
-            onPageChange={setPage}
-          />
-        </>
-      )}
-      <RegisterAdminDrawer
-        open={registerOpen}
-        onClose={() => setRegisterOpen(false)}
-        onRegistered={(id) => navigate(`/admins/${id}`)}
-      />
-    </div>
+    </ListDetailLayout>
   )
 }
 
-function getActiveChips(input: {
-  keyword: string
-  role: RoleFilter
-  isActive: BoolFilter
-  adminLevel: LevelFilter
-  isLeader: BoolFilter
-}): string[] {
-  const chips: string[] = []
-  if (input.keyword.trim()) chips.push(`검색: ${input.keyword.trim()}`)
-  if (input.role !== 'ALL') chips.push(adminRoleLabel(input.role))
-  if (input.isActive === 'true') chips.push(adminLabels.metricActive)
-  if (input.isActive === 'false') chips.push(adminLabels.metricPaused)
-  if (input.adminLevel !== 'ALL') chips.push(`Lv.${input.adminLevel}`)
-  if (input.isLeader === 'true') chips.push(adminLabels.filterLeaderYes)
-  if (input.isLeader === 'false') chips.push(adminLabels.filterLeaderNo)
-  return chips
-}

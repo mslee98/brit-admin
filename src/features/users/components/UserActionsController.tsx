@@ -9,10 +9,10 @@ import {
   type ReasonFieldValue,
   useToast,
 } from '@/design-system'
-import {
-  formatOpsCount,
-  formatOpsNumber,
-} from '@/features/users/lib/opsFormat'
+import { formatOpsCount } from '@/features/users/lib/opsFormat'
+import { useOpenInstance } from '@/shared/lib/actionFrame'
+import { SuspendUserForm } from '@/features/users/actions/SuspendUserForm'
+import { userImpactItems } from '@/features/users/lib/userImpact'
 import { formatApiError } from '@/shared/api/types'
 import { usersApi } from '@/shared/api/users'
 import { formatDateTime } from '@/shared/lib/utils'
@@ -51,26 +51,18 @@ export const UserActionsController = forwardRef<
   const toast = useToast()
   const provisional = Boolean(opsSnapshot?.provisional)
   const [suspendOpen, setSuspendOpen] = useState(false)
+  const suspendInstance = useOpenInstance(suspendOpen)
   const [withdrawOpen, setWithdrawOpen] = useState(false)
   const [unsuspendOpen, setUnsuspendOpen] = useState(false)
   const [sessionOpen, setSessionOpen] = useState(false)
-  const [confirmSuspendOpen, setConfirmSuspendOpen] = useState(false)
   const [confirmWithdrawOpen, setConfirmWithdrawOpen] = useState(false)
   const [confirmSessionsOpen, setConfirmSessionsOpen] = useState(false)
-  const [suspendReason, setSuspendReason] = useState<ReasonFieldValue>({
-    ...EMPTY_REASON,
-    category: 'RISK',
-  })
   const [withdrawReason, setWithdrawReason] =
     useState<ReasonFieldValue>(EMPTY_REASON)
   const [dialogError, setDialogError] = useState('')
 
   useImperativeHandle(ref, () => ({
-    openSuspend: () => {
-      setDialogError('')
-      setSuspendReason({ ...EMPTY_REASON, category: 'RISK' })
-      setSuspendOpen(true)
-    },
+    openSuspend: () => setSuspendOpen(true),
     openUnsuspend: () => {
       setDialogError('')
       setUnsuspendOpen(true)
@@ -86,13 +78,6 @@ export const UserActionsController = forwardRef<
     },
   }))
 
-  const suspend = useMutation({
-    mutationFn: (reason: string) => usersApi.suspend(user.id, reason),
-    onSuccess: async () => {
-      await onChanged()
-      toast.success('이용을 정지했어요.')
-    },
-  })
 
   const unsuspend = useMutation({
     mutationFn: () => usersApi.unsuspend(user.id),
@@ -114,82 +99,45 @@ export const UserActionsController = forwardRef<
     mutationFn: () => usersApi.terminateAllSessions(user.id),
   })
 
-  const impactItems = [
-    {
-      label: '진행 거래',
-      value: formatOpsCount(opsSnapshot?.ongoingTrades, '건', provisional),
-    },
-    {
-      label: '잠긴 Coin',
-      value: formatOpsNumber(opsSnapshot?.lockedCoin, 'Coin', provisional),
-    },
-    {
-      label: '진행 분쟁',
-      value: formatOpsCount(opsSnapshot?.ongoingDisputes, '건', provisional),
-    },
-    {
-      label: '로그인 기기',
-      value: formatOpsCount(opsSnapshot?.activeSessions, '대', provisional),
-    },
-  ]
+  const impactItems = userImpactItems(opsSnapshot)
 
   return (
     <>
-      <AdminActionDrawer
-        open={suspendOpen}
-        title="이용 정지"
-        description="영향 범위를 확인하고 정지 사유를 기록해요."
-        size="md"
+      <SuspendUserForm
+        key={suspendInstance}
+        userId={user.id}
+        userName={user.name}
+        opsSnapshot={opsSnapshot}
+        onChanged={onChanged}
         onClose={() => setSuspendOpen(false)}
-        footer={
-          <div className="flex items-center justify-end gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setSuspendOpen(false)}
-            >
-              취소
-            </Button>
-            <Button
-              variant="danger"
-              size="sm"
-              disabled={suspendReason.detail.trim().length < 5}
-              onClick={() => setConfirmSuspendOpen(true)}
-            >
-              최종 확인
-            </Button>
-          </div>
-        }
       >
-        <div className="space-y-3">
-          {provisional ? (
-            <DataNotice className="mb-0">
-              영향 수치는 샘플이에요. 실제 운영 전 확인해 주세요.
-            </DataNotice>
-          ) : null}
-          <OutcomeNotice
-            tone="danger"
-            items={[
-              '신규 주문·로그인이 막혀요.',
-              '진행 중 거래·분쟁은 별도 확인이 필요해요.',
-              '이용 재개로 되돌릴 수 있어요.',
-            ]}
-          />
-          <ImpactSummary items={impactItems} />
-          <ReasonField
-            value={suspendReason}
-            categories={[
-              { value: 'RISK', label: '위험 거래 조사' },
-              { value: 'KYC', label: '실명·본인 확인' },
-              { value: 'OPS', label: '운영 정책 위반' },
-            ]}
-            onChange={setSuspendReason}
-          />
-          {dialogError ? (
-            <p className="text-sm text-danger">{dialogError}</p>
-          ) : null}
-        </div>
-      </AdminActionDrawer>
+        {(frame) => (
+          <>
+            <AdminActionDrawer
+              open={suspendOpen}
+              title="이용 정지"
+              description="영향 범위를 확인하고 정지 사유를 기록해요."
+              size="md"
+              onClose={frame.requestClose}
+              footer={
+                <div className="flex items-center justify-end gap-2">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={frame.requestClose}
+                  >
+                    취소
+                  </Button>
+                  {frame.footer}
+                </div>
+              }
+            >
+              {frame.body}
+            </AdminActionDrawer>
+            {frame.dialogs}
+          </>
+        )}
+      </SuspendUserForm>
 
       <AdminActionDrawer
         open={sessionOpen}
@@ -311,31 +259,6 @@ export const UserActionsController = forwardRef<
           <p className="mt-3 text-sm text-danger">{dialogError}</p>
         ) : null}
       </AdminActionDrawer>
-
-      <ConfirmDialog
-        open={confirmSuspendOpen}
-        title="이용 정지를 확정할까요?"
-        description="신규 주문·로그인이 차단되고 감사 로그가 기록돼요."
-        confirmLabel="정지 확정"
-        danger
-        outcomes={[
-          '이용 재개로 되돌릴 수 있어요.',
-          `사유: ${suspendReason.detail.trim()}`,
-        ]}
-        error={dialogError}
-        onClose={() => setConfirmSuspendOpen(false)}
-        onConfirm={async () => {
-          setDialogError('')
-          try {
-            await suspend.mutateAsync(suspendReason.detail.trim())
-            setConfirmSuspendOpen(false)
-            setSuspendOpen(false)
-          } catch (e) {
-            setDialogError(formatApiError(e))
-            throw e
-          }
-        }}
-      />
 
       <ConfirmDialog
         open={confirmWithdrawOpen}

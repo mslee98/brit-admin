@@ -6,6 +6,7 @@ import {
   supportStatusLabel,
   supportTopicLabel,
 } from '@/features/inbox/inquiryCopy'
+import { tradeStatusLabel } from '@/features/p2p/lib/p2pCopy'
 import { tradesApi } from '@/shared/api/trades'
 import type { AdminSupportConversation } from '@/shared/types/support'
 import { useQuery } from '@tanstack/react-query'
@@ -56,7 +57,7 @@ export function InquiryInspector({ conversation }: Props) {
         {conversation.escalatedDisputeId ? (
           <Link
             to={`/workbench?type=dispute&id=${conversation.escalatedDisputeId}`}
-            className="mt-2 inline-block text-sm text-primary hover:underline"
+            className="mt-2 inline-block text-sm font-medium text-brand hover:underline"
           >
             연결된 분쟁 열기
           </Link>
@@ -69,10 +70,10 @@ export function InquiryInspector({ conversation }: Props) {
           {trade ? (
             <dl className="space-y-1.5 text-sm">
               <Row label="번호" value={trade.tradeNumber} />
-              <Row label="상태" value={trade.status} />
+              <Row label="상태" value={tradeStatusLabel(trade.status)} />
               <Link
                 to={`/trades/${trade.id}`}
-                className="inline-block text-sm text-primary hover:underline"
+                className="inline-block text-sm font-medium text-brand hover:underline"
               >
                 거래 상세
               </Link>

@@ -11,27 +11,16 @@ import { UserWalletPanel } from '@/features/users/components/coin/UserWalletPane
 import { CreateCoinPurchaseDrawer } from '@/features/users/drawers/CreateCoinPurchaseDrawer'
 import { CreditCoinDrawer } from '@/features/users/drawers/CreditCoinDrawer'
 import { DataNotice } from '@/design-system'
-import { ApiError } from '@/shared/api/types'
+import { useUserWallet } from '@/features/users/lib/useUserWallet'
 import { coinsApi } from '@/shared/api/coins'
 import type {
   CoinHistoryItem,
   CoinLotItem,
-  CoinWallet,
 } from '@/shared/types/coin'
 import type { UserStatus, WalletStatus } from '@/shared/types/user'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
-const EMPTY_WALLET: CoinWallet = {
-  totalBalance: '0',
-  availableBalance: '0',
-  lockedBalance: '0',
-  sellableBalance: '0',
-  nonSellableBalance: '0',
-  lockedSellableBalance: '0',
-  lockedNonSellableBalance: '0',
-  pendingSellableBalance: '0',
-}
 
 const PAGE_SIZE = 20
 
@@ -68,19 +57,8 @@ export function UserCoinTab({
   )
   const canAdjust = userStatus === 'ACTIVE'
 
-  const walletQuery = useQuery({
-    queryKey: ['user', userId, 'coins', 'wallet'],
-    queryFn: async () => {
-      try {
-        return await coinsApi.getWallet(userId)
-      } catch (error) {
-        if (error instanceof ApiError && error.code === 'COIN_WALLET_NOT_FOUND') {
-          return EMPTY_WALLET
-        }
-        throw error
-      }
-    },
-  })
+  const walletQuery = useUserWallet(userId)
+
 
   const historyQuery = useQuery({
     queryKey: ['user', userId, 'coins', 'history', historyPage],

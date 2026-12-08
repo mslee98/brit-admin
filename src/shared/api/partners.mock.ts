@@ -639,7 +639,7 @@ export const partnersMockApi = {
     throw new ApiError({
       statusCode: 404,
       code: 'PARTNER_EXCHANGE_NOT_FOUND',
-      message: `대사 대상을 찾을 수 없어요. (${partnerId}/${exchangeId})`,
+      message: `결과 확인 대상을 찾을 수 없어요. (${partnerId}/${exchangeId})`,
     })
   },
 

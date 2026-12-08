@@ -64,7 +64,7 @@ export function supportEscalatedLabel(target: SupportEscalatedTo): string {
     case 'INVESTIGATION':
       return '조사'
     case 'RECOVERY':
-      return '대사·복구'
+      return '결과 확인·복구'
     default:
       return target
   }

@@ -171,6 +171,7 @@ export function UserCoinLedgerPanel({
               {
                 key: 'delta',
                 header: '변동',
+                align: 'right',
                 render: (r) => {
                   const lock = isCoinLockLedgerType(r.type)
                   const signed = `${r.direction === 'IN' ? '+' : '−'}${formatCoinAmount(r.amount)}`

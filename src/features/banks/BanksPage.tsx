@@ -1,19 +1,18 @@
 import {
   Badge,
   Button,
-  DataNotice,
   DataTable,
   EmptyState,
   FilterBar,
-  FilterChip,
-  Input,
-  LinkCell,
+  ListDetailLayout,
+  ListError,
   PageHeader,
   Pagination,
+  SearchInput,
   Select,
-  SummaryMetricCard,
 } from '@/design-system'
 import { CreateBankDrawer } from '@/features/banks/drawers/CreateBankDrawer'
+import { BankSidePanel } from '@/features/banks/BankSidePanel'
 import { BankIcon } from '@/features/banks/lib/BankIcon'
 import {
   bankLabels,
@@ -25,25 +24,35 @@ import { ApiError } from '@/shared/api/types'
 import { canListBanks, canWriteBanks } from '@/shared/auth/session'
 import { formatDateTime } from '@/shared/lib/utils'
 import type { Bank } from '@/shared/types/bank'
-import { useQuery } from '@tanstack/react-query'
-import { useMemo, useState } from 'react'
+import { useListParams } from '@/shared/hooks/useListParams'
+import { useListSelection } from '@/shared/hooks/useListSelection'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 const PAGE_SIZE = 20
 
 type BoolFilter = 'ALL' | 'true' | 'false'
 
+/** `selected` = 패널로 연 은행 id — 필터·페이지를 유지한다 */
+const LIST_DEFAULTS = { keyword: '', isActive: 'ALL', selected: '' }
+
 export function BanksPage() {
   const navigate = useNavigate()
   const canList = canListBanks()
   const canWrite = canWriteBanks()
 
-  const [keyword, setKeyword] = useState('')
-  const [isActive, setIsActive] = useState<BoolFilter>('ALL')
-  const [page, setPage] = useState(1)
+  const list = useListParams(LIST_DEFAULTS)
+  const keyword = list.values.keyword
+  const setKeyword = (v: string) => list.set({ keyword: v })
+  const isActive = list.values.isActive as BoolFilter
+  const setIsActive = (v: string) => list.set({ isActive: v })
+  const page = list.page
+  const setPage = list.setPage
   const [createOpen, setCreateOpen] = useState(false)
 
-  const { data, isLoading, error, isError } = useQuery({
+  const { data, isLoading, error, isError, refetch, isPlaceholderData } =
+    useQuery({
     queryKey: ['banks', keyword, isActive, page],
     queryFn: () =>
       banksApi.search({
@@ -53,18 +62,20 @@ export function BanksPage() {
         size: PAGE_SIZE,
       }),
     enabled: canList,
+    placeholderData: keepPreviousData,
   })
 
   const rows = data?.items ?? []
   const total = data?.pagination.totalItems ?? 0
-  const counts = useMemo(() => {
-    const totalCount = rows.length
-    const activeCount = rows.filter((r) => r.isActive).length
-    const inactiveCount = rows.filter((r) => !r.isActive).length
-    return { totalCount, activeCount, inactiveCount }
-  }, [rows])
 
-  const chips = getActiveChips({ keyword, isActive })
+  const selection = useListSelection({
+    rows,
+    rowKey: (r) => String(r.id),
+    selected: list.values.selected,
+    onChange: (key) => list.set({ selected: key }, { keepPage: true }),
+  })
+  const { selected, selectedRow } = selection
+
 
   if (!canList) {
     return (
@@ -101,171 +112,123 @@ export function BanksPage() {
   }
 
   return (
-    <div className="p-[var(--space-page)]">
-      <PageHeader
-        title={bankLabels.pageTitle}
-        description={bankLabels.pageDescription}
-        actions={
-          canWrite ? (
-            <Button size="sm" onClick={() => setCreateOpen(true)}>
-              {bankLabels.createCta}
-            </Button>
-          ) : null
-        }
-      />
-      <DataNotice>
-        {bankLabels.listNotice} 요약 숫자는{' '}
-        <strong className="font-medium text-text">현재 페이지</strong> 기준이에요.
-      </DataNotice>
-      <div className="mb-4 grid grid-cols-1 gap-3 md:grid-cols-3">
-        <SummaryMetricCard
-          label={bankLabels.metricAll}
-          value={counts.totalCount}
-          hint="현재 페이지"
-          selected={isActive === 'ALL'}
-          onClick={() => {
-            setIsActive('ALL')
-            setPage(1)
-          }}
+    <ListDetailLayout
+      panel={
+        selected ? (
+          <BankSidePanel
+            key={selected}
+            bankId={Number(selected)}
+            row={selectedRow}
+            onClose={selection.close}
+          />
+        ) : null
+      }
+    >
+      <div className="p-[var(--space-page)]">
+        <PageHeader
+          title={bankLabels.pageTitle}
+          actions={
+            canWrite ? (
+              <Button size="sm" onClick={() => setCreateOpen(true)}>
+                {bankLabels.createCta}
+              </Button>
+            ) : null
+          }
         />
-        <SummaryMetricCard
-          label={bankLabels.metricActive}
-          value={counts.activeCount}
-          hint="현재 페이지"
-          selected={isActive === 'true'}
-          onClick={() => {
-            setIsActive('true')
-            setPage(1)
-          }}
-        />
-        <SummaryMetricCard
-          label={bankLabels.metricInactive}
-          value={counts.inactiveCount}
-          hint="현재 페이지"
-          selected={isActive === 'false'}
-          onClick={() => {
-            setIsActive('false')
-            setPage(1)
-          }}
-        />
-      </div>
-      <FilterBar
-        onReset={() => {
-          setKeyword('')
-          setIsActive('ALL')
-          setPage(1)
-        }}
-      >
-        <Input
-          placeholder="코드, 은행명"
-          value={keyword}
-          onChange={(e) => {
-            setKeyword(e.target.value)
-            setPage(1)
-          }}
-          className="max-w-xs"
-        />
-        <Select
-          value={isActive}
-          onChange={(e) => {
-            setIsActive(e.target.value as BoolFilter)
-            setPage(1)
-          }}
-        >
-          <option value="ALL">{bankLabels.filterStatusAll}</option>
-          <option value="true">{bankLabels.metricActive}</option>
-          <option value="false">{bankLabels.metricInactive}</option>
-        </Select>
-      </FilterBar>
-      {chips.length > 0 ? (
-        <div className="mb-3 flex flex-wrap gap-2">
-          {chips.map((chip) => (
-            <FilterChip key={chip} label={chip} />
-          ))}
-        </div>
-      ) : null}
-      {isLoading ? (
-        <p className="text-sm text-text-secondary">불러오는 중이에요…</p>
-      ) : (
-        <>
-          <DataTable<Bank>
-            rows={rows}
-            rowKey={(r) => String(r.id)}
-            onRowClick={(r) => navigate(`/banks/${r.id}`)}
-            columns={[
-              {
-                key: 'name',
-                header: bankLabels.colBank,
-                render: (r) => (
-                  <LinkCell to={`/banks/${r.id}`}>
+        <FilterBar onReset={() => list.set({ keyword: '', isActive: 'ALL' })}>
+          <SearchInput
+            placeholder="코드, 은행명"
+            value={keyword}
+            onSearch={setKeyword}
+            className="max-w-xs"
+          />
+          <Select
+            value={isActive}
+            onChange={(e) => {
+              setIsActive(e.target.value as BoolFilter)
+            }}
+          >
+            <option value="ALL">{bankLabels.filterStatusAll}</option>
+            <option value="true">{bankLabels.metricActive}</option>
+            <option value="false">{bankLabels.metricInactive}</option>
+          </Select>
+        </FilterBar>
+        {isLoading ? (
+          <p className="text-sm text-text-secondary">불러오는 중이에요…</p>
+        ) : isError ? (
+          <ListError error={error} onRetry={() => void refetch()} />
+        ) : (
+          <>
+            <DataTable<Bank>
+              rows={rows}
+              stale={isPlaceholderData}
+              rowKey={(r) => String(r.id)}
+              selectedKey={selected || undefined}
+              keyboardNav
+              onRowClick={(r) => selection.open(String(r.id))}
+              columns={[
+                {
+                  key: 'name',
+                  header: bankLabels.colBank,
+                  render: (r) => (
                     <span className="flex items-center gap-2">
                       <BankIcon bank={r} />
-                      <span className="font-medium">{r.name}</span>
+                      <span className="font-semibold text-text">{r.name}</span>
                     </span>
-                  </LinkCell>
-                ),
-              },
-              {
-                key: 'code',
-                header: bankLabels.colCode,
-                render: (r) => (
-                  <span className="font-mono text-sm">{r.code}</span>
-                ),
-              },
-              {
-                key: 'maintenance',
-                header: bankLabels.colMaintenance,
-                render: (r) =>
-                  formatDailyMaintenance(
-                    r.dailyMaintenanceStart,
-                    r.dailyMaintenanceEnd,
                   ),
-              },
-              {
-                key: 'sort',
-                header: bankLabels.colSort,
-                render: (r) => r.sortOrder,
-              },
-              {
-                key: 'status',
-                header: bankLabels.colStatus,
-                render: (r) => (
-                  <Badge tone={r.isActive ? 'success' : 'neutral'}>
-                    {bankStatusLabel(r.isActive)}
-                  </Badge>
-                ),
-              },
-              {
-                key: 'updated',
-                header: bankLabels.colUpdated,
-                render: (r) => formatDateTime(r.updatedAt),
-              },
-            ]}
-          />
-          <Pagination
-            page={page}
-            size={PAGE_SIZE}
-            total={total}
-            onPageChange={setPage}
-          />
-        </>
-      )}
-      <CreateBankDrawer
-        open={createOpen}
-        onClose={() => setCreateOpen(false)}
-        onCreated={(id) => navigate(`/banks/${id}`)}
-      />
-    </div>
+                },
+                {
+                  key: 'code',
+                  header: bankLabels.colCode,
+                  render: (r) => (
+                    <span className="font-mono text-sm">{r.code}</span>
+                  ),
+                },
+                {
+                  key: 'maintenance',
+                  header: bankLabels.colMaintenance,
+                  render: (r) =>
+                    formatDailyMaintenance(
+                      r.dailyMaintenanceStart,
+                      r.dailyMaintenanceEnd,
+                    ),
+                },
+                {
+                  key: 'sort',
+                  header: bankLabels.colSort,
+                  render: (r) => r.sortOrder,
+                },
+                {
+                  key: 'status',
+                  header: bankLabels.colStatus,
+                  render: (r) => (
+                    <Badge tone={r.isActive ? 'success' : 'neutral'}>
+                      {bankStatusLabel(r.isActive)}
+                    </Badge>
+                  ),
+                },
+                {
+                  key: 'updated',
+                  header: bankLabels.colUpdated,
+                  render: (r) => formatDateTime(r.updatedAt),
+                },
+              ]}
+            />
+            <Pagination
+              page={page}
+              size={PAGE_SIZE}
+              total={total}
+              onPageChange={setPage}
+            />
+          </>
+        )}
+        <CreateBankDrawer
+          open={createOpen}
+          onClose={() => setCreateOpen(false)}
+          onCreated={(id) => list.set({ selected: String(id) }, { keepPage: true })}
+        />
+      </div>
+    </ListDetailLayout>
   )
 }
 
-function getActiveChips(input: {
-  keyword: string
-  isActive: BoolFilter
-}): string[] {
-  const chips: string[] = []
-  if (input.keyword.trim()) chips.push(`검색: ${input.keyword.trim()}`)
-  if (input.isActive === 'true') chips.push(bankLabels.metricActive)
-  if (input.isActive === 'false') chips.push(bankLabels.metricInactive)
-  return chips
-}

@@ -14,11 +14,8 @@ import {
   Landmark,
   MessageSquare,
   Scale,
-  Settings2,
   SlidersHorizontal,
-  Tags,
   Users,
-  Shield,
   ShieldCheck,
   UserCheck,
   type LucideIcon,
@@ -64,20 +61,12 @@ const navGroups: NavGroup[] = [
     label: '업체 운영',
     items: [
       { to: '/partners', label: '업체', icon: Handshake },
-      { to: '/partners/reconciliations', label: '대사', icon: Scale },
+      { to: '/partners/reconciliations', label: '결과 확인', icon: Scale },
     ],
   },
   {
     label: '기준정보',
     items: [{ to: '/banks', label: '은행', icon: Building2 }],
-  },
-  {
-    label: '운영 (샘플)',
-    items: [
-      { to: '/ops/macros', label: '매크로', icon: Settings2 },
-      { to: '/ops/tags', label: '태그', icon: Tags },
-      { to: '/ops/roles', label: '권한', icon: Shield },
-    ],
   },
 ]
 
@@ -102,7 +91,7 @@ export function AppShell() {
     <div className="flex h-full min-h-0 flex-col bg-surface">
       <header className="flex h-14 shrink-0 items-center gap-4 border-b border-border bg-surface px-5">
         <Link
-          to="/users"
+          to="/workbench"
           className="flex w-[var(--nav-width)] shrink-0 items-baseline gap-1.5"
         >
           <span className="text-lg font-bold tracking-tight text-text">Brit</span>
@@ -142,7 +131,7 @@ export function AppShell() {
           <nav className="flex flex-1 flex-col gap-5 overflow-y-auto p-3 pt-4">
             {navGroups.map((group) => (
               <div key={group.label}>
-                <p className="mb-1.5 px-3 text-sm font-medium text-text-secondary">
+                <p className="mb-1 px-3 text-caption font-medium text-text-tertiary">
                   {group.label}
                 </p>
                 <div className="flex flex-col gap-0.5">
@@ -158,9 +147,10 @@ export function AppShell() {
                       className={({ isActive }) =>
                         cn(
                           'flex items-center gap-2.5 rounded-ds-sm px-3 py-2 text-sm transition-colors',
+                          // 선택은 배경 칠 없이 파란 글자·아이콘만 (조용한 내비)
                           isActive
-                            ? 'bg-brand-soft font-semibold text-brand'
-                            : 'font-normal text-text-secondary hover:bg-surface hover:text-text',
+                            ? 'font-semibold text-brand'
+                            : 'font-normal text-text-body hover:bg-bg hover:text-text',
                         )
                       }
                     >

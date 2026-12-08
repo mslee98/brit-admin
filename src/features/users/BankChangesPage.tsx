@@ -4,44 +4,26 @@ import {
   DataTable,
   EmptyState,
   FilterBar,
-  Input,
+  ListError,
   PageHeader,
   RelativeTime,
-  SummaryMetricCard,
+  SearchInput,
 } from '@/design-system'
-import { BankAccountChangeDrawer } from '@/features/users/drawers/BankAccountChangeDrawer'
 import { bankChangeLabels } from '@/features/users/lib/bankCopy'
+import { workbenchPath } from '@/features/workbench/workbenchTypes'
 import { usersApi } from '@/shared/api/users'
 import { formatDateTime } from '@/shared/lib/utils'
 import type {
   AdminBankAccountSummary,
   BankAccountReviewListItem,
 } from '@/shared/types/user'
+import { useListParams } from '@/shared/hooks/useListParams'
 import { useQuery } from '@tanstack/react-query'
-import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useMemo } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 
 /** 대기 큐는 보통 작아서 한 화면에 모은 뒤 클라이언트 검색 */
 const FETCH_SIZE = 100
-
-type ReviewTarget = {
-  userId: string
-  pending: AdminBankAccountSummary
-  active: AdminBankAccountSummary | null
-}
-
-function toPendingSummary(row: BankAccountReviewListItem): AdminBankAccountSummary {
-  return {
-    id: row.bankAccountId,
-    bankCode: row.bankCode,
-    bankName: row.bankName,
-    accountNumberMasked: row.accountNumberMasked,
-    status: 'PENDING_APPROVAL',
-    holderName: row.holderName,
-    requestedAt: row.requestedAt,
-    replacesBankAccountId: row.replacesBankAccountId,
-  }
-}
 
 function accountLine(account: AdminBankAccountSummary | null | undefined): string {
   if (!account) return '—'
@@ -49,11 +31,14 @@ function accountLine(account: AdminBankAccountSummary | null | undefined): strin
   return `${bank} · ${account.accountNumberMasked}`
 }
 
-export function BankChangesPage() {
-  const [q, setQ] = useState('')
-  const [review, setReview] = useState<ReviewTarget | null>(null)
+const LIST_DEFAULTS = { q: '' }
 
-  const { data, isLoading, refetch } = useQuery({
+export function BankChangesPage() {
+  const list = useListParams(LIST_DEFAULTS)
+  const q = list.values.q
+  const navigate = useNavigate()
+
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['bank-account-reviews', 1, FETCH_SIZE],
     queryFn: () => usersApi.listBankAccountReviews(1, FETCH_SIZE),
   })
@@ -77,22 +62,18 @@ export function BankChangesPage() {
     })
   }, [rawRows, q])
 
-  const hasSearch = q.trim().length > 0
-  const metricValue = hasSearch ? rows.length : apiTotal
 
+  /** 심사 확정은 워크벤치 한 곳에서만 한다 (docs/ops-review-2026-12-06.md §6.1) */
   function openReview(row: BankAccountReviewListItem) {
-    setReview({
-      userId: row.userId,
-      pending: toPendingSummary(row),
-      active: row.activeBankAccount,
-    })
+    navigate(
+      workbenchPath('bank', row.bankAccountId, { userId: row.userId }),
+    )
   }
 
   return (
     <div className="p-[var(--space-page)]">
       <PageHeader
         title={bankChangeLabels.pageTitle}
-        description={bankChangeLabels.pageDescription}
       />
 
       {truncated ? (
@@ -102,34 +83,22 @@ export function BankChangesPage() {
         </DataNotice>
       ) : null}
 
-      <div className="mb-4 grid grid-cols-1 gap-3 md:grid-cols-3">
-        <SummaryMetricCard
-          label={bankChangeLabels.metricPending}
-          value={metricValue}
-          hint={hasSearch ? '검색 결과' : '전체 대기'}
-        />
-      </div>
-
-      <FilterBar
-        onReset={() => {
-          setQ('')
-        }}
-      >
-        <Input
+      <FilterBar onReset={list.reset}>
+        <SearchInput
           placeholder={bankChangeLabels.filterPlaceholder}
           value={q}
-          onChange={(e) => setQ(e.target.value)}
-          className="max-w-xs"
+          onSearch={(next) => list.set({ q: next })}
         />
       </FilterBar>
 
       {isLoading ? (
         <p className="text-sm text-text-secondary">불러오는 중이에요…</p>
+      ) : isError ? (
+        <ListError error={error} onRetry={() => void refetch()} />
       ) : (
         <DataTable<BankAccountReviewListItem>
           rows={rows}
           rowKey={(r) => r.bankAccountId}
-          onRowClick={(r) => openReview(r)}
           empty={
             <EmptyState
               title={bankChangeLabels.emptyTitle}
@@ -209,18 +178,6 @@ export function BankChangesPage() {
         />
       )}
 
-      {review ? (
-        <BankAccountChangeDrawer
-          open
-          userId={review.userId}
-          pendingAccount={review.pending}
-          activeAccount={review.active}
-          onClose={() => setReview(null)}
-          onDone={async () => {
-            await refetch()
-          }}
-        />
-      ) : null}
     </div>
   )
 }

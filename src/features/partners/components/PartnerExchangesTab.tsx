@@ -129,6 +129,7 @@ export function PartnerExchangesTab({ partnerId }: { partnerId: string }) {
               {
                 key: 'amount',
                 header: partnerLabels.exchangeColAmount,
+                align: 'right',
                 render: (row) => formatCoinAmount(row.amount),
               },
               {

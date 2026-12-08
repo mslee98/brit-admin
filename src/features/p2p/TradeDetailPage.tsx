@@ -446,16 +446,19 @@ export function TradeDetailPage() {
                 {
                   key: 'alloc',
                   header: '배정',
+                  align: 'right',
                   render: (r) => formatCoinAmount(r.allocatedAmount),
                 },
                 {
                   key: 'trans',
                   header: '이전',
+                  align: 'right',
                   render: (r) => formatCoinAmount(r.transferredAmount),
                 },
                 {
                   key: 'ret',
                   header: '반환',
+                  align: 'right',
                   render: (r) => formatCoinAmount(r.returnedAmount),
                 },
               ]}

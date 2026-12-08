@@ -141,24 +141,28 @@ export function UserCoinLotsPanel({
               {
                 key: 'original',
                 header: '최초 지급',
+                align: 'right',
                 className: 'tabular-nums',
                 render: (r) => formatCoinAmount(r.originalAmount),
               },
               {
                 key: 'consumed',
                 header: '사용·소진',
+                align: 'right',
                 className: 'tabular-nums',
                 render: (r) => formatCoinAmount(r.consumedAmount),
               },
               {
                 key: 'remaining',
                 header: '잔여',
+                align: 'right',
                 className: 'tabular-nums',
                 render: (r) => formatCoinAmount(r.remainingAmount),
               },
               {
                 key: 'locked',
                 header: '잠금',
+                align: 'right',
                 className: 'tabular-nums',
                 render: (r) => formatCoinAmount(r.lockedAmount),
               },

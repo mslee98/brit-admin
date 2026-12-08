@@ -1,4 +1,10 @@
-import { Button, ConfirmDialog, EmptyState, Input } from '@/design-system'
+import {
+  Button,
+  ConfirmDialog,
+  EmptyState,
+  Input,
+  SegmentedControl,
+} from '@/design-system'
 import { InquiryChatPane } from '@/features/inbox/InquiryChatPane'
 import {
   isOpenSupportStatus,
@@ -267,22 +273,17 @@ export function InquiryWorkbenchPane({
               상담 상태는 이관됨으로 바뀌고, 종결은 별도예요. 분쟁 테이블에
               문의를 넣지 않아요.
             </p>
-            <div className="mt-4 flex flex-wrap gap-2">
-              {ESCALATE_TARGETS.map((target) => (
-                <button
-                  key={target}
-                  type="button"
-                  className={
-                    escalateTarget === target
-                      ? 'rounded-ds-sm bg-primary px-3 py-1.5 text-sm text-white'
-                      : 'rounded-ds-sm border border-border px-3 py-1.5 text-sm text-text'
-                  }
-                  onClick={() => setEscalateTarget(target)}
-                >
-                  {supportEscalatedLabel(target)}
-                </button>
-              ))}
-            </div>
+            <SegmentedControl
+              className="mt-4"
+              block
+              aria-label="이관 대상"
+              value={escalateTarget}
+              onChange={setEscalateTarget}
+              options={ESCALATE_TARGETS.map((target) => ({
+                value: target,
+                label: supportEscalatedLabel(target),
+              }))}
+            />
             {escalateTarget === 'DISPUTE' ? (
               <div className="mt-3">
                 <label className="mb-1 block text-sm text-text-secondary">

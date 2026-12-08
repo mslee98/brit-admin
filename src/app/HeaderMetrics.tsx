@@ -31,7 +31,7 @@ function toMetrics(summary: AdminOpsSummary): MetricView[] {
     },
     {
       id: 'recon',
-      label: '대사 대기',
+      label: '결과 확인 대기',
       value: summary.reconQueueCount,
       tone: summary.reconQueueCount > 0 ? 'danger' : 'neutral',
       href: '/workbench?type=recon',

@@ -235,7 +235,7 @@ export type PartnerExchangeSearchParams = {
   size?: number
 }
 
-/** B4-6 운영 대사 */
+/** B4-6 업체 결과 확인 (API 용어: reconciliation) */
 export type ReconPriority = 'HIGH' | 'MEDIUM' | 'LOW'
 
 export type ReconciliationSearchParams = {

@@ -1,13 +1,13 @@
 import {
   Badge,
-  DataNotice,
   DataTable,
   EmptyState,
   FilterBar,
-  Input,
-  LinkCell,
+  ListDetailLayout,
+  ListError,
   PageHeader,
   Pagination,
+  SearchInput,
   Select,
   Tabs,
 } from '@/design-system'
@@ -18,6 +18,7 @@ import {
   sellOrderStatusLabel,
   sellOrderStatusTone,
 } from '@/features/p2p/lib/p2pCopy'
+import { OrderSidePanel } from '@/features/p2p/panels/OrderSidePanel'
 import { ordersApi } from '@/shared/api/orders'
 import { formatCoinAmount, formatDateTime } from '@/shared/lib/utils'
 import type {
@@ -26,9 +27,9 @@ import type {
   BuyOrderStatus,
   SellOrderStatus,
 } from '@/shared/types/p2p'
-import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useListParams } from '@/shared/hooks/useListParams'
+import { useListSelection } from '@/shared/hooks/useListSelection'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 
 const PAGE_SIZE = 20
 
@@ -50,169 +51,271 @@ const SELL_STATUSES: SellOrderStatus[] = [
   'CANCELLED',
 ]
 
+/** `selected` = 현재 탭(구매/판매)에서 패널로 연 주문 id */
+const LIST_DEFAULTS = { tab: 'buy', q: '', buyStatus: 'ALL', sellStatus: 'ALL', selected: '' }
+
 export function OrdersPage() {
-  const navigate = useNavigate()
-  const [searchParams, setSearchParams] = useSearchParams()
-  const side: Side = searchParams.get('tab') === 'sell' ? 'sell' : 'buy'
-  const [keyword, setKeyword] = useState('')
-  const [page, setPage] = useState(1)
-  const [buyStatus, setBuyStatus] = useState<BuyOrderStatus | 'ALL'>('ALL')
-  const [sellStatus, setSellStatus] = useState<SellOrderStatus | 'ALL'>('ALL')
+  const list = useListParams(LIST_DEFAULTS)
+  const side: Side = list.values.tab === 'sell' ? 'sell' : 'buy'
+  const keyword = list.values.q
+  const buyStatus = list.values.buyStatus as BuyOrderStatus | 'ALL'
+  const sellStatus = list.values.sellStatus as SellOrderStatus | 'ALL'
+  const page = list.page
 
   const buyQuery = useQuery({
     queryKey: ['buy-orders', keyword, buyStatus, page],
     queryFn: () =>
       ordersApi.searchBuyOrders({
-        keyword,
+        keyword: keyword || undefined,
         status: buyStatus === 'ALL' ? undefined : buyStatus,
         page,
         size: PAGE_SIZE,
       }),
     enabled: side === 'buy',
+    placeholderData: keepPreviousData,
   })
-
   const sellQuery = useQuery({
     queryKey: ['sell-orders', keyword, sellStatus, page],
     queryFn: () =>
       ordersApi.searchSellOrders({
-        keyword,
+        keyword: keyword || undefined,
         status: sellStatus === 'ALL' ? undefined : sellStatus,
         page,
         size: PAGE_SIZE,
       }),
     enabled: side === 'sell',
+    placeholderData: keepPreviousData,
   })
 
   function changeSide(id: string) {
-    setSearchParams({ tab: id }, { replace: true })
-    setPage(1)
+    // 구매/판매 주문 id는 서로 다른 표라서 탭을 바꾸면 패널을 닫는다
+    list.set({ tab: id, selected: '' })
   }
 
-  return (
-    <div className="p-[var(--space-page)]">
-      <PageHeader
-        title={orderLabels.pageTitle}
-        description={orderLabels.pageDescription}
-      />
-      <DataNotice>
-        주문 금액과 상태는 관리자가 직접 수정할 수 없어요. 매칭 시도 이력은 주문
-        상세에서 확인할 수 있어요.
-      </DataNotice>
-      <Tabs
-        items={[
-          { id: 'buy', label: orderLabels.tabBuy },
-          { id: 'sell', label: orderLabels.tabSell },
-        ]}
-        value={side}
-        onChange={changeSide}
-        className="mb-4"
-      />
-      <FilterBar
-        onReset={() => {
-          setKeyword('')
-          setBuyStatus('ALL')
-          setSellStatus('ALL')
-          setPage(1)
-        }}
-      >
-        <Input
-          placeholder={orderLabels.keywordPlaceholder}
-          value={keyword}
-          onChange={(e) => {
-            setKeyword(e.target.value)
-            setPage(1)
-          }}
-          className="max-w-sm"
-        />
-        {side === 'buy' ? (
-          <Select
-            value={buyStatus}
-            onChange={(e) => {
-              setBuyStatus(e.target.value as BuyOrderStatus | 'ALL')
-              setPage(1)
-            }}
-          >
-            <option value="ALL">상태 전체</option>
-            {BUY_STATUSES.map((status) => (
-              <option key={status} value={status}>
-                {buyOrderStatusLabel(status)}
-              </option>
-            ))}
-          </Select>
-        ) : (
-          <Select
-            value={sellStatus}
-            onChange={(e) => {
-              setSellStatus(e.target.value as SellOrderStatus | 'ALL')
-              setPage(1)
-            }}
-          >
-            <option value="ALL">상태 전체</option>
-            {SELL_STATUSES.map((status) => (
-              <option key={status} value={status}>
-                {sellOrderStatusLabel(status)}
-              </option>
-            ))}
-          </Select>
-        )}
-      </FilterBar>
+  const selection = useListSelection<{ id: string }>({
+    rows: (side === 'buy' ? buyQuery.data?.items : sellQuery.data?.items) ?? [],
+    rowKey: (r) => r.id,
+    selected: list.values.selected,
+    onChange: (key) => list.set({ selected: key }, { keepPage: true }),
+  })
+  const selected = selection.selected
+  const panel = !selected ? null : side === 'buy' ? (
+    <OrderSidePanel
+      key={`buy-${selected}`}
+      side="buy"
+      orderId={selected}
+      row={buyQuery.data?.items.find((r) => r.id === selected)}
+      onClose={selection.close}
+    />
+  ) : (
+    <OrderSidePanel
+      key={`sell-${selected}`}
+      side="sell"
+      orderId={selected}
+      row={sellQuery.data?.items.find((r) => r.id === selected)}
+      onClose={selection.close}
+    />
+  )
 
-      {side === 'buy' ? (
-        buyQuery.isLoading ? (
+  return (
+    <ListDetailLayout panel={panel}>
+      <div className="p-[var(--space-page)]">
+        <PageHeader title={orderLabels.pageTitle} />
+        <Tabs
+          items={[
+            { id: 'buy', label: orderLabels.tabBuy },
+            { id: 'sell', label: orderLabels.tabSell },
+          ]}
+          value={side}
+          onChange={changeSide}
+          className="mb-4"
+        />
+        <FilterBar
+          onReset={() => list.set({ q: '', buyStatus: 'ALL', sellStatus: 'ALL' })}
+        >
+          <SearchInput
+            placeholder={orderLabels.keywordPlaceholder}
+            value={keyword}
+            onSearch={(q) => list.set({ q })}
+            className="max-w-sm"
+          />
+          {side === 'buy' ? (
+            <Select
+              value={buyStatus}
+              onChange={(e) => list.set({ buyStatus: e.target.value })}
+            >
+              <option value="ALL">상태 전체</option>
+              {BUY_STATUSES.map((status) => (
+                <option key={status} value={status}>
+                  {buyOrderStatusLabel(status)}
+                </option>
+              ))}
+            </Select>
+          ) : (
+            <Select
+              value={sellStatus}
+              onChange={(e) => list.set({ sellStatus: e.target.value })}
+            >
+              <option value="ALL">상태 전체</option>
+              {SELL_STATUSES.map((status) => (
+                <option key={status} value={status}>
+                  {sellOrderStatusLabel(status)}
+                </option>
+              ))}
+            </Select>
+          )}
+        </FilterBar>
+
+        {side === 'buy' ? (
+          buyQuery.isLoading ? (
+            <p className="text-sm text-text-secondary">불러오는 중이에요…</p>
+          ) : buyQuery.isError ? (
+            <ListError
+              error={buyQuery.error}
+              onRetry={() => void buyQuery.refetch()}
+            />
+          ) : (buyQuery.data?.items.length ?? 0) === 0 ? (
+            <EmptyState title="해당하는 구매 주문이 없어요" />
+          ) : (
+            <>
+              <DataTable<AdminBuyOrderListItem>
+                rows={buyQuery.data?.items ?? []}
+                stale={buyQuery.isPlaceholderData}
+                rowKey={(r) => r.id}
+                selectedKey={selected || undefined}
+                keyboardNav
+                onRowClick={(r) => selection.open(r.id)}
+                columns={[
+                  {
+                    key: 'order',
+                    header: '주문번호',
+                    render: (r) => (
+                      <span className="font-semibold text-text">{r.orderNumber}</span>
+                    ),
+                  },
+                  {
+                    key: 'buyer',
+                    header: '구매자',
+                    render: (r) => (
+                      <span>
+                        {r.buyer.name}
+                        <span className="ml-1 text-text-tertiary">
+                          {r.buyer.loginId}
+                        </span>
+                      </span>
+                    ),
+                  },
+                  {
+                    key: 'amount',
+                    header: '금액',
+                    align: 'right',
+                    render: (r) => formatCoinAmount(r.coinAmount),
+                  },
+                  {
+                    key: 'status',
+                    header: '상태',
+                    render: (r) => (
+                      <Badge tone={buyOrderStatusTone(r.status)}>
+                        {buyOrderStatusLabel(r.status)}
+                      </Badge>
+                    ),
+                  },
+                  {
+                    key: 'rematch',
+                    header: '재매칭',
+                    align: 'right',
+                    render: (r) => r.rematchCount,
+                  },
+                  {
+                    key: 'matched',
+                    header: '매칭',
+                    render: (r) => formatDateTime(r.matchedAt),
+                  },
+                  {
+                    key: 'created',
+                    header: '생성',
+                    render: (r) => formatDateTime(r.createdAt),
+                  },
+                ]}
+              />
+              <Pagination
+                page={page}
+                size={PAGE_SIZE}
+                total={buyQuery.data?.pagination.totalItems ?? 0}
+                onPageChange={list.setPage}
+              />
+            </>
+          )
+        ) : sellQuery.isLoading ? (
           <p className="text-sm text-text-secondary">불러오는 중이에요…</p>
-        ) : (buyQuery.data?.items.length ?? 0) === 0 ? (
-          <EmptyState title="해당하는 구매 주문이 없어요" />
+        ) : sellQuery.isError ? (
+          <ListError
+            error={sellQuery.error}
+            onRetry={() => void sellQuery.refetch()}
+          />
+        ) : (sellQuery.data?.items.length ?? 0) === 0 ? (
+          <EmptyState title="해당하는 판매 주문이 없어요" />
         ) : (
           <>
-            <DataTable<AdminBuyOrderListItem>
-              rows={buyQuery.data?.items ?? []}
+            <DataTable<AdminSellOrderListItem>
+              rows={sellQuery.data?.items ?? []}
+              stale={sellQuery.isPlaceholderData}
               rowKey={(r) => r.id}
-              onRowClick={(r) => navigate(`/orders/buy/${r.id}`)}
+              selectedKey={selected || undefined}
+              keyboardNav
+              onRowClick={(r) => selection.open(r.id)}
               columns={[
                 {
                   key: 'order',
                   header: '주문번호',
                   render: (r) => (
-                    <LinkCell to={`/orders/buy/${r.id}`}>
-                      <span className="font-medium">{r.orderNumber}</span>
-                    </LinkCell>
+                    <span className="font-semibold text-text">{r.orderNumber}</span>
                   ),
                 },
                 {
-                  key: 'buyer',
-                  header: '구매자',
+                  key: 'seller',
+                  header: '판매자',
                   render: (r) => (
                     <span>
-                      {r.buyer.name}
+                      {r.seller.name}
                       <span className="ml-1 text-text-tertiary">
-                        {r.buyer.loginId}
+                        {r.seller.loginId}
                       </span>
                     </span>
                   ),
                 },
                 {
-                  key: 'amount',
-                  header: '금액',
-                  render: (r) => formatCoinAmount(r.coinAmount),
+                  key: 'original',
+                  header: '원래',
+                  align: 'right',
+                  render: (r) => formatCoinAmount(r.originalCoinAmount),
+                },
+                {
+                  key: 'remain',
+                  header: '잔여',
+                  align: 'right',
+                  render: (r) => formatCoinAmount(r.remainingCoinAmount),
+                },
+                {
+                  key: 'reserved',
+                  header: '예약',
+                  align: 'right',
+                  render: (r) => formatCoinAmount(r.reservedCoinAmount),
+                },
+                {
+                  key: 'done',
+                  header: '완료',
+                  align: 'right',
+                  render: (r) => formatCoinAmount(r.completedCoinAmount),
                 },
                 {
                   key: 'status',
                   header: '상태',
                   render: (r) => (
-                    <Badge tone={buyOrderStatusTone(r.status)}>
-                      {buyOrderStatusLabel(r.status)}
+                    <Badge tone={sellOrderStatusTone(r.status)}>
+                      {sellOrderStatusLabel(r.status)}
                     </Badge>
                   ),
-                },
-                {
-                  key: 'rematch',
-                  header: '재매칭',
-                  render: (r) => r.rematchCount,
-                },
-                {
-                  key: 'matched',
-                  header: '매칭',
-                  render: (r) => formatDateTime(r.matchedAt),
                 },
                 {
                   key: 'created',
@@ -224,87 +327,12 @@ export function OrdersPage() {
             <Pagination
               page={page}
               size={PAGE_SIZE}
-              total={buyQuery.data?.pagination.totalItems ?? 0}
-              onPageChange={setPage}
+              total={sellQuery.data?.pagination.totalItems ?? 0}
+              onPageChange={list.setPage}
             />
           </>
-        )
-      ) : sellQuery.isLoading ? (
-        <p className="text-sm text-text-secondary">불러오는 중이에요…</p>
-      ) : (sellQuery.data?.items.length ?? 0) === 0 ? (
-        <EmptyState title="해당하는 판매 주문이 없어요" />
-      ) : (
-        <>
-          <DataTable<AdminSellOrderListItem>
-            rows={sellQuery.data?.items ?? []}
-            rowKey={(r) => r.id}
-            onRowClick={(r) => navigate(`/orders/sell/${r.id}`)}
-            columns={[
-              {
-                key: 'order',
-                header: '주문번호',
-                render: (r) => (
-                  <LinkCell to={`/orders/sell/${r.id}`}>
-                    <span className="font-medium">{r.orderNumber}</span>
-                  </LinkCell>
-                ),
-              },
-              {
-                key: 'seller',
-                header: '판매자',
-                render: (r) => (
-                  <span>
-                    {r.seller.name}
-                    <span className="ml-1 text-text-tertiary">
-                      {r.seller.loginId}
-                    </span>
-                  </span>
-                ),
-              },
-              {
-                key: 'original',
-                header: '원래',
-                render: (r) => formatCoinAmount(r.originalCoinAmount),
-              },
-              {
-                key: 'remain',
-                header: '잔여',
-                render: (r) => formatCoinAmount(r.remainingCoinAmount),
-              },
-              {
-                key: 'reserved',
-                header: '예약',
-                render: (r) => formatCoinAmount(r.reservedCoinAmount),
-              },
-              {
-                key: 'done',
-                header: '완료',
-                render: (r) => formatCoinAmount(r.completedCoinAmount),
-              },
-              {
-                key: 'status',
-                header: '상태',
-                render: (r) => (
-                  <Badge tone={sellOrderStatusTone(r.status)}>
-                    {sellOrderStatusLabel(r.status)}
-                  </Badge>
-                ),
-              },
-              {
-                key: 'created',
-                header: '생성',
-                render: (r) => formatDateTime(r.createdAt),
-              },
-            ]}
-          />
-          <Pagination
-            page={page}
-            size={PAGE_SIZE}
-            total={sellQuery.data?.pagination.totalItems ?? 0}
-            onPageChange={setPage}
-          />
-        </>
-      )}
-    </div>
+        )}
+      </div>
+    </ListDetailLayout>
   )
 }

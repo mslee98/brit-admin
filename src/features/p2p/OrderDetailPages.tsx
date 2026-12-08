@@ -263,16 +263,19 @@ export function SellOrderDetailPage() {
                 {
                   key: 'locked',
                   header: '잠금',
+                  align: 'right',
                   render: (r) => formatCoinAmount(r.lockedAmount),
                 },
                 {
                   key: 'consumed',
                   header: '사용',
+                  align: 'right',
                   render: (r) => formatCoinAmount(r.consumedAmount),
                 },
                 {
                   key: 'released',
                   header: '해제',
+                  align: 'right',
                   render: (r) => formatCoinAmount(r.releasedAmount),
                 },
               ]}

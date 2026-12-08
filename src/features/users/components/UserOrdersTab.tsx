@@ -157,6 +157,7 @@ export function UserOrdersTab({ userId, opsSnapshot }: Props) {
               {
                 key: 'amount',
                 header: '금액',
+                align: 'right',
                 className: 'tabular-nums',
                 render: (r) => (
                   <span>

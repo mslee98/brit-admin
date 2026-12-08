@@ -241,7 +241,7 @@ function MessageBubble({
             ? 'border-border bg-surface'
             : isSystem
               ? 'mx-auto border-transparent bg-transparent text-center'
-              : 'ml-auto border-primary/30 bg-primary/5',
+              : 'ml-auto border-transparent bg-brand-soft',
       )}
     >
       <div

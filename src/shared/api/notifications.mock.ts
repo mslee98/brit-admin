@@ -30,7 +30,7 @@ let notifications: NotificationListItem[] = [
       id: 'ev-2',
       eventType: 'PARTNER_RECON_REQUIRED',
       priority: 'URGENT',
-      title: '업체 전환 대사 필요',
+      title: '업체 전환 결과 확인 필요',
       message: '외부 결과 확인이 필요한 전환이 있어요.',
       referenceType: 'PARTNER_EXCHANGE',
       referenceId: 'exchange-1',

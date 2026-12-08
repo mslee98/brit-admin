@@ -24,18 +24,23 @@ import {
 } from '@/shared/auth/session'
 import { formatDateTime } from '@/shared/lib/utils'
 import type { MatchingPolicy } from '@/shared/types/p2p'
+import { useListParams } from '@/shared/hooks/useListParams'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 const PAGE_SIZE = 20
 
+/** 페이지만 URL에 둔다 — 버전 상세에 다녀와도 같은 페이지 */
+const LIST_DEFAULTS = {}
+
 export function MatchingPolicyPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const canHistory = canListAdmins()
   const canWrite = canWriteMatchingPolicy()
-  const [page, setPage] = useState(1)
+  const list = useListParams(LIST_DEFAULTS)
+  const page = list.page
   const [createOpen, setCreateOpen] = useState(false)
 
   const activeQuery = useQuery({
@@ -77,7 +82,6 @@ export function MatchingPolicyPage() {
     <div className="p-[var(--space-page)]">
       <PageHeader
         title={matchingPolicyLabels.pageTitle}
-        description={matchingPolicyLabels.pageDescription}
         actions={
           canWrite ? (
             <Button size="sm" onClick={() => setCreateOpen(true)}>
@@ -148,6 +152,7 @@ export function MatchingPolicyPage() {
                 {
                   key: 'rematch',
                   header: '재매칭',
+                  align: 'right',
                   render: (r) => `${r.maxRematchCount}회`,
                 },
                 {
@@ -166,7 +171,7 @@ export function MatchingPolicyPage() {
               page={page}
               size={PAGE_SIZE}
               total={historyQuery.data?.pagination.totalItems ?? 0}
-              onPageChange={setPage}
+              onPageChange={list.setPage}
             />
           </>
         )}
