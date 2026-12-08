@@ -24,28 +24,29 @@ function toDatetimeLocal(iso: string): string {
 
 export function CreateMatchingPolicyDrawer({
   open,
-  current,
+  base,
   onClose,
   onCreated,
 }: {
   open: boolean
-  current: MatchingPolicy
+  /** 입력 칸을 채울 버전 — 보통 활성 정책, 이전 버전으로 되돌릴 때는 그 버전 */
+  base: MatchingPolicy
   onClose: () => void
-  onCreated: () => Promise<void>
+  onCreated: (created: MatchingPolicy) => Promise<void>
 }) {
   const toast = useToast()
   const [minSplitRatioBps, setMinSplitRatioBps] = useState(
-    String(current.minSplitRatioBps),
+    String(base.minSplitRatioBps),
   )
   const [buyerPaymentTimeoutSeconds, setBuyerPaymentTimeoutSeconds] = useState(
-    String(current.buyerPaymentTimeoutSeconds),
+    String(base.buyerPaymentTimeoutSeconds),
   )
   const [
     sellerConfirmationTimeoutSeconds,
     setSellerConfirmationTimeoutSeconds,
-  ] = useState(String(current.sellerConfirmationTimeoutSeconds))
+  ] = useState(String(base.sellerConfirmationTimeoutSeconds))
   const [maxRematchCount, setMaxRematchCount] = useState(
-    String(current.maxRematchCount),
+    String(base.maxRematchCount),
   )
   const [effectiveFrom, setEffectiveFrom] = useState(
     toDatetimeLocal(new Date().toISOString()),
@@ -56,16 +57,16 @@ export function CreateMatchingPolicyDrawer({
 
   useEffect(() => {
     if (!open) return
-    setMinSplitRatioBps(String(current.minSplitRatioBps))
-    setBuyerPaymentTimeoutSeconds(String(current.buyerPaymentTimeoutSeconds))
+    setMinSplitRatioBps(String(base.minSplitRatioBps))
+    setBuyerPaymentTimeoutSeconds(String(base.buyerPaymentTimeoutSeconds))
     setSellerConfirmationTimeoutSeconds(
-      String(current.sellerConfirmationTimeoutSeconds),
+      String(base.sellerConfirmationTimeoutSeconds),
     )
-    setMaxRematchCount(String(current.maxRematchCount))
+    setMaxRematchCount(String(base.maxRematchCount))
     setEffectiveFrom(toDatetimeLocal(new Date().toISOString()))
     setReason('')
     setError('')
-  }, [open, current])
+  }, [open, base])
 
   const mutation = useMutation({
     mutationFn: () =>
@@ -191,8 +192,8 @@ export function CreateMatchingPolicyDrawer({
         onConfirm={async () => {
           setError('')
           try {
-            await mutation.mutateAsync()
-            await onCreated()
+            const created = await mutation.mutateAsync()
+            await onCreated(created)
             toast.success('새 매칭 정책 버전을 만들었어요.')
           } catch (e) {
             setError(formatApiError(e))
