@@ -32,10 +32,20 @@ export function DefinitionList({
         {items.map((item) => (
           <div
             key={item.label}
-            className="grid grid-cols-[5.5rem_minmax(0,1fr)] items-baseline gap-x-2 text-sm"
+            className={cn(
+              'grid items-baseline gap-x-3 text-sm',
+              // 한 줄 목록(사이드 패널 등)은 라벨 칸을 넓혀 '남은 환전 가능액' 같은 라벨도 한 줄에 둔다
+              columns === 2
+                ? 'grid-cols-[5.5rem_minmax(0,1fr)]'
+                : 'grid-cols-[7.5rem_minmax(0,1fr)]',
+            )}
           >
-            <dt className="shrink-0 text-text-tertiary">{item.label}</dt>
-            <dd className="min-w-0 break-words text-text-body">{item.value}</dd>
+            <dt className="break-keep text-text-tertiary">{item.label}</dt>
+            {/* 계좌·전화번호가 중간에서 끊겨 들여쓰기처럼 넘어가지 않게: 단어 단위로 줄바꿈하고,
+                칸보다 긴 한 덩어리일 때만 끊는다 */}
+            <dd className="min-w-0 break-keep tabular-nums text-text-body [overflow-wrap:anywhere]">
+              {item.value}
+            </dd>
           </div>
         ))}
       </dl>

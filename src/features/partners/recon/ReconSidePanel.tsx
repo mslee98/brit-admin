@@ -247,7 +247,6 @@ function ReconView({
       <PanelSection title="처리 정보">
         <DefinitionList
           dense
-          columns={2}
           items={[
             { label: '외부 주문', value: detail.externalOrderId ?? '—' },
             {

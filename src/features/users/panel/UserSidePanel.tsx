@@ -279,19 +279,17 @@ export function UserSidePanel({ userId, row, onClose }: Props) {
             <DefinitionList
               dense
               items={[
-                {
-                  label: '계좌',
-                  value: snapshot?.bankName
-                    ? `${snapshot.bankName} ${snapshot.accountNumberMasked ?? ''}`
-                    : '—',
-                },
+                // 은행과 계좌번호를 한 줄에 붙이면 좁은 패널에서 번호가 끊겨 따로 둔다
+                { label: '은행', value: snapshot?.bankName ?? '—' },
+                { label: '계좌번호', value: snapshot?.accountNumberMasked ?? '—' },
                 { label: '상태', value: <BankAccountStatusBadge status={bankStatus} /> },
                 ...(pendingBank
                   ? [
                       {
-                        label: '변경 신청',
-                        value: `${pendingBank.bankName ?? pendingBank.bankCode} ${pendingBank.accountNumberMasked}`,
+                        label: '변경 신청 은행',
+                        value: pendingBank.bankName ?? pendingBank.bankCode,
                       },
+                      { label: '변경 신청 계좌', value: pendingBank.accountNumberMasked },
                     ]
                   : []),
               ]}

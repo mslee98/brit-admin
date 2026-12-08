@@ -157,7 +157,6 @@ function SellOrderPanel({
         <PanelSection title="수량">
           <DefinitionList
             dense
-            columns={2}
             items={[
               { label: '잔여', value: formatCoinAmount(order.remainingCoinAmount) },
               { label: '예약', value: formatCoinAmount(order.reservedCoinAmount) },

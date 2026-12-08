@@ -164,7 +164,6 @@ export function PartnerSidePanel({
           <PanelSection title="오늘">
             <DefinitionList
               dense
-              columns={2}
               items={[
                 {
                   label: '충전',

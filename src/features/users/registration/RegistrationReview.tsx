@@ -400,7 +400,6 @@ function ViewStep({
       <Section title="신청자">
         <DefinitionList
           dense
-          columns={2}
           items={[
             { label: '로그인 ID', value: detail.loginId },
             { label: '닉네임', value: detail.nickname ?? '—' },
