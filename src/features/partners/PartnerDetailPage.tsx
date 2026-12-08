@@ -33,6 +33,7 @@ import {
   partnerClientScopeLabel,
   partnerClientStatusLabel,
   partnerClientTypeLabel,
+  partnerFeePolicyPhase,
   partnerFeeTargetLabel,
   partnerLabels,
   partnerMemberRoleLabel,
@@ -542,9 +543,18 @@ export function PartnerDetailPage() {
                     render: (p) => formatDateTime(p.effectiveFrom),
                   },
                   {
+                    key: 'to',
+                    header: partnerLabels.feeColTo,
+                    render: (p) =>
+                      p.effectiveTo ? formatDateTime(p.effectiveTo) : '계속',
+                  },
+                  {
                     key: 'status',
                     header: partnerLabels.feeColStatus,
-                    render: (p) => (p.isActive ? '활성' : '비활성'),
+                    render: (p) => {
+                      const phase = partnerFeePolicyPhase(p)
+                      return <Badge tone={phase.tone}>{phase.label}</Badge>
+                    },
                   },
                   {
                     key: 'actions',

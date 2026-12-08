@@ -99,6 +99,7 @@ export const partnerLabels = {
   feeColRate: '요율',
   feeColFixed: '고정 수수료',
   feeColFrom: '적용 시작',
+  feeColTo: '적용 종료',
   feeColStatus: '상태',
   feeColActions: '작업',
   feeEmptyDescription: '요율(%)과 적용 시작일을 정해 등록해 주세요.',
@@ -154,6 +155,21 @@ export function partnerExchangeStatusTone(
     default:
       return 'neutral'
   }
+}
+
+/** 수수료 정책의 지금 상태 — 비활성 / 예정 / 적용 기간 / 종료 */
+export function partnerFeePolicyPhase(
+  policy: { isActive: boolean; effectiveFrom: string; effectiveTo: string | null },
+  now = Date.now(),
+): { label: string; tone: 'neutral' | 'success' | 'warning' } {
+  if (!policy.isActive) return { label: '비활성', tone: 'neutral' }
+  if (new Date(policy.effectiveFrom).getTime() > now) {
+    return { label: '예정', tone: 'warning' }
+  }
+  if (policy.effectiveTo && new Date(policy.effectiveTo).getTime() <= now) {
+    return { label: '종료', tone: 'neutral' }
+  }
+  return { label: '적용 기간', tone: 'success' }
 }
 
 export function partnerFeeTargetLabel(target: PartnerFeeTarget): string {

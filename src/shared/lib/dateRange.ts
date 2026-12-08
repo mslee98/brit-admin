@@ -97,3 +97,8 @@ export function inCreatedRange(
   if (params.createdTo && t > new Date(params.createdTo).getTime()) return false
   return true
 }
+
+/** Date → `<input type="datetime-local">` 값 (현지 시각, 분 단위) */
+export function toDateTimeInput(d: Date): string {
+  return `${toDateInput(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
