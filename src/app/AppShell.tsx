@@ -3,7 +3,11 @@ import { HeaderMetrics } from '@/app/HeaderMetrics'
 import { NotificationBell } from '@/features/notifications/NotificationBell'
 import { RecentStackMenu } from '@/features/workbench/RecentStackMenu'
 import { authApi } from '@/shared/api/auth'
-import { getSessionUser } from '@/shared/auth/session'
+import {
+  canViewPartnerDashboard,
+  getSessionUser,
+  type SessionUser,
+} from '@/shared/auth/session'
 import { cn } from '@/shared/lib/utils'
 import {
   ArrowLeftRight,
@@ -12,8 +16,10 @@ import {
   Coins,
   Handshake,
   Landmark,
+  LayoutDashboard,
   MessageSquare,
   Scale,
+  Store,
   SlidersHorizontal,
   Users,
   ShieldCheck,
@@ -27,6 +33,8 @@ type NavItem = {
   to: string
   label: string
   icon: LucideIcon
+  /** 권한이 있을 때만 보인다 (없으면 늘 보임) */
+  visible?: (user: SessionUser | null) => boolean
 }
 
 type NavGroup = {
@@ -35,6 +43,18 @@ type NavGroup = {
 }
 
 const navGroups: NavGroup[] = [
+  {
+    label: '대시보드',
+    items: [
+      { to: '/dashboard/members', label: '회원', icon: LayoutDashboard },
+      {
+        to: '/dashboard/partners',
+        label: '업체',
+        icon: Store,
+        visible: canViewPartnerDashboard,
+      },
+    ],
+  },
   {
     label: '운영',
     items: [{ to: '/workbench', label: '워크벤치', icon: MessageSquare }],
@@ -76,6 +96,10 @@ export function AppShell() {
   const displayName = user?.nickname || user?.loginId || '관리자'
   const initial = displayName.slice(0, 1)
   const [loggingOut, setLoggingOut] = useState(false)
+  const visibleGroups = navGroups.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => !item.visible || item.visible(user)),
+  }))
 
   async function onLogout() {
     setLoggingOut(true)
@@ -129,7 +153,7 @@ export function AppShell() {
       <div className="flex min-h-0 flex-1">
         <aside className="flex w-[var(--nav-width)] shrink-0 flex-col border-r border-border bg-bg-sidebar">
           <nav className="flex flex-1 flex-col gap-5 overflow-y-auto p-3 pt-4">
-            {navGroups.map((group) => (
+            {visibleGroups.map((group) => (
               <div key={group.label}>
                 <p className="mb-1 px-3 text-caption font-medium text-text-tertiary">
                   {group.label}

@@ -122,6 +122,13 @@ export function canManagePartners(
   return user.roles.includes('ADMIN') || user.roles.includes('SYS_ADMIN')
 }
 
+/** 업체 대시보드(수익·요율) — 리더 또는 SYS_ADMIN. 회원 대시보드는 활성 관리자 전원 */
+export function canViewPartnerDashboard(
+  user: SessionUser | null = getSessionUser(),
+): boolean {
+  return canListAdmins(user)
+}
+
 /** 늦은 입금·미입금·들어온 Coin·매칭 이력·정책 이력 — 리더 또는 SYS_ADMIN */
 export function canManageTradeExceptions(
   user: SessionUser | null = getSessionUser(),

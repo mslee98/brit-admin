@@ -27,7 +27,25 @@ import { BankChangesPage } from '@/features/users/BankChangesPage'
 import { UserDetailPage } from '@/features/users/UserDetailPage'
 import { UsersPage } from '@/features/users/UsersPage'
 import { AuthGate } from '@/shared/auth/AuthGate'
+import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes, useParams } from 'react-router-dom'
+
+// 대시보드는 차트 라이브러리를 싣는다 — 첫 화면(워크벤치) 번들에 넣지 않는다
+const DashboardLayout = lazy(() =>
+  import('@/features/dashboard/DashboardLayout').then((m) => ({
+    default: m.DashboardLayout,
+  })),
+)
+const MemberDashboardPage = lazy(() =>
+  import('@/features/dashboard/MemberDashboardPage').then((m) => ({
+    default: m.MemberDashboardPage,
+  })),
+)
+const PartnerDashboardPage = lazy(() =>
+  import('@/features/dashboard/PartnerDashboardPage').then((m) => ({
+    default: m.PartnerDashboardPage,
+  })),
+)
 
 function ApprovalDetailRedirect() {
   const { userId = '' } = useParams()
@@ -46,6 +64,18 @@ export function AppRouter() {
       <Route element={<AuthGate />}>
         <Route element={<AppShell />}>
           <Route index element={<Navigate to="/workbench" replace />} />
+          <Route
+            path="dashboard"
+            element={
+              <Suspense fallback={null}>
+                <DashboardLayout />
+              </Suspense>
+            }
+          >
+            <Route index element={<Navigate to="members" replace />} />
+            <Route path="members" element={<MemberDashboardPage />} />
+            <Route path="partners" element={<PartnerDashboardPage />} />
+          </Route>
           <Route path="users" element={<UsersPage />} />
           <Route path="users/approvals" element={<ApprovalsPage />} />
           <Route

@@ -35,6 +35,8 @@ export class ApiError extends Error {
 const CODE_MESSAGES: Record<string, string> = {
   UNAUTHORIZED: '로그인이 필요하거나 로그인이 만료됐어요.',
   FORBIDDEN: '권한이 없어요.',
+  DASHBOARD_INVALID_PERIOD: '볼 수 없는 기간이에요. 미래 날짜인지 확인해 주세요.',
+  DASHBOARD_RANGE_TOO_LARGE: '한 번에 볼 수 있는 기간을 넘었어요.',
   USER_NOT_FOUND: '사용자를 찾을 수 없어요.',
   USER_APPROVAL_NOT_PENDING: '이미 승인·반려된 요청이에요.',
   USER_APPROVAL_CHECKLIST_INCOMPLETE: '승인 전 확인 항목을 모두 체크해 주세요.',
