@@ -5,7 +5,7 @@ import type { UseQueryResult } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 
 /** 처음 불러오는 동안의 자리 — 영역 높이를 비슷하게 잡아 화면이 뛰지 않게 */
-export function SectionSkeleton({ height = 160 }: { height?: number }) {
+function SectionSkeleton({ height = 160 }: { height?: number }) {
   return (
     <div
       role="status"

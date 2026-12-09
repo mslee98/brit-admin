@@ -5,9 +5,7 @@ import {
 import { formatSeconds } from '@/features/p2p/lib/p2pCopy'
 import type { DisputeResolution } from '@/shared/types/disputes'
 import type {
-  DashboardCheckLevel,
   DashboardPeriod,
-  DashboardSignalLevel,
   DashboardSignalUnit,
   MemberHealthSignal,
   MemberHealthSignalId,
@@ -142,17 +140,6 @@ export function signalThresholdText(signal: MemberHealthSignal): string {
   return out.join(' · ')
 }
 
-export function signalLevelLabel(level: DashboardSignalLevel): string {
-  switch (level) {
-    case 'OK':
-      return '정상'
-    case 'WARNING':
-      return '주의'
-    case 'CRITICAL':
-      return '위험'
-  }
-}
-
 const INTEGRITY_LABELS: Record<PartnerIntegrityCheckId, string> = {
   FEE_MISSING: '수수료가 안 붙은 완료 건',
   NO_POLICY_NOW: '지금 적용 정책 없음',
@@ -166,15 +153,6 @@ const INTEGRITY_LABELS: Record<PartnerIntegrityCheckId, string> = {
 
 export function integrityCheckLabel(id: PartnerIntegrityCheckId): string {
   return INTEGRITY_LABELS[id]
-}
-
-/** 감시 등급 → 신호 등급 (같은 목록 컴포넌트로 그린다) */
-export function checkLevelToSignal(
-  level: DashboardCheckLevel,
-  count: number,
-): DashboardSignalLevel | 'INFO' {
-  if (count === 0) return 'OK'
-  return level
 }
 
 // ───────────── 정렬·순위 ─────────────
