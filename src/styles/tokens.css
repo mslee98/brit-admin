@@ -50,6 +50,10 @@
   --orange-500: #fe9800;
   --orange-700: #c25f00;
 
+  /* 차트 계열 전용 — 상태색과 겹치지 않는 색 */
+  --coral-500: #f47230;
+  --teal-500: #00b894;
+
   /* ───────────── 2) Semantic ───────────── */
 
   /* background — 캔버스는 흰색, 회색은 '구분'에만 */
@@ -89,6 +93,16 @@
   --warning: var(--orange-500);
   --warning-strong: var(--orange-700); /* 흰 배경 위 글자 대비용 */
   --warning-soft: var(--orange-50);
+
+  /* chart — 계열 색은 정해진 순서로만 쓴다 (1 → 2 → 3, 돌려 쓰지 않음).
+     상태색(danger·warning·success)은 계열 색으로 쓰지 않는다.
+     dataviz 검증(밝은 면): CVD ΔE 12.6 · 정상 시각 ΔE 28.1 통과,
+     2·3번은 3:1 미만이라 차트에 '표로 보기'를 함께 둔다. */
+  --chart-1: var(--blue-500);
+  --chart-2: var(--coral-500);
+  --chart-3: var(--teal-500);
+  --chart-grid: var(--grey-200);
+  --chart-axis: var(--text-tertiary);
 
   /* focus */
   --focus-ring: 0 0 0 3px rgba(49, 130, 246, 0.24);

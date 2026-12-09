@@ -13,6 +13,7 @@ import {
   type BalanceBreakdownItem,
 } from './BalanceSummaryCard'
 import { BentoCell, BentoGrid } from './BentoGrid'
+import { BreakdownBars, type BreakdownRow } from './BreakdownBars'
 import { Button, type ButtonSize, type ButtonVariant } from './Button'
 import { Checklist } from './Checklist'
 import {
@@ -29,12 +30,14 @@ import { EmptyState } from './EmptyState'
 import { FieldHint } from './FieldHint'
 import { FilterChip } from './FilterChip'
 import { FilterBar, Input, Select, Textarea } from './Form'
+import { FunnelBar, type FunnelStep } from './FunnelBar'
 import {
   CheckboxField,
   FormField,
   FormStack,
 } from './FormField'
 import { ImpactSummary } from './ImpactSummary'
+import { KpiCard, type GoodDirection } from './KpiCard'
 import { LinkCell } from './LinkCell'
 import { ListDetailLayout, SIDE_PANEL_SPLIT_QUERY } from './ListDetailLayout'
 import { ListError } from './ListError'
@@ -51,6 +54,7 @@ import { ReasonField, type ReasonFieldValue } from './ReasonField'
 import { SearchInput, SEARCH_DEBOUNCE_MS } from './SearchInput'
 import { Section } from './Section'
 import { SidePanel } from './SidePanel'
+import { SignalList, type SignalItem, type SignalLevel } from './SignalList'
 import { PanelSection } from './PanelSection'
 import { TableSkeleton } from './TableSkeleton'
 import { DateRangeFilter } from './DateRangeFilter'
@@ -73,6 +77,11 @@ import { SummaryMetricCard } from './SummaryMetricCard'
 import { Surface } from './Surface'
 import { Tabs } from './Tabs'
 import { TaskPanel } from './TaskPanel'
+import {
+  TrendChart,
+  type TrendRow,
+  type TrendSeries,
+} from './TrendChart'
 import { ToastProvider, useToast } from './Toast'
 import { UserSearchField } from './UserSearchField'
 import { WidgetCard } from './WidgetCard'
@@ -101,6 +110,8 @@ export {
   BankAccountStatusBadge,
   BentoCell,
   BentoGrid,
+  BreakdownBars,
+  type BreakdownRow,
   Button,
   type ButtonSize,
   type ButtonVariant,
@@ -125,10 +136,14 @@ export {
   FieldHint,
   FilterBar,
   FilterChip,
+  FunnelBar,
+  type FunnelStep,
   FormField,
   FormStack,
   ImpactSummary,
   Input,
+  KpiCard,
+  type GoodDirection,
   LinkCell,
   ListDetailLayout,
   ListError,
@@ -145,6 +160,9 @@ export {
   SEARCH_DEBOUNCE_MS,
   Section,
   SidePanel,
+  SignalList,
+  type SignalItem,
+  type SignalLevel,
   PanelSection,
   TableSkeleton,
   DateRangeFilter,
@@ -159,6 +177,9 @@ export {
   Tabs,
   TaskPanel,
   Textarea,
+  TrendChart,
+  type TrendRow,
+  type TrendSeries,
   ToastProvider,
   useToast,
   UserSearchField,

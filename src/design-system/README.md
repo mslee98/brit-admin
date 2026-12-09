@@ -26,6 +26,7 @@ File: `src/styles/tokens.css` · Tailwind bridge: `@theme` in `src/index.css`. �
 | 주요 행동 | `bg-brand` · `hover:bg-brand-hover` · `active:bg-brand-pressed` · 약한 강조 `bg-brand-soft` |
 | 상태 | `danger` · `success` · `warning`(면) / `text-warning-strong`(흰 배경 위 글자) · 각 `*-soft` 배경 |
 | 대기 시간 | `text-sla-ok` · `text-sla-warn` · `text-sla-over` |
+| 차트 계열 | `--chart-1`(파랑) → `--chart-2`(코랄) → `--chart-3`(청록) **이 순서로만**, 상태색과 섞지 않는다 · 격자 `--chart-grid` · 축 글자 `--chart-axis` |
 
 ### Semantic — 형태·리듬
 
@@ -115,6 +116,11 @@ File: `src/styles/tokens.css` · Tailwind bridge: `@theme` in `src/index.css`. �
 | `FieldHint` | disabled·제한 사유 인라인 안내 |
 | `SummaryMetricCard` | 목록 상단 요약 지표(클릭 필터) |
 | `MetricWidget` | 상세 상단 대시보드 KPI(아이콘·힌트·드릴다운) |
+| `KpiCard` | 대시보드 핵심 수치 — 값 · 직전 대비 ▲▼(`goodDirection`으로 나쁜 방향 빨강·좋은 방향 초록, 직전 0·없음은 '—') · 보조 줄 · `to`(기간 필터를 실제로 받는 목록만) |
+| `SignalList` | 문제 신호·감시 — 위험→주의→알림→정상 순, 아이콘+등급 글자, [보기] 링크만(처리 버튼 없음). `hideOk`면 없을 때 "이상 없어요" |
+| `FunnelBar` | 단계별 남은 건수 + 앞 단계 대비 전환율, 가장 많이 빠지는 단계 배지 |
+| `BreakdownBars` | 사유·결말별 가로 막대 (건수·비중, 금액은 보조 줄) |
+| `TrendChart` | 기간 추이 (Recharts) — 막대(쌓기)+선, **축 하나**(단위가 다르면 보기 전환으로 나눈다), 계열 최대 3, 범례·툴팁·**표 보기** |
 | `BalanceSummaryCard` | 자산 잔액 요약(총액 + 분해 + 메타). Coin·포인트 등 단위만 주입 |
 | `ListDetailLayout` / `SidePanel` | 목록 + 비모달 사이드 패널. 대상 하나를 보면서 고치는 조치용 (가입 승인·사용자·업체 결과 확인·업체·관리자·은행·거래·주문·충전). 생성·필터처럼 목록 맥락이 없으면 `AdminActionDrawer` |
 | `PanelSection` | 사이드 패널 본문 구획 (구분선 + 제목, `aside`·`sample`) |
@@ -141,6 +147,7 @@ File: `src/styles/tokens.css` · Tailwind bridge: `@theme` in `src/index.css`. �
 - **C Entity 360**: BackLink → PageHeader → `MetricWidget` row → Tabs → **개요**는 `BentoGrid` + `WidgetCard`; 부가 탭은 Surface/DataTable 허용. 위험 조치는 헤더 `ActionMenu` (+ Drawer). `SummaryMetricCard`는 서버 지표(예: 업체 결과 확인 `getReconMetrics`)에만 쓴다.
 - **D Workbench — 대화형** (분쟁·상담): 큐(`--queue-width`) | 대화 | Inspector(`--inspector-width`, 1280px 미만은 시트)
 - **E Workbench — 판정형** (가입·계좌·충전·입금 초과·업체 결과 확인): 큐 | `TaskPanel`(요약 → `CompareList`·이력 → `ActionBar`[거절][승인]) → 처리 후 자동 다음 건
+- **G Dashboard**: PageHeader(제목 · 집계 시각) → Tabs(회원·업체) → 기간(`PeriodPicker`, URL) → `KpiCard` 줄 → `BentoGrid` + `WidgetCard` 영역. 영역마다 쿼리·로딩·`ListError`를 따로 둔다. 확정·처리 버튼은 두지 않고 [보기] 링크만
 - **F List + Side panel**: `ListDetailLayout` → 목록(`DataTable selectedKey keyboardNav`) + `SidePanel`(보기 → 작업 단계 `onBack` → 확인 창). 선택은 URL(`useListParams` `keepPage`). 작업이 잦은 목록은 패널 안 단계로, 드문 관리 작업(업체·관리자·은행)은 하단 [관리 작업 ▾] → 360과 같은 Drawer
 
 ## Layout

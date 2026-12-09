@@ -54,6 +54,14 @@ export function formatCoinAmount(amount: string | number | null | undefined): st
   return BigInt(raw).toLocaleString('ko-KR')
 }
 
+/** 짧은 수 표기 (차트 축·좁은 칸) — 1만 이상 "4.1만", 1억 이상 "1.2억" */
+export function formatCompactNumber(value: number): string {
+  const abs = Math.abs(value)
+  if (abs >= 100_000_000) return `${+(value / 100_000_000).toFixed(1)}억`
+  if (abs >= 10_000) return `${+(value / 10_000).toFixed(1)}만`
+  return value.toLocaleString('ko-KR')
+}
+
 /**
  * 목록·패널 공통 시각 표기: `2026.12.08 16:24` (24시간, 로컬 시간).
  * 날짜와 시각 사이는 줄바꿈 없는 공백이라 좁은 표 칸에서도 한 덩어리로 보인다.
