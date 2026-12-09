@@ -5,7 +5,7 @@ import {
   isCountRank,
   TOP_RANK_OPTIONS,
 } from '@/features/dashboard/lib/dashboardCopy'
-import { formatCoin, formatCount } from '@/features/dashboard/lib/format'
+import { formatCount, formatWon } from '@/features/dashboard/lib/format'
 import { useMemberTop } from '@/features/dashboard/lib/memberQueries'
 import { useDashboardPeriodContext } from '@/features/dashboard/lib/period'
 import { useListParams } from '@/shared/hooks/useListParams'
@@ -75,7 +75,7 @@ export function MemberTopSection() {
                   header: '금액',
                   align: 'right',
                   render: (row) => (
-                    <span className="whitespace-nowrap">{formatCoin(row.coinAmount)}</span>
+                    <span className="whitespace-nowrap">{formatWon(row.coinAmount)}</span>
                   ),
                 },
               ]}

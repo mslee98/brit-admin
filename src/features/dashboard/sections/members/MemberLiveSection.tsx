@@ -1,7 +1,7 @@
 import { Badge, WidgetCard } from '@/design-system'
 import { SectionState } from '@/features/dashboard/components/SectionState'
 import { dashboardLabels, IN_PROGRESS_LABELS } from '@/features/dashboard/lib/dashboardCopy'
-import { formatCoin } from '@/features/dashboard/lib/format'
+import { formatWon } from '@/features/dashboard/lib/format'
 import { useMemberLive } from '@/features/dashboard/lib/memberQueries'
 import { cn } from '@/shared/lib/utils'
 import type { ReactNode } from 'react'
@@ -63,13 +63,13 @@ export function MemberLiveSection() {
               <LiveStat
                 label="매칭 중"
                 value={data.matching.count}
-                sub={formatCoin(data.matching.coinAmount)}
+                sub={formatWon(data.matching.coinAmount)}
               />
               <LiveStat label="판매자 응답 대기" value={data.sellerResponsePending.count} />
               <LiveStat
                 label="판매 대기 주문"
                 value={data.market.count}
-                sub={`남은 ${formatCoin(data.market.remainingCoinAmount)}`}
+                sub={`남은 ${formatWon(data.market.remainingCoinAmount)}`}
               />
               <LiveStat
                 label={IN_PROGRESS_LABELS.WAITING_BUYER_PAYMENT}

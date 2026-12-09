@@ -1,7 +1,7 @@
 import { SegmentedControl, WidgetCard } from '@/design-system'
 import { TrendChart, type TrendSeries } from '@/design-system/TrendChart'
 import { SectionState } from '@/features/dashboard/components/SectionState'
-import { bucketKeyLabel, formatCoin, formatCount } from '@/features/dashboard/lib/format'
+import { bucketKeyLabel, formatCount, formatWon } from '@/features/dashboard/lib/format'
 import { useMemberSeries } from '@/features/dashboard/lib/memberQueries'
 import { useDashboardPeriodContext } from '@/features/dashboard/lib/period'
 import { useState } from 'react'
@@ -61,7 +61,7 @@ export function MemberTrendSection() {
               disputesOpened: item.disputesOpened,
             }))}
             series={SERIES[metric]}
-            formatValue={metric === 'count' ? formatCount : formatCoin}
+            formatValue={metric === 'count' ? formatCount : formatWon}
             formatKey={(key) => bucketKeyLabel(bucket, key)}
             ariaLabel={`거래 ${METRICS.find((m) => m.value === metric)?.label} 추이`}
           />

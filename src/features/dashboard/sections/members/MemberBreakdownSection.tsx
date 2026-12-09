@@ -7,7 +7,7 @@ import {
   formatDuration,
   type BreakdownKind,
 } from '@/features/dashboard/lib/dashboardCopy'
-import { formatCoin } from '@/features/dashboard/lib/format'
+import { formatWon } from '@/features/dashboard/lib/format'
 import { useMemberBreakdowns } from '@/features/dashboard/lib/memberQueries'
 import { useDashboardPeriodContext } from '@/features/dashboard/lib/period'
 import { useState } from 'react'
@@ -35,7 +35,7 @@ export function MemberBreakdownSection() {
                 key: item.key,
                 label: breakdownKeyLabel(kind, item.key),
                 count: item.count,
-                amount: item.coinAmount ? formatCoin(item.coinAmount) : undefined,
+                amount: item.coinAmount ? formatWon(item.coinAmount) : undefined,
               }))}
             />
             <p className="mt-4 border-t border-border pt-3 text-sm text-text-secondary">

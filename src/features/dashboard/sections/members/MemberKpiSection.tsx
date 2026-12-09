@@ -1,7 +1,7 @@
 import { KpiCard } from '@/design-system'
 import { SectionState } from '@/features/dashboard/components/SectionState'
 import { formatPercentBps } from '@/features/dashboard/lib/dashboardCopy'
-import { formatCoin, formatCount } from '@/features/dashboard/lib/format'
+import { formatCount, formatWon } from '@/features/dashboard/lib/format'
 import { useMemberSummary } from '@/features/dashboard/lib/memberQueries'
 import {
   comparisonLabel,
@@ -29,7 +29,7 @@ export function MemberKpiSection() {
             compare={trades.completed.count}
             comparisonLabel={compare}
             sub={[
-              formatCoin(trades.completed.coinAmount.value),
+              formatWon(trades.completed.coinAmount.value),
               `거래 회원 ${trades.traders.value.toLocaleString('ko-KR')}명`,
             ]}
           />
@@ -42,7 +42,7 @@ export function MemberKpiSection() {
             value={formatCount(orders.buyCreated.count.value)}
             compare={orders.buyCreated.count}
             comparisonLabel={compare}
-            sub={[formatCoin(orders.buyCreated.coinAmount.value)]}
+            sub={[formatWon(orders.buyCreated.coinAmount.value)]}
             to={`/orders?tab=buy&${range}`}
           />
         )}
@@ -54,7 +54,7 @@ export function MemberKpiSection() {
             value={formatCount(orders.sellListed.count.value)}
             compare={orders.sellListed.count}
             comparisonLabel={compare}
-            sub={[formatCoin(orders.sellListed.coinAmount.value)]}
+            sub={[formatWon(orders.sellListed.coinAmount.value)]}
             to={`/orders?tab=sell&${range}`}
           />
         )}
