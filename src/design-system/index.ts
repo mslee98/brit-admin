@@ -77,11 +77,6 @@ import { SummaryMetricCard } from './SummaryMetricCard'
 import { Surface } from './Surface'
 import { Tabs } from './Tabs'
 import { TaskPanel } from './TaskPanel'
-import {
-  TrendChart,
-  type TrendRow,
-  type TrendSeries,
-} from './TrendChart'
 import { ToastProvider, useToast } from './Toast'
 import { UserSearchField } from './UserSearchField'
 import { WidgetCard } from './WidgetCard'
@@ -93,6 +88,8 @@ import { WidgetCard } from './WidgetCard'
  * Colors/typography must come from CSS variables in src/styles/tokens.css.
  *
  * Dialogs: ConfirmDialog / ConfirmationModal (단순 확인), ActionDialog (사유 필수).
+ * TrendChart는 차트 라이브러리(recharts)를 싣는다 — 첫 화면 번들에 들지 않게 여기서 내보내지 않는다.
+ *   `import { TrendChart } from '@/design-system/TrendChart'`로 직접 가져온다.
  * Ops copy: Confirm 제목은 `~할까요?`, toast는 `~했어요`, 위험 조치는 danger + outcomes.
  */
 export {
@@ -177,9 +174,6 @@ export {
   Tabs,
   TaskPanel,
   Textarea,
-  TrendChart,
-  type TrendRow,
-  type TrendSeries,
   ToastProvider,
   useToast,
   UserSearchField,

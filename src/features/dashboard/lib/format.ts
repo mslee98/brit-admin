@@ -23,3 +23,9 @@ export function bucketKeyLabel(bucket: DashboardBucket, key: string): string {
 export function daysSince(iso: string, now: number = Date.now()): number {
   return Math.max(0, Math.floor((now - new Date(iso).getTime()) / 86_400_000))
 }
+
+/** "3,840,000 Coin" */
+export function formatCoin(amount: string | number | null | undefined): string {
+  const text = formatCoinAmount(amount)
+  return text === '—' ? text : `${text} Coin`
+}

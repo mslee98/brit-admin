@@ -1,9 +1,5 @@
-import {
-  SegmentedControl,
-  TrendChart,
-  WidgetCard,
-  type TrendSeries,
-} from '@/design-system'
+import { SegmentedControl, WidgetCard } from '@/design-system'
+import { TrendChart, type TrendSeries } from '@/design-system/TrendChart'
 import { SectionState } from '@/features/dashboard/components/SectionState'
 import { bucketKeyLabel, formatCount, formatWon } from '@/features/dashboard/lib/format'
 import { usePartnerSeries } from '@/features/dashboard/lib/partnerQueries'

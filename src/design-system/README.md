@@ -120,7 +120,7 @@ File: `src/styles/tokens.css` · Tailwind bridge: `@theme` in `src/index.css`. �
 | `SignalList` | 문제 신호·감시 — 위험→주의→알림→정상 순, 아이콘+등급 글자, [보기] 링크만(처리 버튼 없음). `hideOk`면 없을 때 "이상 없어요" |
 | `FunnelBar` | 단계별 남은 건수 + 앞 단계 대비 전환율, 가장 많이 빠지는 단계 배지 |
 | `BreakdownBars` | 사유·결말별 가로 막대 (건수·비중, 금액은 보조 줄) |
-| `TrendChart` | 기간 추이 (Recharts) — 막대(쌓기)+선, **축 하나**(단위가 다르면 보기 전환으로 나눈다), 계열 최대 3, 범례·툴팁·**표 보기** |
+| `TrendChart` | 기간 추이 (Recharts) — 막대(쌓기)+선, **축 하나**(단위가 다르면 보기 전환으로 나눈다), 계열 최대 3, 범례·툴팁·**표 보기**. recharts를 싣기 때문에 `index.ts`에서 내보내지 않는다 — `@/design-system/TrendChart`에서 직접 가져와 지연 로딩 화면에만 들게 한다 |
 | `BalanceSummaryCard` | 자산 잔액 요약(총액 + 분해 + 메타). Coin·포인트 등 단위만 주입 |
 | `ListDetailLayout` / `SidePanel` | 목록 + 비모달 사이드 패널. 대상 하나를 보면서 고치는 조치용 (가입 승인·사용자·업체 결과 확인·업체·관리자·은행·거래·주문·충전). 생성·필터처럼 목록 맥락이 없으면 `AdminActionDrawer` |
 | `PanelSection` | 사이드 패널 본문 구획 (구분선 + 제목, `aside`·`sample`) |
