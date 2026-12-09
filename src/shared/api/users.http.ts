@@ -123,7 +123,7 @@ export const usersHttpApi = {
 export const approvalsHttpApi = {
   listPending(page = 1, size = 20) {
     return httpRequest<PageResult<UserApprovalListItem>>(
-      `/admin/registration-reviews?page=${page}&size=${size}`,
+      `/admin/registration-reviews?page=${page}&size=${size}&status=PENDING`,
     )
   },
 
