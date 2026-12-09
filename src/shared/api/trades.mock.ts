@@ -131,7 +131,8 @@ function seedDetail(item: AdminTradeListItem): AdminTradeDetail {
     sellerBankAccount: {
       bankCode: '088',
       bankName: '신한은행',
-      accountNumber: '****1234',
+      accountNumber: '110482901234',
+      accountNumberMasked: '1104-**-******4',
       holderName: seller.name,
     },
     buyOrder: { id: `buy-${item.id}`, orderNumber: `BUY-20260818-${item.tradeNumber.slice(-3)}` },

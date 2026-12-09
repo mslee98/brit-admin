@@ -51,7 +51,9 @@ export type AdminTradeOrderRef = {
 export type AdminSellerBankAccount = {
   bankCode: string
   bankName: string
+  /** 거래 생성 시점 스냅샷의 전체 번호 — 관리자 API 전용 (brit-api `p0-6-trade.md`) */
   accountNumber: string
+  accountNumberMasked: string
   holderName: string
 }
 

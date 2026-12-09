@@ -62,7 +62,8 @@ let disputes: AdminDisputeDetail[] = [
       sellerBankAccount: {
         bankCode: '088',
         bankName: '신한은행',
-        accountNumber: '110-****-6789',
+        accountNumber: '110123456789',
+        accountNumberMasked: '1101-**-******9',
         holderName: '김판매',
       },
       buyerReportedPaidAt: iso(-4 * 60 * 1000),
@@ -107,7 +108,8 @@ let disputes: AdminDisputeDetail[] = [
       sellerBankAccount: {
         bankCode: '088',
         bankName: '신한은행',
-        accountNumber: '110-****-6789',
+        accountNumber: '110123456789',
+        accountNumberMasked: '1101-**-******9',
         holderName: '김판매',
       },
       buyerReportedPaidAt: iso(-50 * 60 * 1000),
@@ -154,7 +156,8 @@ let disputes: AdminDisputeDetail[] = [
       sellerBankAccount: {
         bankCode: '088',
         bankName: '신한은행',
-        accountNumber: '110-****-6789',
+        accountNumber: '110123456789',
+        accountNumberMasked: '1101-**-******9',
         holderName: '김판매',
       },
       buyerReportedPaidAt: iso(-10 * 24 * 60 * 60 * 1000),
@@ -190,7 +193,8 @@ let disputes: AdminDisputeDetail[] = [
       sellerBankAccount: {
         bankCode: '088',
         bankName: '신한은행',
-        accountNumber: '110-****-6789',
+        accountNumber: '110123456789',
+        accountNumberMasked: '1101-**-******9',
         holderName: '김판매',
       },
       buyerReportedPaidAt: iso(-32 * 24 * 60 * 60 * 1000),
