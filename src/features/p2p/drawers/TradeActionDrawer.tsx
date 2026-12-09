@@ -68,7 +68,7 @@ const COPY: Record<
     danger: true,
   },
   dispute: {
-    title: '분쟁 전환',
+    title: '분쟁으로 넘기기',
     description:
       '직접 판단하기 어려운 거래를 분쟁으로 넘겨요. 접수한 뒤 강제 완료·취소·재개로 판결해요.',
     outcomes: [
@@ -77,7 +77,7 @@ const COPY: Record<
       'Coin은 이 단계에서 이전되지 않아요.',
     ],
     tone: 'warning',
-    confirm: '이 거래를 분쟁으로 전환할까요?',
+    confirm: '이 거래를 분쟁으로 넘길까요?',
     next: '분쟁 접수',
     success: '분쟁을 접수했어요.',
   },

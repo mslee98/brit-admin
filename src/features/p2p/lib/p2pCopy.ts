@@ -30,7 +30,7 @@ export const tradeLabels = {
   tabLots: '들어온 Coin',
   actionLate: '늦은 입금 확인',
   actionUnpaid: '미입금 확정',
-  actionDispute: '분쟁 전환',
+  actionDispute: '분쟁으로 넘기기',
   actionForceComplete: '강제 완료',
   actionForceCancel: '강제 취소',
   actionResume: '입금 대기로 재개',
