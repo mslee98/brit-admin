@@ -8,6 +8,11 @@ export type DataTableColumn<T> = {
   /** 금액·건수는 'right' — 자릿수 정렬(tabular-nums)과 함께 쓴다 */
   align?: 'left' | 'right' | 'center'
   render: (row: T) => ReactNode
+  /**
+   * 표 폭이 좁을 때(48rem 미만 — 목록 + 사이드 패널 분할) 숨긴다.
+   * 사이드 패널에 같은 값이 있는 보조 열에만 쓴다. 행 식별·상태·금액 열에는 쓰지 않는다.
+   */
+  hideWhenNarrow?: boolean
 }
 
 type Column<T> = DataTableColumn<T>
@@ -115,7 +120,7 @@ export function DataTable<T>({
     // clip은 스크롤 기준을 만들지 않으면서 둥근 모서리는 잘라낸다. 가로로 넘치면 바깥 목록 영역이 스크롤한다.
     <div
       className={cn(
-        'overflow-clip bg-surface transition-opacity duration-[var(--duration-fast)]',
+        '@container overflow-clip bg-surface transition-opacity duration-[var(--duration-fast)]',
         framed && 'rounded-ds border border-border',
         stale && 'opacity-60',
       )}
@@ -130,8 +135,9 @@ export function DataTable<T>({
                 <th
                   key={col.key}
                   className={cn(
-                    'sticky top-0 z-[1] h-[var(--table-header-h)] border-b border-border bg-[var(--table-header-bg)] px-[var(--table-cell-px)] text-label font-medium text-text-secondary',
+                    'sticky top-0 z-[1] h-[var(--table-header-h)] whitespace-nowrap border-b border-border bg-[var(--table-header-bg)] px-[var(--table-cell-px)] text-label font-medium text-text-secondary',
                     alignClass[col.align ?? 'left'],
+                    col.hideWhenNarrow && '@max-3xl:hidden',
                     col.className,
                   )}
                 >
@@ -166,6 +172,7 @@ export function DataTable<T>({
                       // 선택 행 왼쪽 파란 막대 — tr 그림자는 separate 표에서 브라우저마다 달라 첫 칸에 그린다
                       selected && 'first:shadow-[inset_3px_0_0_var(--brand)]',
                       alignClass[col.align ?? 'left'],
+                      col.hideWhenNarrow && '@max-3xl:hidden',
                       col.className,
                     )}
                   >

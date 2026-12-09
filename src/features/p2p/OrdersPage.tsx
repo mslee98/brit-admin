@@ -212,7 +212,7 @@ export function OrdersPage() {
                     key: 'order',
                     header: '주문번호',
                     render: (r) => (
-                      <span className="font-semibold text-text">{r.orderNumber}</span>
+                      <span className="whitespace-nowrap font-semibold text-text">{r.orderNumber}</span>
                     ),
                   },
                   {
@@ -244,17 +244,20 @@ export function OrdersPage() {
                   },
                   {
                     key: 'rematch',
+                    hideWhenNarrow: true,
                     header: '재매칭',
                     align: 'right',
                     render: (r) => r.rematchCount,
                   },
                   {
                     key: 'matched',
+                    hideWhenNarrow: true,
                     header: '매칭',
                     render: (r) => formatDateTime(r.matchedAt),
                   },
                   {
                     key: 'created',
+                    hideWhenNarrow: true,
                     header: '생성',
                     render: (r) => formatDateTime(r.createdAt),
                   },
@@ -291,7 +294,7 @@ export function OrdersPage() {
                   key: 'order',
                   header: '주문번호',
                   render: (r) => (
-                    <span className="font-semibold text-text">{r.orderNumber}</span>
+                    <span className="whitespace-nowrap font-semibold text-text">{r.orderNumber}</span>
                   ),
                 },
                 {
@@ -308,6 +311,7 @@ export function OrdersPage() {
                 },
                 {
                   key: 'original',
+                  hideWhenNarrow: true,
                   header: '원래',
                   align: 'right',
                   render: (r) => formatCoinAmount(r.originalCoinAmount),
@@ -320,12 +324,14 @@ export function OrdersPage() {
                 },
                 {
                   key: 'reserved',
+                  hideWhenNarrow: true,
                   header: '예약',
                   align: 'right',
                   render: (r) => formatCoinAmount(r.reservedCoinAmount),
                 },
                 {
                   key: 'done',
+                  hideWhenNarrow: true,
                   header: '완료',
                   align: 'right',
                   render: (r) => formatCoinAmount(r.completedCoinAmount),
@@ -341,6 +347,7 @@ export function OrdersPage() {
                 },
                 {
                   key: 'created',
+                  hideWhenNarrow: true,
                   header: '생성',
                   render: (r) => formatDateTime(r.createdAt),
                 },

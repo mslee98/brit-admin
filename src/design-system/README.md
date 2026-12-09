@@ -91,7 +91,7 @@ File: `src/styles/tokens.css` · Tailwind bridge: `@theme` in `src/index.css`. �
 | `DateRangeFilter` | 조회 조건 첫 줄 — 라벨 + 시작~끝 날짜 + 빠른 선택. 값은 `YYYY-MM-DD`, API 변환은 `dateRangeToApi` (`shared/lib/dateRange`) |
 | `Input` / `Select` / `Textarea` | 폼 컨트롤 |
 | `FormField` / `CheckboxField` / `FormStack` | 라벨+필드 간격 통일 (`--space-1`/`--space-3`). 체크박스는 `.ds-checkbox` |
-| `DataTable` | 목록 테이블. 머리줄 고정(가까운 스크롤 영역 기준) — 감싸는 요소에 `overflow-hidden/auto`를 두지 않는다 |
+| `DataTable` | 목록 테이블. 머리줄 고정(가까운 스크롤 영역 기준) — 감싸는 요소에 `overflow-hidden/auto`를 두지 않는다. 가로로 넘치면 잘리므로, 사이드 패널 분할처럼 좁을 때는 보조 열에 `hideWhenNarrow`(표 폭 48rem 미만에서 숨김)를 준다. 날짜는 `formatDateTime`(`2026.12.08 16:24`, 줄바꿈 없음) |
 | `TableSkeleton` | 목록 첫 로딩 자리 (`rows`·`columns`) — 문장 대신 써서 레이아웃이 뛰지 않게 |
 | `Pagination` | 페이지 번호(처음·끝·현재 ±2, `…`) + 이전/다음 + 총 건수 |
 | `LinkCell` | 테이블 드릴다운 링크 |

@@ -162,11 +162,12 @@ export function TradesPage() {
                   key: 'trade',
                   header: tradeLabels.colTrade,
                   render: (r) => (
-                    <span className="font-semibold text-text">{r.tradeNumber}</span>
+                    <span className="whitespace-nowrap font-semibold text-text">{r.tradeNumber}</span>
                   ),
                 },
                 {
                   key: 'buyer',
+                  hideWhenNarrow: true,
                   header: tradeLabels.colBuyer,
                   render: (r) => (
                     <span>
@@ -179,6 +180,7 @@ export function TradesPage() {
                 },
                 {
                   key: 'seller',
+                  hideWhenNarrow: true,
                   header: tradeLabels.colSeller,
                   render: (r) => (
                     <span>
@@ -218,6 +220,7 @@ export function TradesPage() {
                 },
                 {
                   key: 'created',
+                  hideWhenNarrow: true,
                   header: tradeLabels.colCreated,
                   render: (r) => formatDateTime(r.createdAt),
                 },

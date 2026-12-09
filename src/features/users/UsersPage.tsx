@@ -212,6 +212,7 @@ export function UsersPage() {
                 {
                   key: 'phone',
                   header: '휴대전화',
+                  className: 'whitespace-nowrap',
                   render: (r) => formatPhone(r.phoneE164),
                 },
                 {
@@ -221,6 +222,7 @@ export function UsersPage() {
                 },
                 {
                   key: 'bankStatus',
+                  hideWhenNarrow: true,
                   header: '계좌 상태',
                   render: (r) =>
                     r.bankStatus ? (
@@ -236,11 +238,13 @@ export function UsersPage() {
                 },
                 {
                   key: 'walletStatus',
+                  hideWhenNarrow: true,
                   header: '지갑',
                   render: (r) => <WalletStatusBadge status={r.walletStatus} />,
                 },
                 {
                   key: 'submitted',
+                  hideWhenNarrow: true,
                   header: '최근 로그인',
                   render: (r) => (
                     <span className="text-text-secondary">
