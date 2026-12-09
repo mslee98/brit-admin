@@ -54,16 +54,16 @@ export function formatCoinAmount(amount: string | number | null | undefined): st
   return BigInt(raw).toLocaleString('ko-KR')
 }
 
+/**
+ * 목록·패널 공통 시각 표기: `2026.12.08 16:24` (24시간, 로컬 시간).
+ * 날짜와 시각 사이는 줄바꿈 없는 공백이라 좁은 표 칸에서도 한 덩어리로 보인다.
+ */
 export function formatDateTime(iso: string | null): string {
   if (!iso) return '—'
   const d = new Date(iso)
-  return new Intl.DateTimeFormat('ko-KR', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(d)
+  if (Number.isNaN(d.getTime())) return '—'
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}.${p(d.getMonth() + 1)}.${p(d.getDate())}\u00a0${p(d.getHours())}:${p(d.getMinutes())}`
 }
 
 export function formatTime(iso: string): string {
