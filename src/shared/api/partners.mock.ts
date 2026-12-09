@@ -563,6 +563,13 @@ export const partnersMockApi = {
 
   async createFeePolicy(partnerId: string, body: CreatePartnerFeePolicyBody) {
     await delay()
+    if (!body.effectiveTo && body.feeRateBps === 0 && !body.fixedFeeAmount) {
+      throw new ApiError({
+        statusCode: 400,
+        code: 'PARTNER_FEE_POLICY_ZERO_RATE_REQUIRES_END',
+        message: '수수료 0%는 적용 종료 시각이 있는 기간 한정 정책으로만 등록할 수 있어요.',
+      })
+    }
     const created: PartnerFeePolicy = {
       id: crypto.randomUUID(),
       partnerId,

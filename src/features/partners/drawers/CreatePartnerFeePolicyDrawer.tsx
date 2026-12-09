@@ -100,11 +100,16 @@ export function CreatePartnerFeePolicyDrawer({
     Number(feeRateBps) <= 10000
   const periodOk =
     !effectiveTo || (effectiveFrom.length > 0 && effectiveTo > effectiveFrom)
+  /** 0%·고정 0원은 기간 한정 프로모션만 (D-16, 서버 PARTNER_FEE_POLICY_ZERO_RATE_REQUIRES_END) */
+  const isZeroFee =
+    rateOk && Number(feeRateBps) === 0 && (Number(fixedFeeAmount) || 0) === 0
+  const zeroFeeOk = !isZeroFee || effectiveTo.length > 0
   const reasonOk = reason.trim().length >= 5
   const canSubmit =
     rateOk &&
     effectiveFrom.length > 0 &&
     periodOk &&
+    zeroFeeOk &&
     reasonOk &&
     !mutation.isPending
 
@@ -192,9 +197,15 @@ export function CreatePartnerFeePolicyDrawer({
             />
           </FormField>
           <FormField
-            label="적용 종료 (선택)"
+            label={isZeroFee ? '적용 종료 (0%는 필수)' : '적용 종료 (선택)'}
             hint="비우면 계속 적용돼요. 프로모션처럼 기간 한정이면 넣어 주세요."
-            error={periodOk ? undefined : '종료는 시작보다 늦어야 해요.'}
+            error={
+              !periodOk
+                ? '종료는 시작보다 늦어야 해요.'
+                : zeroFeeOk
+                  ? undefined
+                  : '수수료 0%는 종료 시각이 있는 기간 한정으로만 등록할 수 있어요.'
+            }
           >
             <Input
               type="datetime-local"

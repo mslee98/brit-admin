@@ -203,7 +203,8 @@ export type CreatePartnerFeePolicyBody = {
   effectiveFrom: string
   effectiveTo?: string | null
   isActive?: boolean
-  reason?: string
+  /** 필수 5~500자 (D-17, 감사 로그) */
+  reason: string
 }
 
 /** 업체 전환 목록 (Admin exchanges 탭) */
