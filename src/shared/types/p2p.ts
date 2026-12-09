@@ -15,6 +15,7 @@ export type TradeStatus =
 
 export type BuyOrderStatus =
   | 'MATCHING'
+  | 'REQUEST_PENDING'
   | 'MATCHED'
   | 'COMPLETED'
   | 'CANCELLED'

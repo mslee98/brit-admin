@@ -40,6 +40,7 @@ type Side = 'buy' | 'sell'
 
 const BUY_STATUSES: BuyOrderStatus[] = [
   'MATCHING',
+  'REQUEST_PENDING',
   'MATCHED',
   'COMPLETED',
   'CANCELLED',

@@ -99,6 +99,8 @@ export function buyOrderStatusLabel(status: BuyOrderStatus): string {
   switch (status) {
     case 'MATCHING':
       return '매칭 중'
+    case 'REQUEST_PENDING':
+      return '판매자 응답 대기'
     case 'MATCHED':
       return '매칭됨'
     case 'COMPLETED':
@@ -113,6 +115,7 @@ export function buyOrderStatusLabel(status: BuyOrderStatus): string {
 export function buyOrderStatusTone(status: BuyOrderStatus): Tone {
   switch (status) {
     case 'MATCHING':
+    case 'REQUEST_PENDING':
       return 'warning'
     case 'MATCHED':
       return 'brand'
