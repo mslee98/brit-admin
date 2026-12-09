@@ -61,13 +61,12 @@ export function DashboardLayout() {
         title={dashboardLabels.pageTitle}
         actions={
           <span className="text-caption tabular-nums text-text-tertiary">
-            {fetching
-              ? '불러오는 중…'
-              : latest
-                ? `집계 ${formatTime(latest)}`
-                : null}
-            {' · '}
-            {dashboardLabels.refreshHint}
+            {[
+              fetching ? '불러오는 중…' : latest ? `집계 ${formatTime(latest)}` : null,
+              dashboardLabels.refreshHint,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
           </span>
         }
       />

@@ -463,7 +463,13 @@ function partnerSummary(
       previous: previous == null ? null : String(previous),
     }
   }
-  const completed = g.n(330)
+  // 요청 → 승인 → 완료는 늘 줄어든다
+  const created = g.n(380)
+  const authorized = Math.round(created * 0.93)
+  const completed = Math.round(authorized * 0.94)
+  const lost = created - completed
+  const expired = Math.round(lost * 0.6)
+  const cancelled = Math.round(lost * 0.25)
   return {
     ...periodMeta(params),
     partnerId: params.partnerId ?? null,
@@ -508,13 +514,13 @@ function partnerSummary(
       durationMedianSeconds: g.ratio(42),
     },
     intents: {
-      created: g.n(380),
-      authorized: g.n(352),
+      created,
+      authorized,
       completed,
-      expired: g.n(31),
-      cancelled: g.n(12),
-      failed: g.n(7),
-      missedFeeEstimate: String(g.n(3_200)),
+      expired,
+      cancelled,
+      failed: lost - expired - cancelled,
+      missedFeeEstimate: String(lost * 64),
     },
     users: {
       active: g.count(210),

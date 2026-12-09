@@ -54,7 +54,7 @@ export function FunnelBar({
           return (
             <li
               key={step.label}
-              className="grid grid-cols-[7.5rem_1fr_auto] items-center gap-3"
+              className="grid grid-cols-[minmax(4.5rem,7.5rem)_minmax(0,1fr)_6.5rem] items-center gap-3"
             >
               <span className="truncate text-sm text-text-body">{step.label}</span>
               <span className="h-5 rounded-[var(--radius-xs)] bg-bg">
@@ -66,7 +66,7 @@ export function FunnelBar({
                   style={{ width: `${width}%` }}
                 />
               </span>
-              <span className="flex min-w-[8.5rem] items-center justify-end gap-2 text-sm tabular-nums">
+              <span className="flex items-center justify-end gap-2 text-sm tabular-nums">
                 <span className="font-semibold text-text">
                   {step.count.toLocaleString('ko-KR')}
                 </span>
@@ -75,7 +75,7 @@ export function FunnelBar({
                 </span>
               </span>
               {worst ? (
-                <span className="col-start-2 -mt-1.5">
+                <span className="col-start-2 col-end-4 -mt-1.5">
                   <Badge tone="neutral">
                     {dropLabel} · {percent(steps[index - 1].count - step.count, steps[index - 1].count)} 빠짐
                   </Badge>
