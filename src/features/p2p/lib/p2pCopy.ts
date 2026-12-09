@@ -186,6 +186,7 @@ export function tradeEventLabel(code: string): string {
   const map: Record<string, string> = {
     TRADE_CREATED: '거래 생성',
     BUYER_REPORTED_PAYMENT: '구매자 입금 완료 알림',
+    BUYER_WITHDREW_PAYMENT_REPORT: '구매자 입금 알림 취소',
     BUYER_PAYMENT_TIMED_OUT: '입금 시간 초과',
     LATE_PAYMENT_ACKNOWLEDGED: '늦은 입금 인정',
     ADMIN_CONFIRMED_LATE_PAYMENT: '관리자 늦은 입금 확인',
