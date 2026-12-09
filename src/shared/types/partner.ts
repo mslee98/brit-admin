@@ -55,6 +55,10 @@ export type PartnerDashboard = {
   partnerCode: string
   partnerName: string
   partnerStatus: PartnerStatus
+  /** '오늘' 기준 시간대 — 'Asia/Seoul' (brit-api p0-admin-dashboard.md §4.8) */
+  timezone: string
+  /** '오늘' KST 날짜 YYYY-MM-DD */
+  todayDate: string
   todayFeeAmount: string
   cumulativeFeeAmount: string
   accruedFeeAmount: string

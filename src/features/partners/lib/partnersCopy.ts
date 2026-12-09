@@ -76,7 +76,7 @@ export const partnerLabels = {
   metricTodayRedeem: '오늘 환전',
   metricNoPolicy: '정책 없음',
   dashboardHint:
-    '충전·환전·수수료 집계는 세계표준시(UTC) 날짜 기준이에요. 한국 시간보다 하루가 다르게 보일 수 있어요. 충전은 사용자 Coin→업체 포인트, 환전은 그 반대예요.',
+    '오늘 집계는 한국 시간 자정 기준이에요. 충전은 사용자 Coin→업체 포인트, 환전은 그 반대예요.',
   exchangeCharge: '충전',
   exchangeRedeem: '환전',
   exchangeAll: '충전·환전',

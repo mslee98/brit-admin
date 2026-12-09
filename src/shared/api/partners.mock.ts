@@ -119,6 +119,8 @@ export const partnersMockApi = {
       partnerCode: partner.code,
       partnerName: partner.name,
       partnerStatus: partner.status,
+      timezone: 'Asia/Seoul',
+      todayDate: new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 10),
       todayFeeAmount: '0',
       cumulativeFeeAmount: '0',
       accruedFeeAmount: '0',
