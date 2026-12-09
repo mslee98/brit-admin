@@ -14,10 +14,14 @@ export function coinLedgerTypeLabel(type: string): string {
       return 'P2P 이전(출금)'
     case 'P2P_TRANSFER_IN':
       return 'P2P 이전(입금)'
-    case 'PARTNER_CHARGE':
-      return '업체 충전'
-    case 'PARTNER_REDEEM':
-      return '업체 환전'
+    case 'PARTNER_CHARGE_DEBIT':
+      return '업체 충전(출금)'
+    case 'PARTNER_CHARGE_LOCKED':
+      return '업체 충전 잠금'
+    case 'PARTNER_CHARGE_RELEASED':
+      return '업체 충전 해제'
+    case 'PARTNER_REDEEM_CREDIT':
+      return '업체 환전(입금)'
     default:
       return type
   }
@@ -25,7 +29,12 @@ export function coinLedgerTypeLabel(type: string): string {
 
 /** 잠금·해제는 소비가 아니므로 내역에서 시각적으로 구분 */
 export function isCoinLockLedgerType(type: string): boolean {
-  return type === 'SELL_ORDER_LOCKED' || type === 'SELL_ORDER_RELEASED'
+  return (
+    type === 'SELL_ORDER_LOCKED' ||
+    type === 'SELL_ORDER_RELEASED' ||
+    type === 'PARTNER_CHARGE_LOCKED' ||
+    type === 'PARTNER_CHARGE_RELEASED'
+  )
 }
 
 export function coinBalanceTypeLabel(
