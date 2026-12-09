@@ -9,6 +9,7 @@ import {
   WidgetCard,
 } from '@/design-system'
 import { auditLogsApi } from '@/shared/api/audit-logs'
+import { auditActionLabel } from '@/shared/lib/auditCopy'
 import { formatDateTime } from '@/shared/lib/utils'
 import type { AdminUserDetail, UserOpsSnapshot } from '@/shared/types/user'
 import { useQuery } from '@tanstack/react-query'
@@ -28,21 +29,6 @@ type AuditEvent = {
 }
 
 const PAGE_SIZE = 20
-
-function auditActionLabel(actionType: string): string {
-  const map: Record<string, string> = {
-    ADMIN_COIN_CREDIT: 'Coin 지급',
-    ADMIN_COIN_DEBIT: 'Coin 차감',
-    SUSPEND_USER: '이용 정지',
-    UNSUSPEND_USER: '정지 해제',
-    WITHDRAW_USER: '탈퇴 처리',
-    APPROVE_REGISTRATION: '가입 승인',
-    REJECT_REGISTRATION: '가입 반려',
-    APPROVE_BANK_ACCOUNT: '계좌 승인',
-    REJECT_BANK_ACCOUNT: '계좌 거절',
-  }
-  return map[actionType] ?? actionType
-}
 
 function buildLifecycleEvents(user: AdminUserDetail): AuditEvent[] {
   const events: AuditEvent[] = []

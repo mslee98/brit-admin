@@ -39,18 +39,7 @@ export function adminDisplayName(
   return admin.name?.trim() || admin.loginId
 }
 
-export function auditActionLabel(actionType: string): string {
-  const map: Record<string, string> = {
-    GRANT_ADMIN_ROLE: '관리자로 올리기',
-    CHANGE_ADMIN_PROFILE: '등급·리더 바꾸기',
-    CHANGE_ADMIN_PERMISSION: '수익·신원 조회 권한',
-    ACTIVATE_ADMIN: '관리 업무 다시 켜기',
-    DEACTIVATE_ADMIN: '관리 업무 일시 중지',
-    REVOKE_ADMIN_ROLE: '관리자 권한 빼기',
-    REVOKE_ADMIN_SESSIONS: '로그인 강제 종료',
-  }
-  return map[actionType] ?? actionType
-}
+export { auditActionLabel } from '@/shared/lib/auditCopy'
 
 export function processingHint(input: {
   isActive: boolean
