@@ -68,9 +68,9 @@ export function coinSourceTypeLabel(sourceType: string): string {
     case 'BRIT_PURCHASE':
       return 'Brit 구매'
     case 'PARTNER_REDEEM':
-      return '파트너 환전'
+      return '업체 환전'
     case 'PARTNER_ADMIN_GRANT':
-      return '파트너 지급'
+      return '업체 지급'
     case 'P2P_PURCHASE':
       return 'P2P 구매'
     case 'ADMIN_ADJUSTMENT':
