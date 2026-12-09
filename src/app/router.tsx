@@ -27,6 +27,7 @@ import { BankChangesPage } from '@/features/users/BankChangesPage'
 import { UserDetailPage } from '@/features/users/UserDetailPage'
 import { UsersPage } from '@/features/users/UsersPage'
 import { AuthGate } from '@/shared/auth/AuthGate'
+import { homePath } from '@/shared/auth/session'
 import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes, useParams } from 'react-router-dom'
 
@@ -47,6 +48,11 @@ const PartnerDashboardPage = lazy(() =>
   })),
 )
 
+/** `/` — 역할별 첫 화면 (D-1). 렌더 시점 세션으로 정한다 */
+function HomeRedirect() {
+  return <Navigate to={homePath()} replace />
+}
+
 function ApprovalDetailRedirect() {
   const { userId = '' } = useParams()
   return (
@@ -63,7 +69,7 @@ export function AppRouter() {
       <Route path="/login" element={<LoginPage />} />
       <Route element={<AuthGate />}>
         <Route element={<AppShell />}>
-          <Route index element={<Navigate to="/workbench" replace />} />
+          <Route index element={<HomeRedirect />} />
           <Route
             path="dashboard"
             element={

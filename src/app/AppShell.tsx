@@ -6,6 +6,7 @@ import { authApi } from '@/shared/api/auth'
 import {
   canViewPartnerDashboard,
   getSessionUser,
+  homePath,
   type SessionUser,
 } from '@/shared/auth/session'
 import { cn } from '@/shared/lib/utils'
@@ -115,7 +116,7 @@ export function AppShell() {
     <div className="flex h-full min-h-0 flex-col bg-surface">
       <header className="flex h-14 shrink-0 items-center gap-4 border-b border-border bg-surface px-5">
         <Link
-          to="/workbench"
+          to={homePath(user)}
           className="flex w-[var(--nav-width)] shrink-0 items-baseline gap-1.5"
         >
           <span className="text-lg font-bold tracking-tight text-text">Brit</span>

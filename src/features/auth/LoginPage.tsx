@@ -1,18 +1,19 @@
 import { Button, FormField, FormStack, Input } from '@/design-system'
 import { authApi } from '@/shared/api/auth'
 import { formatApiError } from '@/shared/api/types'
-import { isAuthenticated } from '@/shared/auth/session'
+import { homePath, isAuthenticated } from '@/shared/auth/session'
 import { useState, type FormEvent } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 
 export function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
+  // 로그인 전에 가려던 주소 — 없으면 역할별 첫 화면(homePath, 로그인 뒤에 정해진다)
   const from =
     (location.state as { from?: string } | null)?.from &&
     (location.state as { from: string }).from !== '/login'
       ? (location.state as { from: string }).from
-      : '/workbench'
+      : null
 
   const [loginId, setLoginId] = useState('')
   const [password, setPassword] = useState('')
@@ -20,7 +21,8 @@ export function LoginPage() {
   const [pending, setPending] = useState(false)
 
   if (isAuthenticated()) {
-    return <Navigate to="/workbench" replace />
+    // 로그인 직후 다시 그려질 때도 여기로 온다 — 가려던 주소를 잃지 않게 from이 먼저
+    return <Navigate to={from ?? homePath()} replace />
   }
 
   async function onSubmit(e: FormEvent) {
@@ -29,7 +31,7 @@ export function LoginPage() {
     setPending(true)
     try {
       await authApi.login(loginId.trim(), password)
-      navigate(from, { replace: true })
+      navigate(from ?? homePath(), { replace: true })
     } catch (err) {
       setError(formatApiError(err))
     } finally {

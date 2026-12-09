@@ -129,6 +129,14 @@ export function canViewPartnerDashboard(
   return canListAdmins(user)
 }
 
+/**
+ * 로그인 뒤 첫 화면 (D-1) — 리더·SYS_ADMIN은 업체 대시보드, 그 밖의 관리자는 워크벤치.
+ * 로그인 전에 가려던 주소가 있으면 그쪽이 먼저다 (LoginPage `from`).
+ */
+export function homePath(user: SessionUser | null = getSessionUser()): string {
+  return canViewPartnerDashboard(user) ? '/dashboard/partners' : '/workbench'
+}
+
 /** 늦은 입금·미입금·들어온 Coin·매칭 이력·정책 이력 — 리더 또는 SYS_ADMIN */
 export function canManageTradeExceptions(
   user: SessionUser | null = getSessionUser(),
