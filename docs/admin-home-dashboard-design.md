@@ -235,7 +235,7 @@
 
 ## 2. API 설계 (초안)
 
-> §1이 확정되면 brit-api `docs/p0/p0-admin-dashboard.md`로 계약을 옮긴 뒤 구현한다. 아래는 모양 논의용.
+> **계약은 brit-api `docs/p0/p0-admin-dashboard.md`로 옮겼다 (2026-12-09).** 아래는 모양 논의 기록이며, 다르면 계약 문서가 우선한다.
 
 ### 2.1 공통
 
@@ -482,7 +482,7 @@
 
 1. ✅ **정책 만들기 보완** (2026-12-08) — 종료일·사유 입력, 가려짐·끝난 뒤 정책 없음 경고, 목록 종료일·상태
 2. ✅ **§1 데이터 정의 확정** — D-2·D-3·D-13 확정 (2026-12-09)
-3. **대시보드 API 계약** — brit-api `docs/p0/p0-admin-dashboard.md` (§2를 옮겨 확정), 인덱스 점검
+3. ✅ **대시보드 API 계약 초안** (2026-12-09) — brit-api `docs/p0/p0-admin-dashboard.md` v0.1. 경로·응답·계산 기준은 그 문서가 SoT, 이 문서 §2는 논의 기록
 4. **업체 먼저** — `summary`(수익 분해) · `integrity` · `rates` · `ranking`
 5. **기간 한정 정책** — `limited-policies`
 6. **회원** — `summary` · `live` · `health` · `breakdowns`
