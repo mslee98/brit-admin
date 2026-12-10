@@ -18,7 +18,9 @@ import {
   useToast,
 } from '@/design-system'
 import { PartnerExchangesTab } from '@/features/partners/components/PartnerExchangesTab'
+import { PartnerFeeAccrualsTab } from '@/features/partners/components/PartnerFeeAccrualsTab'
 import { PartnerKpiRow } from '@/features/partners/components/PartnerKpiRow'
+import { PartnerSettlementTab } from '@/features/partners/components/PartnerSettlementTab'
 import { PartnerSummaryTab } from '@/features/partners/components/PartnerSummaryTab'
 import { AssignPartnerMemberDrawer } from '@/features/partners/drawers/AssignPartnerMemberDrawer'
 import { CreatePartnerClientDrawer } from '@/features/partners/drawers/CreatePartnerClientDrawer'
@@ -67,6 +69,8 @@ const TABS = [
   { id: 'clients', label: partnerLabels.tabClients },
   { id: 'exchanges', label: partnerLabels.tabExchanges },
   { id: 'fees', label: partnerLabels.tabFees },
+  { id: 'accruals', label: partnerLabels.tabAccruals },
+  { id: 'settlement', label: partnerLabels.tabSettlement },
 ] as const
 
 type TabId = (typeof TABS)[number]['id']
@@ -383,6 +387,11 @@ export function PartnerDetailPage() {
         dashboard={dashboardQuery.data}
         loading={dashboardQuery.isLoading}
         onGoFees={() => setSearchParams({ tab: 'fees' })}
+        onGoAccruals={(status) =>
+          setSearchParams(
+            status ? { tab: 'accruals', status } : { tab: 'accruals' },
+          )
+        }
       />
 
       <Tabs
@@ -504,6 +513,24 @@ export function PartnerDetailPage() {
       ) : null}
 
       {tab === 'exchanges' ? <PartnerExchangesTab partnerId={partnerId} /> : null}
+
+      {tab === 'accruals' ? (
+        <PartnerFeeAccrualsTab
+          // KPI에서 상태를 바꿔 들어오면 필터를 새로 시작한다
+          key={searchParams.get('status') ?? 'ALL'}
+          partnerId={partnerId}
+          initialStatus={
+            searchParams.get('status') === 'ACCRUED' ? 'ACCRUED' : undefined
+          }
+        />
+      ) : null}
+
+      {tab === 'settlement' ? (
+        <PartnerSettlementTab
+          partnerId={partnerId}
+          canWrite={partner.status !== 'TERMINATED'}
+        />
+      ) : null}
 
       {tab === 'fees' ? (
         <Section

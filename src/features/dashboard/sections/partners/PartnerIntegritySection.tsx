@@ -8,8 +8,15 @@ import { usePartnerIntegrity } from '@/features/dashboard/lib/partnerQueries'
 import { partnerExchangeTypeLabel } from '@/features/partners/lib/partnersCopy'
 import type { PartnerIntegrityCheck } from '@/shared/types/dashboard'
 
-/** 전환 건을 가리키는 감시는 업체 전환 탭, 정책을 가리키는 감시는 수수료 탭으로 */
-const EXCHANGE_CHECKS = new Set(['FEE_MISSING', 'CALC_MISMATCH'])
+/**
+ * 감시가 가리키는 곳으로: 발생 행이 없는 건은 전환 탭, 발생 행 계산이 틀린 건은
+ * 수수료 내역 탭, 정산 정책 확인은 정산 탭, 나머지(수수료 정책)는 수수료 탭.
+ */
+const CHECK_TABS: Record<string, string> = {
+  FEE_MISSING: 'exchanges',
+  CALC_MISMATCH: 'accruals',
+  SETTLEMENT_POLICY_REVIEW: 'settlement',
+}
 const MAX_NAMES = 3
 
 function toSignal(check: PartnerIntegrityCheck): SignalItem {
@@ -31,7 +38,7 @@ function toSignal(check: PartnerIntegrityCheck): SignalItem {
       ? `${names.join(' · ')}${more > 0 ? ` 외 ${more}곳` : ''}`
       : undefined,
     to: first
-      ? `/partners/${first.partnerId}?tab=${EXCHANGE_CHECKS.has(check.id) ? 'exchanges' : 'fees'}`
+      ? `/partners/${first.partnerId}?tab=${CHECK_TABS[check.id] ?? 'fees'}`
       : undefined,
   }
 }

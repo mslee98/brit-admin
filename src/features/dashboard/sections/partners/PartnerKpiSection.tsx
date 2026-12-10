@@ -67,15 +67,23 @@ export function PartnerKpiSection() {
             .map((item) => item.oldestAccruedAt)
             .filter((at): at is string => Boolean(at))
             .sort()[0]
+          // 정산서 전 수수료 + 정산서 미납 (AD-7 B). accrued는 일부 입금분까지 포함해 쓰지 않는다
+          const owed = (
+            BigInt(data.total.unbilledAmount) + BigInt(data.total.totalDue)
+          ).toString()
           return (
             <KpiCard
               label="받을 돈"
-              value={formatWon(data.total.accrued)}
+              value={formatWon(owed)}
               badge={<Badge>{dashboardLabels.nowBasis}</Badge>}
-              hint="정산 전 발생 수수료 — 기간과 관계없이 지금 값"
+              hint="정산서 전 수수료 + 정산서 미납 — 기간과 관계없이 지금 값"
               sub={[
-                `${data.total.count.toLocaleString('ko-KR')}건`,
-                oldest ? `가장 오래된 건 ${daysSince(oldest)}일 전` : '쌓인 건 없음',
+                `정산서 전 ${formatWon(data.total.unbilledAmount)} · 미납 ${formatWon(data.total.totalDue)}`,
+                data.total.overdueAmount !== '0'
+                  ? `기한 지남 ${formatWon(data.total.overdueAmount)}`
+                  : oldest
+                    ? `가장 오래된 건 ${daysSince(oldest)}일 전`
+                    : '쌓인 건 없음',
               ]}
             />
           )

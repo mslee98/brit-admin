@@ -19,6 +19,8 @@ import type {
   PartnerWebhookTestResult,
   PartnerClientInFlight,
   PartnerDashboard,
+  PartnerFeeAccrualListItem,
+  PartnerFeeAccrualSearchParams,
   PartnerFeePolicy,
   PartnerMember,
   PartnerSearchParams,
@@ -40,6 +42,46 @@ let partners: Partner[] = [structuredClone(seedLinkedPartner)]
 let members: PartnerMember[] = []
 let clients: PartnerClient[] = []
 let feePolicies: PartnerFeePolicy[] = []
+/** 연결 샘플 업체의 수수료 발생 내역 — 최신순 */
+function seedFeeAccruals(): PartnerFeeAccrualListItem[] {
+  const now = Date.now()
+  const rows: Array<
+    [
+      number,
+      PartnerFeeAccrualListItem['exchangeType'],
+      string,
+      PartnerFeeAccrualListItem['status'],
+    ]
+  > = [
+    [2, 'CHARGE', '50000', 'ACCRUED'],
+    [26, 'REDEEM', '120000', 'ACCRUED'],
+    [50, 'CHARGE', '30000', 'ACCRUED'],
+    [9 * 24, 'CHARGE', '80000', 'SETTLED'],
+    [10 * 24, 'REDEEM', '20000', 'VOID'],
+  ]
+  return rows.map(([hoursAgo, exchangeType, grossAmount, status], index) => {
+    const fee = String(Math.floor((Number(grossAmount) * 70) / 10000))
+    const accruedAt = new Date(now - hoursAgo * 3_600_000).toISOString()
+    return {
+      id: `mock-accrual-${index + 1}`,
+      partnerExchangeId: `mock-exchange-${index + 1}`,
+      feePolicyId: 'mock-fee-policy',
+      exchangeType,
+      grossAmount,
+      feeRateBps: 70,
+      fixedFeeAmount: '0',
+      percentageFeeAmount: fee,
+      totalFeeAmount: fee,
+      status,
+      accruedAt,
+      settledAt: status === 'SETTLED' ? accruedAt : null,
+      exchangeNumber: `PX-MOCK-${String(index + 1).padStart(4, '0')}`,
+      statementId: null,
+      statementNumber: null,
+    }
+  })
+}
+
 const wallets = new Map<string, { availableBalance: string; creditLimit: string }>()
 
 function walletOf(partnerId: string): PartnerWallet {
@@ -308,6 +350,45 @@ export const partnersMockApi = {
         size,
         totalItems: 0,
         totalPages: 1,
+      },
+    }
+  },
+
+  async listFeeAccruals(
+    partnerId: string,
+    params: PartnerFeeAccrualSearchParams = {},
+  ): Promise<PageResult<PartnerFeeAccrualListItem>> {
+    await delay()
+    const partner = partners.find((p) => p.id === partnerId)
+    if (!partner) {
+      throw new ApiError({
+        statusCode: 404,
+        code: 'PARTNER_NOT_FOUND',
+        message: '업체를 찾을 수 없어요.',
+      })
+    }
+    const page = params.page ?? 1
+    const size = params.size ?? 20
+    // 서버와 같게 from 이상 · to 미만
+    const source = partnerId === seedLinkedPartner.id ? seedFeeAccruals() : []
+    const filtered = source.filter(
+      (row) =>
+        (!params.exchangeType ||
+          params.exchangeType === 'ALL' ||
+          row.exchangeType === params.exchangeType) &&
+        (!params.status ||
+          params.status === 'ALL' ||
+          row.status === params.status) &&
+        (!params.from || row.accruedAt >= params.from) &&
+        (!params.to || row.accruedAt < params.to),
+    )
+    return {
+      items: filtered.slice((page - 1) * size, page * size),
+      pagination: {
+        page,
+        size,
+        totalItems: filtered.length,
+        totalPages: Math.max(1, Math.ceil(filtered.length / size)),
       },
     }
   },
@@ -695,9 +776,6 @@ export const partnersMockApi = {
       feeRateBps: body.feeRateBps,
       fixedFeeAmount: String(body.fixedFeeAmount ?? 0),
       roundingRule: body.roundingRule ?? 'FLOOR',
-      settlementCycle: body.settlementCycle ?? 'WEEKLY',
-      settlementWeekday: body.settlementWeekday ?? null,
-      paymentDueDays: body.paymentDueDays ?? 3,
       effectiveFrom: body.effectiveFrom,
       effectiveTo: body.effectiveTo ?? null,
       isActive: body.isActive ?? true,

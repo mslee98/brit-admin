@@ -18,9 +18,16 @@ type Props = {
   dashboard?: PartnerDashboard
   loading?: boolean
   onGoFees: () => void
+  /** 수수료 내역 탭 — 미정산은 ACCRUED로 걸러서 연다 */
+  onGoAccruals: (status?: 'ACCRUED') => void
 }
 
-export function PartnerKpiRow({ dashboard, loading, onGoFees }: Props) {
+export function PartnerKpiRow({
+  dashboard,
+  loading,
+  onGoFees,
+  onGoAccruals,
+}: Props) {
   const dash = (value: string) => (loading ? '…' : value)
 
   return (
@@ -39,21 +46,21 @@ export function PartnerKpiRow({ dashboard, loading, onGoFees }: Props) {
         value={dash(formatCoinAmount(dashboard?.todayFeeAmount ?? '0'))}
         hint="오늘 발생"
         icon={<CircleDollarSign size={18} strokeWidth={1.75} />}
-        onClick={onGoFees}
+        onClick={() => onGoAccruals()}
       />
       <MetricWidget
         label={partnerLabels.metricCumulativeFee}
         value={dash(formatCoinAmount(dashboard?.cumulativeFeeAmount ?? '0'))}
         hint="누적(발생+정산)"
         icon={<Coins size={18} strokeWidth={1.75} />}
-        onClick={onGoFees}
+        onClick={() => onGoAccruals()}
       />
       <MetricWidget
         label={partnerLabels.metricAccruedFee}
         value={dash(formatCoinAmount(dashboard?.accruedFeeAmount ?? '0'))}
         hint="미정산"
         icon={<Wallet size={18} strokeWidth={1.75} />}
-        onClick={onGoFees}
+        onClick={() => onGoAccruals('ACCRUED')}
       />
       <MetricWidget
         label={partnerLabels.metricTodayCharge}

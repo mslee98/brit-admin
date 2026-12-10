@@ -20,7 +20,6 @@ import { toDateTimeInput } from '@/shared/lib/dateRange'
 import { formatDateTime } from '@/shared/lib/utils'
 import type {
   FeeRoundingRule,
-  FeeSettlementCycle,
   PartnerFeePolicy,
   PartnerFeeTarget,
 } from '@/shared/types/partner'
@@ -42,8 +41,6 @@ export function CreatePartnerFeePolicyDrawer({
   const [feeRateBps, setFeeRateBps] = useState('70')
   const [fixedFeeAmount, setFixedFeeAmount] = useState('0')
   const [roundingRule, setRoundingRule] = useState<FeeRoundingRule>('FLOOR')
-  const [settlementCycle, setSettlementCycle] =
-    useState<FeeSettlementCycle>('WEEKLY')
   const [effectiveFrom, setEffectiveFrom] = useState('')
   /** 비우면 계속 적용. 프로모션처럼 기간 한정이면 넣는다 — 지나면 이전 정책으로 자동 복귀 */
   const [effectiveTo, setEffectiveTo] = useState('')
@@ -57,7 +54,6 @@ export function CreatePartnerFeePolicyDrawer({
     setFeeRateBps('70')
     setFixedFeeAmount('0')
     setRoundingRule('FLOOR')
-    setSettlementCycle('WEEKLY')
     setEffectiveFrom(toDateTimeInput(new Date()))
     setEffectiveTo('')
     setReason('')
@@ -72,7 +68,6 @@ export function CreatePartnerFeePolicyDrawer({
         feeRateBps: Number(feeRateBps),
         fixedFeeAmount: Number(fixedFeeAmount) || 0,
         roundingRule,
-        settlementCycle,
         effectiveFrom: new Date(effectiveFrom).toISOString(),
         effectiveTo: effectiveTo ? new Date(effectiveTo).toISOString() : null,
         reason: reason.trim(),
@@ -118,7 +113,7 @@ export function CreatePartnerFeePolicyDrawer({
       <AdminActionDrawer
         open={open}
         title="수수료 정책 등록"
-        description="요율은 %로 보여요. 입력은 내부 단위로 70이면 0.7%예요."
+        description="요율은 %로 보여요. 입력은 내부 단위로 70이면 0.7%예요. 정산 주기·기한은 「정산」 탭에서 정해요."
         onClose={onClose}
         footer={
           <div className="flex justify-end gap-2">
@@ -175,18 +170,6 @@ export function CreatePartnerFeePolicyDrawer({
               <option value="FLOOR">버림</option>
               <option value="ROUND">반올림</option>
               <option value="CEIL">올림</option>
-            </Select>
-          </FormField>
-          <FormField label="정산 주기">
-            <Select
-              value={settlementCycle}
-              onChange={(e) =>
-                setSettlementCycle(e.target.value as FeeSettlementCycle)
-              }
-            >
-              <option value="DAILY">일간</option>
-              <option value="WEEKLY">주간</option>
-              <option value="MONTHLY">월간</option>
             </Select>
           </FormField>
           <FormField label="적용 시작">

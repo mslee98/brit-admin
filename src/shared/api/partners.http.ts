@@ -16,6 +16,8 @@ import type {
   PartnerDashboard,
   PartnerExchangeListItem,
   PartnerExchangeSearchParams,
+  PartnerFeeAccrualListItem,
+  PartnerFeeAccrualSearchParams,
   PartnerFeePolicy,
   PartnerMember,
   PartnerSearchParams,
@@ -70,6 +72,22 @@ function buildExchangeQuery(params: PartnerExchangeSearchParams): string {
   if (params.status && params.status !== 'ALL') {
     sp.set('status', params.status)
   }
+  const q = sp.toString()
+  return q ? `?${q}` : ''
+}
+
+function buildFeeAccrualQuery(params: PartnerFeeAccrualSearchParams): string {
+  const sp = new URLSearchParams()
+  if (params.page) sp.set('page', String(params.page))
+  if (params.size) sp.set('size', String(params.size))
+  if (params.exchangeType && params.exchangeType !== 'ALL') {
+    sp.set('exchangeType', params.exchangeType)
+  }
+  if (params.status && params.status !== 'ALL') {
+    sp.set('status', params.status)
+  }
+  if (params.from) sp.set('from', params.from)
+  if (params.to) sp.set('to', params.to)
   const q = sp.toString()
   return q ? `?${q}` : ''
 }
@@ -158,6 +176,15 @@ export const partnersHttpApi = {
   listExchanges(partnerId: string, params: PartnerExchangeSearchParams = {}) {
     return httpRequest<PageResult<PartnerExchangeListItem>>(
       `/admin/partners/${partnerId}/exchanges${buildExchangeQuery(params)}`,
+    )
+  },
+
+  listFeeAccruals(
+    partnerId: string,
+    params: PartnerFeeAccrualSearchParams = {},
+  ) {
+    return httpRequest<PageResult<PartnerFeeAccrualListItem>>(
+      `/admin/partners/${partnerId}/fee-accruals${buildFeeAccrualQuery(params)}`,
     )
   },
 

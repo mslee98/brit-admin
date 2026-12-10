@@ -15,7 +15,8 @@ import type {
   PartnerRankingSort,
   SignalBound,
 } from '@/shared/types/dashboard'
-import type { FeeSettlementCycle } from '@/shared/types/partner'
+import { settlementCycleName } from '@/features/partners/lib/settlementCopy'
+import type { PartnerSettlementCycle } from '@/shared/types/partnerSettlement'
 
 /** 대시보드 화면 글자 — 원문 enum을 보여주지 않는다 */
 
@@ -150,6 +151,7 @@ const INTEGRITY_LABELS: Record<PartnerIntegrityCheckId, string> = {
   SHADOWED_POLICY: '다른 정책에 가려진 기간 한정 정책',
   LIMITED_ABOVE_CONTRACT: '계약보다 높은 기간 한정 정책',
   LIMITED_ENDING_SOON: '곧 끝나는 기간 한정 정책',
+  SETTLEMENT_POLICY_REVIEW: '정산 정책 확인 필요',
 }
 
 export function integrityCheckLabel(id: PartnerIntegrityCheckId): string {
@@ -193,19 +195,11 @@ export function isCountRank(rank: MemberTopRank): boolean {
   return rank === 'DISPUTE' || rank === 'CANCEL'
 }
 
+/** 업체 정산 정책 주기 (AD-7 B) — 업체 화면과 같은 글자 */
 export function settlementCycleLabel(
-  cycle: FeeSettlementCycle | null,
+  cycle: PartnerSettlementCycle | null,
 ): string {
-  switch (cycle) {
-    case 'DAILY':
-      return '매일'
-    case 'WEEKLY':
-      return '매주'
-    case 'MONTHLY':
-      return '매달'
-    case null:
-      return '정하지 않음'
-  }
+  return settlementCycleName(cycle)
 }
 
 // ───────────── 사유·결말 (M5) ─────────────

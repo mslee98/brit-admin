@@ -1,9 +1,11 @@
+import { formatCoinAmount } from '@/shared/lib/utils'
 import type {
   PartnerClientChangedField,
   PartnerClientEnvironment,
   PartnerClientProcessingModel,
   PartnerClientScopeCode,
   PartnerClientType,
+  PartnerFeeAccrualStatus,
   PartnerFeeTarget,
   PartnerMemberRole,
   PartnerStatus,
@@ -48,6 +50,19 @@ export const partnerLabels = {
   tabClients: '연동 키',
   tabExchanges: '전환',
   tabFees: '수수료',
+  tabAccruals: '수수료 내역',
+  tabSettlement: '정산',
+  accrualColStatement: '정산서',
+  accrualEmptyTitle: '수수료 발생 내역이 없어요',
+  accrualEmptyDescription: '충전·환전이 완료되면 정책에 따라 수수료가 쌓여요.',
+  accrualReadOnlyNotice:
+    '읽기 전용이에요. 수수료는 「정산」 탭의 정산서로 묶이고, 입금을 배분해 정산서를 다 채우면 정산됨으로 바뀌어요.',
+  accrualFilterStatus: '수수료 상태',
+  accrualColAccruedAt: '발생',
+  accrualColGross: '원금',
+  accrualColRate: '요율',
+  accrualColFee: '수수료',
+  accrualColSettledAt: '정산',
   exchangeEmptyTitle: '전환 내역이 없어요',
   exchangeEmptyDescription: '충전·환전이 발생하면 여기에 쌓여요.',
   exchangeColNumber: '전환 번호',
@@ -163,6 +178,46 @@ export function partnerExchangeStatusTone(
     default:
       return 'neutral'
   }
+}
+
+/** 수수료 발생 건 상태 — 미정산 / 정산 완료 / 무효 */
+export function partnerFeeAccrualStatusLabel(
+  status: PartnerFeeAccrualStatus | 'ALL',
+): string {
+  switch (status) {
+    case 'ACCRUED':
+      return '미정산'
+    case 'SETTLED':
+      return '정산 완료'
+    case 'VOID':
+      return '무효'
+    case 'ALL':
+      return '수수료 상태 전체'
+  }
+}
+
+export function partnerFeeAccrualStatusTone(
+  status: PartnerFeeAccrualStatus,
+): 'neutral' | 'warning' | 'success' {
+  switch (status) {
+    case 'ACCRUED':
+      return 'warning'
+    case 'SETTLED':
+      return 'success'
+    case 'VOID':
+      return 'neutral'
+  }
+}
+
+/** 요율 + 고정 수수료: 0.7% · 0.7% + 100 */
+export function formatFeeAccrualRate(
+  feeRateBps: number,
+  fixedFeeAmount: string,
+): string {
+  const rate = formatFeeRateBps(feeRateBps)
+  return fixedFeeAmount === '0'
+    ? rate
+    : `${rate} + ${formatCoinAmount(fixedFeeAmount)}`
 }
 
 /** 수수료 정책의 지금 상태 — 비활성 / 예정 / 적용 기간 / 종료 */

@@ -7,6 +7,7 @@ import { BanksPage } from '@/features/banks/BanksPage'
 import { PartnerDetailPage } from '@/features/partners/PartnerDetailPage'
 import { PartnersPage } from '@/features/partners/PartnersPage'
 import { ReconciliationDetailPage } from '@/features/partners/ReconciliationDetailPage'
+import { PartnerSettlementStatementPage } from '@/features/partners/PartnerSettlementStatementPage'
 import { ReconciliationsPage } from '@/features/partners/ReconciliationsPage'
 import { InboxPage } from '@/features/inbox/InboxPage'
 import { WorkbenchPage } from '@/features/workbench/WorkbenchPage'
@@ -102,6 +103,10 @@ export function AppRouter() {
           <Route
             path="partners/:partnerId/exchanges/:exchangeId/recon"
             element={<ReconciliationDetailPage />}
+          />
+          <Route
+            path="partners/:partnerId/settlements/:statementId"
+            element={<PartnerSettlementStatementPage />}
           />
           <Route path="partners/:partnerId" element={<PartnerDetailPage />} />
           <Route path="trades" element={<TradesPage />} />

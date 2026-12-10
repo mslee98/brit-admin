@@ -8,6 +8,7 @@ import type {
   CreatePartnerClientBody,
   CreatePartnerFeePolicyBody,
   PartnerExchangeSearchParams,
+  PartnerFeeAccrualSearchParams,
   PartnerSearchParams,
   ReconActionBody,
   ReconciliationSearchParams,
@@ -41,6 +42,10 @@ export const partnersApi = {
   listUserLinks: (partnerId: string) => impl().listUserLinks(partnerId),
   listExchanges: (partnerId: string, params?: PartnerExchangeSearchParams) =>
     impl().listExchanges(partnerId, params),
+  listFeeAccruals: (
+    partnerId: string,
+    params?: PartnerFeeAccrualSearchParams,
+  ) => impl().listFeeAccruals(partnerId, params),
   assignMember: (partnerId: string, body: AssignPartnerMemberBody) =>
     impl().assignMember(partnerId, body),
   reassignMember: (partnerId: string, body: AssignPartnerMemberBody) =>

@@ -597,6 +597,19 @@ function partnerIntegrity(): PartnerDashboardIntegrity {
       { id: 'CALC_MISMATCH', level: 'CRITICAL', count: 0, items: [] },
       { id: 'ZERO_RATE_CONTRACT', level: 'WARNING', count: 0, items: [] },
       { id: 'LIMITED_ABOVE_CONTRACT', level: 'WARNING', count: 0, items: [] },
+      {
+        id: 'SETTLEMENT_POLICY_REVIEW',
+        level: 'WARNING',
+        count: 1,
+        items: [
+          {
+            partnerId: 'p-0002',
+            partnerName: '비마켓',
+            target: null,
+            refIds: ['sp-2001'],
+          },
+        ],
+      },
     ],
   }
 }
@@ -675,15 +688,23 @@ function partnerJobs(): PartnerDashboardJobs {
 }
 
 function partnerReceivables(): PartnerDashboardReceivables {
-  const items = [
+  const items: PartnerDashboardReceivables['items'] = [
     {
       partnerId: 'p-0001',
       partnerName: '에이샵',
       accrued: '74200',
       count: 182,
       oldestAccruedAt: addDaysIso(-12),
+      unbilledAmount: '3200',
+      unbilledCount: 8,
+      currentDue: '41000',
+      priorDue: '30000',
+      totalDue: '71000',
+      overdueAmount: '30000',
+      earliestDueAt: addDaysIso(-2),
       settledTotal: '520000',
-      settlementCycle: 'WEEKLY' as const,
+      settlementCycle: 'DAILY',
+      requiresReview: false,
     },
     {
       partnerId: 'p-0002',
@@ -691,8 +712,16 @@ function partnerReceivables(): PartnerDashboardReceivables {
       accrued: '41800',
       count: 96,
       oldestAccruedAt: addDaysIso(-5),
+      unbilledAmount: '1800',
+      unbilledCount: 4,
+      currentDue: '40000',
+      priorDue: '0',
+      totalDue: '40000',
+      overdueAmount: '0',
+      earliestDueAt: addDaysIso(3),
       settledTotal: '210000',
-      settlementCycle: 'MONTHLY' as const,
+      settlementCycle: 'WEEKLY',
+      requiresReview: true,
     },
     {
       partnerId: 'p-0003',
@@ -700,15 +729,30 @@ function partnerReceivables(): PartnerDashboardReceivables {
       accrued: '16400',
       count: 40,
       oldestAccruedAt: addDaysIso(-2),
+      unbilledAmount: '16400',
+      unbilledCount: 40,
+      currentDue: '0',
+      priorDue: '0',
+      totalDue: '0',
+      overdueAmount: '0',
+      earliestDueAt: null,
       settledTotal: '0',
-      settlementCycle: null,
+      settlementCycle: 'MANUAL',
+      requiresReview: false,
     },
   ]
+  const sum = (pick: (i: (typeof items)[number]) => string) =>
+    String(items.reduce((acc, i) => acc + Number(pick(i)), 0))
   return {
     asOf: new Date().toISOString(),
     total: {
-      accrued: String(items.reduce((sum, i) => sum + Number(i.accrued), 0)),
-      count: items.reduce((sum, i) => sum + i.count, 0),
+      accrued: sum((i) => i.accrued),
+      count: items.reduce((acc, i) => acc + i.count, 0),
+      unbilledAmount: sum((i) => i.unbilledAmount),
+      currentDue: sum((i) => i.currentDue),
+      priorDue: sum((i) => i.priorDue),
+      totalDue: sum((i) => i.totalDue),
+      overdueAmount: sum((i) => i.overdueAmount),
     },
     items,
   }

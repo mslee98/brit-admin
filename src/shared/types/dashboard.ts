@@ -1,8 +1,8 @@
 import type {
-  FeeSettlementCycle,
   PartnerExchangeType,
   PartnerStatus,
 } from '@/shared/types/partner'
+import type { PartnerSettlementCycle } from '@/shared/types/partnerSettlement'
 
 /**
  * 어드민 대시보드 응답 — 계약 `brit-api/docs/p0/p0-admin-dashboard.md` (v0.7)
@@ -272,6 +272,7 @@ export type PartnerIntegrityCheckId =
   | 'ZERO_RATE_CONTRACT'
   | 'LIMITED_ABOVE_CONTRACT'
   | 'LIMITED_ENDING_SOON'
+  | 'SETTLEMENT_POLICY_REVIEW'
 
 export type DashboardCheckLevel = 'CRITICAL' | 'WARNING' | 'INFO'
 
@@ -335,17 +336,38 @@ export type PartnerDashboardRanking = PeriodMeta & {
   total: PartnerRankingFigures
 }
 
+/** P2 v0.9 (AD-7 B) — 정산서 전 미정산 / 이번 정산금 / 기존 미납 / 전체 미납 */
 export type PartnerDashboardReceivables = {
   asOf: string
-  total: { accrued: string; count: number }
+  total: {
+    accrued: string
+    count: number
+    unbilledAmount: string
+    currentDue: string
+    priorDue: string
+    totalDue: string
+    overdueAmount: string
+  }
   items: Array<{
     partnerId: string
     partnerName: string
+    /** ACCRUED 전체 (정산서에 들어갔지만 아직 정산 완료가 아닌 것 포함) */
     accrued: string
     count: number
     oldestAccruedAt: string | null
+    /** 아직 정산서에 없는 수수료 */
+    unbilledAmount: string
+    unbilledCount: number
+    /** 가장 최근 정산서의 남은 금액 */
+    currentDue: string
+    /** 그 전 정산서들의 남은 금액 */
+    priorDue: string
+    totalDue: string
+    overdueAmount: string
+    earliestDueAt: string | null
     settledTotal: string
-    settlementCycle: FeeSettlementCycle | null
+    settlementCycle: PartnerSettlementCycle | null
+    requiresReview: boolean
   }>
 }
 

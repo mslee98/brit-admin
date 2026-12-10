@@ -258,8 +258,6 @@ export type PartnerFeeTarget = 'CHARGE' | 'REDEEM' | 'ALL'
 
 export type FeeRoundingRule = 'FLOOR' | 'ROUND' | 'CEIL'
 
-export type FeeSettlementCycle = 'DAILY' | 'WEEKLY' | 'MONTHLY'
-
 export type PartnerFeePolicy = {
   id: string
   partnerId: string
@@ -267,9 +265,6 @@ export type PartnerFeePolicy = {
   feeRateBps: number
   fixedFeeAmount: string
   roundingRule: FeeRoundingRule
-  settlementCycle: FeeSettlementCycle
-  settlementWeekday: number | null
-  paymentDueDays: number
   effectiveFrom: string
   effectiveTo: string | null
   isActive: boolean
@@ -283,9 +278,7 @@ export type CreatePartnerFeePolicyBody = {
   feeRateBps: number
   fixedFeeAmount?: number
   roundingRule?: FeeRoundingRule
-  settlementCycle?: FeeSettlementCycle
-  settlementWeekday?: number | null
-  paymentDueDays?: number
+  /** 정산 주기·기한은 업체 정산 정책(AD-7 B)으로 옮겼다 */
   effectiveFrom: string
   effectiveTo?: string | null
   isActive?: boolean
@@ -322,6 +315,38 @@ export type PartnerExchangeListItem = {
 export type PartnerExchangeSearchParams = {
   exchangeType?: PartnerExchangeType | 'ALL'
   status?: PartnerExchangeStatus | 'ALL'
+  page?: number
+  size?: number
+}
+
+/** AD-7 A 수수료 발생 내역 — 정산(SETTLED)·무효(VOID) 전이는 아직 API가 없다 */
+export type PartnerFeeAccrualStatus = 'ACCRUED' | 'SETTLED' | 'VOID'
+
+export type PartnerFeeAccrualListItem = {
+  id: string
+  partnerExchangeId: string
+  feePolicyId: string
+  exchangeType: PartnerExchangeType
+  grossAmount: string
+  feeRateBps: number
+  fixedFeeAmount: string
+  percentageFeeAmount: string
+  totalFeeAmount: string
+  status: PartnerFeeAccrualStatus
+  accruedAt: string
+  settledAt: string | null
+  exchangeNumber: string | null
+  /** 지금 묶인 유효 정산서 (AD-7 B). 없으면 null */
+  statementId: string | null
+  statementNumber: string | null
+}
+
+/** `from` 이상 · `to` 미만 (`accruedAt`, ISO8601) */
+export type PartnerFeeAccrualSearchParams = {
+  exchangeType?: PartnerExchangeType | 'ALL'
+  status?: PartnerFeeAccrualStatus | 'ALL'
+  from?: string
+  to?: string
   page?: number
   size?: number
 }
