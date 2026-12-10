@@ -191,15 +191,18 @@
 
 ---
 
-#### AD-7 Fee Accrual 목록 · 정산 UI
+#### AD-7 Fee Accrual 목록 · 정산
 
 | | |
 |---|---|
-| **상태** | `[ ]` |
-| **현재** | Partner KPI `accruedFeeAmount` / `cumulativeFeeAmount`만 |
-| **필요 API** | Admin `GET …/fee-accruals` (포털 listAccruals 패턴) · (제품 확정 시) SETTLED 전이 mutation |
-| **Admin** | fees 탭 하위 또는 `accruals` 탭 · 기간·상태 필터 |
-| **완료 기준** | 미정산 건을 목록으로 보고 정책/Exchange로 추적 가능 |
+| **상태** | `[x]` — A 목록(2026-12-10) · **B 정산(2026-12-11)** 완료. 업체 포털 정산 화면·체인/은행 API 연동은 후속 |
+| **A 목록 (완료)** | API `GET /admin/partners/:partnerId/fee-accruals` — 포털 `listFeeAccruals`를 그대로 쓴다(같은 조건 `exchangeType`·`status`·`from` 이상/`to` 미만 `accruedAt`·`page`/`size`, 최신순). 업체 상세 **「수수료 내역」(`?tab=accruals`) 탭**: 발생일·유형·상태(미정산/정산 완료/무효) 필터, 발생·전환 번호(→ 거래 결과 확인 상세)·유형·원금·요율(+고정)·수수료·상태·정산 시각. 읽기 전용 안내 표시 |
+| **A 진입점** | KPI 「미정산 수수료」→ `?tab=accruals&status=ACCRUED` · 「오늘·누적 수수료」→ `?tab=accruals` · 요율 KPI는 그대로 수수료(정책) 탭 · 대시보드 감시 `CALC_MISMATCH`(발생 행 계산 불일치) → 수수료 내역 탭 |
+| **B 정산 (완료)** | 계약 `brit-api/docs/p0/p0-partner-admin-onboarding.md` §3.1. 업체 정산 정책(주기 매일 기본·매주·매달·N일·수동, 기준 시간, 입금 기한)이 수수료 정책의 정산 필드를 대체(이관 후 컬럼 제거, 값이 갈린 업체는 「확인 필요」). 기간마다 정산서 자동 생성(당기/이월 분리, 중복 방지) · 수동 생성. 입금(USDT·계좌이체, 수단별 필드·증빙 다중 첨부)은 정산서와 별도로 등록하고 배분해 부분·일괄 입금, 초과분은 미배분. 다 채우면 정산 완료 → 수수료 SETTLED |
+| **B 화면** | 업체 상세 **「정산」(`?tab=settlement`) 탭**: 정산 정책 카드+변경 Drawer · 정산서 목록(당기/이월·입금·남은 금액·기한 지남)+「정산서 만들기」 · 입금 목록+「입금 등록」 Drawer(배분 대상 다중 선택) · 입금 상세 Drawer(증빙·배분·이력). **정산서 상세** `/partners/:partnerId/settlements/:statementId`(항목·배분·이력). 수수료 내역 탭에 정산서 번호 열 |
+| **B 권한** | 정산서 무효 · 배분 취소 · 입금 확인 취소 · 반환 기록 = **SYS_ADMIN**(사유 필수, Drawer + danger 확인). 지우지 않고 상태·이력으로 남긴다 |
+| **B 대시보드** | 「받을 돈」 = 정산서 전 · 이번 정산금 · 기존 미납 · 전체 미납(+기한 지남). 감시 `SETTLEMENT_POLICY_REVIEW` → 정산 탭 |
+| **완료 기준** | ~~미정산 건을 목록으로 보고 정책/Exchange로 추적 가능~~(A) · ~~정산 처리 기록~~(B) |
 
 ---
 
