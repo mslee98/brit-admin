@@ -157,11 +157,19 @@
 
 | | |
 |---|---|
-| **상태** | `[ ]` |
-| **경로** | `/` (현재 `/users` redirect 대체) |
-| **필요 API** | `GET /admin/ops-dashboard` (아래 §5.1) |
-| **구성** | (1) 오늘/7일 매칭·완료 금액 KPI (2) AD-2 처리 큐 카드 (3) 진행 거래 TOP N (4) 업체 오늘 전환·미정산 요약 |
+| **상태** | `[x]` **대체 완료** (2026-12-10 확인) — 한 페이지 홈 대신 역할별 홈 + 회원 대시보드 + Workbench로 나눠 채워졌다 |
+| **경로** | `/` → 리더·SYS_ADMIN은 `/dashboard/partners`, 그 외는 `/workbench` (`homePath`) · 숫자는 `/dashboard/members`(기본 기간 `DAY`) |
+| **필요 API** | ~~`GET /admin/ops-dashboard`~~ 만들지 않음 → `admin/dashboards/members/{summary,live,top,…}` · `admin/ops-summary` |
 | **완료 기준** | 로그인 직후 홈에서 숫자·큐만으로 우선 업무를 고를 수 있음 |
+
+| 원래 구성 | 지금 어디서 보나 | 판정 |
+|---|---|---|
+| (1) 오늘/7일 매칭·완료 금액 KPI | 회원 대시보드 KPI(`summary` · 일/주 · 이전 기간 비교) | ✅ |
+| (2) AD-2 처리 큐 카드 | Workbench 통합 큐 · Header 위험 지표(미배정 분쟁 · 결과 확인 대기) | ✅ |
+| (3) 진행 거래 TOP N | 회원 대시보드 실시간(`live`: 단계별 진행 건수 · 입금 시간 초과 · 분쟁 · 30분 넘은 전송 → 거래 상세 링크) · 거래 목록 | ✅ 건수·막힌 건 중심. 「최근 진행 10건 목록」 자체는 없음(필요 시 거래 목록 필터로 충분) |
+| (4) 업체 오늘 전환·미정산 요약 | 업체 대시보드 KPI(`summary`, `partnerId` 없이 전체) · 미정산(`receivables`) | ✅ (리더·SYS_ADMIN) |
+
+**권한 불일치 (2026-12-10 · 의도 아님 · 후속):** 업체 대시보드는 Admin 화면에서 리더·SYS_ADMIN만 열 수 있지만(`canViewPartnerDashboard`), API(`admin/dashboards/partners/*`)는 `@Roles(ADMIN, SYS_ADMIN)`라 일반 ADMIN도 직접 호출하면 받을 수 있다. 의도한 설계가 아니므로 API 권한을 화면(리더·SYS_ADMIN)과 맞춰야 한다. 아직 고치지 않았다.
 
 ---
 
@@ -169,11 +177,17 @@
 
 | | |
 |---|---|
-| **상태** | `[ ]` |
-| **경로** | `/partners` 상단 또는 `/partners/ops` |
-| **지표** | 오늘 CHARGE/REDEEM 합 · 미정산 TOP · 대사 대기 · Job 이상 |
-| **필요 API** | `GET /admin/partners/ops-metrics` |
+| **상태** | `[x]` **대체 완료** (2026-12-10 확인) — 업체 대시보드(`/dashboard/partners`)가 채움. **Job 이상만 AD-8로 이관** |
+| **경로** | `/dashboard/partners` |
+| **필요 API** | ~~`GET /admin/partners/ops-metrics`~~ 만들지 않음 → `admin/dashboards/partners/{summary,receivables,ranking,integrity}` |
 | **완료 기준** | 단건 상세에 들어가지 않고도 이상 업체를 고를 수 있음 |
+
+| 원래 지표 | 지금 어디서 보나 | 판정 |
+|---|---|---|
+| 오늘 CHARGE/REDEEM 합 | 업체 KPI `exchanges.CHARGE/REDEEM.completedAmount` (기간 `DAY`) | ✅ |
+| 미정산 TOP | 미정산 섹션(업체별 적립액 · 가장 오래된 적립 시각 · 정산 주기) | ✅ |
+| 대사 대기 | 순위표 `reconciliationRequired`(업체별 건수·금액) · 실패 건수 · Header 「결과 확인 대기」 | ✅ |
+| Job 이상 | 없음 — 지급 job `FAILED`·`MANUAL_REVIEW`·`PAUSED`, `JOB_TYPE_MISMATCH` 집계·알림 | ❌ → **AD-8**로 이관 |
 
 ---
 
@@ -196,6 +210,7 @@
 | **상태** | `[~]` (2026-11-26) — 계좌·대사 deep-link·이벤트 추가. Job 이상 이벤트는 잔여 |
 | **현재** | `resolveNotificationPath`: eventType + actionPath 매핑 · 미지원 시 toast |
 | **추가 이벤트 (Admin 수신)** | ~~`BANK_ACCOUNT_CHANGE_REQUESTED`~~ · ~~`PARTNER_RECON_REQUIRED`~~ · `PARTNER_EXCHANGE_JOB_ABNORMAL`(잔여) |
+| **AD-6에서 이관 (2026-12-10)** | 업체 대시보드에 「Job 이상」 지표 없음 — 지급 job `FAILED` · `MANUAL_REVIEW` · `PAUSED` 오래 머무름 · `JOB_TYPE_MISMATCH`(TQ-4) 건수를 업체별로 보여 주고, 생길 때 알림을 보낸다 |
 | **deep-link** | 사용자 계좌 탭 · recon 상세 · partner exchanges |
 | **완료 기준** | 벨 클릭 시 해당 워크벤치로 이동 (실시간 push는 AD-11) |
 
@@ -208,7 +223,7 @@
 | | |
 |---|---|
 | **상태** | `[ ]` |
-| **단기** | ops-dashboard의 진행 목록 5–10s 폴링 |
+| **단기** | 회원 대시보드 `live` 섹션 짧은 폴링 (ops-dashboard는 만들지 않음 · AD-5) |
 | **중기** | Admin WS/SSE: `trade.updated`, `matching.*` |
 | **화면** | 홈 임베드 또는 `/matching-live` — 상태 칩·금액·당사자 마스킹·Trade 상세 링크 |
 
@@ -302,6 +317,8 @@
 
 ### 5.1 `GET /admin/ops-dashboard`
 
+> **만들지 않음 (2026-12-10).** AD-5는 회원 대시보드 API(`admin/dashboards/members/*`)와 `ops-summary`로 대체했다. 아래는 당시 초안 기록이다.
+
 운영 홈용. `ops-summary`를 확장하거나 별도 엔드포인트.
 
 ```ts
@@ -393,6 +410,8 @@ type AdminUserPartnerLink = {
 
 ### 5.6 `GET /admin/partners/ops-metrics` (AD-6)
 
+> **만들지 않음 (2026-12-10).** AD-6은 업체 대시보드 API(`admin/dashboards/partners/*`)로 대체했다. Job 이상은 AD-8. 아래는 당시 초안 기록이다.
+
 ```ts
 type PartnerOpsMetrics = {
   updatedAt: string
@@ -449,10 +468,10 @@ type PartnerOpsMetrics = {
 ```text
 AD-1 계좌 변경 ──┬── AD-2 KPI
                  └── AD-8 알림(계좌)
-AD-3 Exchange 목록 ── AD-7 Accrual · AD-6 전역 업체
+AD-3 Exchange 목록 ── AD-7 Accrual · ~~AD-6 전역 업체~~(대시보드로 대체)
 AD-4 연결 실연동
-AD-5 홈 대시보드 (AD-2 필드 + 신규 집계)
-AD-9/11 실시간 (AD-5 안정 후)
+~~AD-5 홈 대시보드~~ (회원·업체 대시보드 + Workbench로 대체)
+AD-9/11 실시간 (대시보드 live 안정 후)
 API-CS ── AD-CS (Inquiry Workbench) ── FE-CS-3 (소비자)
 ```
 
