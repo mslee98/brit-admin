@@ -349,6 +349,42 @@ export type PartnerDashboardReceivables = {
   }>
 }
 
+/** 업체 지급 작업 이상 (P9 · AD-8) — 지금 기준 */
+export type PartnerJobAbnormalKind =
+  | 'FAILED'
+  | 'MANUAL_REVIEW'
+  | 'RETRYING'
+  | 'PAUSED'
+
+export type PartnerJobAbnormalCounts = {
+  failed: number
+  manualReview: number
+  retrying: number
+  paused: number
+}
+
+export type PartnerJobAbnormalRef = {
+  exchangeId: string
+  jobId: string
+  kind: PartnerJobAbnormalKind
+  lastErrorCode: string | null
+  attemptCount: number
+  since: string
+}
+
+export type PartnerDashboardJobs = {
+  asOf: string
+  total: PartnerJobAbnormalCounts
+  items: Array<
+    PartnerJobAbnormalCounts & {
+      partnerId: string
+      partnerName: string
+      oldestSince: string
+      refs: PartnerJobAbnormalRef[]
+    }
+  >
+}
+
 export type PartnerSeriesItem = {
   key: string
   feeCharge: string

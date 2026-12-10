@@ -169,7 +169,7 @@
 | (3) 진행 거래 TOP N | 회원 대시보드 실시간(`live`: 단계별 진행 건수 · 입금 시간 초과 · 분쟁 · 30분 넘은 전송 → 거래 상세 링크) · 거래 목록 | ✅ 건수·막힌 건 중심. 「최근 진행 10건 목록」 자체는 없음(필요 시 거래 목록 필터로 충분) |
 | (4) 업체 오늘 전환·미정산 요약 | 업체 대시보드 KPI(`summary`, `partnerId` 없이 전체) · 미정산(`receivables`) | ✅ (리더·SYS_ADMIN) |
 
-**권한 불일치 (2026-12-10 · 의도 아님 · 후속):** 업체 대시보드는 Admin 화면에서 리더·SYS_ADMIN만 열 수 있지만(`canViewPartnerDashboard`), API(`admin/dashboards/partners/*`)는 `@Roles(ADMIN, SYS_ADMIN)`라 일반 ADMIN도 직접 호출하면 받을 수 있다. 의도한 설계가 아니므로 API 권한을 화면(리더·SYS_ADMIN)과 맞춰야 한다. 아직 고치지 않았다.
+**권한 확인 (2026-12-10 정정):** 업체 대시보드는 화면(`canViewPartnerDashboard`)과 API 모두 리더·SYS_ADMIN만 허용한다. API는 컨트롤러 `@Roles(ADMIN, SYS_ADMIN)`에 더해 엔드포인트마다 `assertIsLeaderOrSysAdmin`으로 막는다. 처음 확인 때 `@Roles`만 보고 「일반 ADMIN에게 열려 있다」고 적었던 것은 잘못이었다 — 불일치 없음.
 
 ---
 
@@ -207,10 +207,11 @@
 
 | | |
 |---|---|
-| **상태** | `[~]` (2026-11-26) — 계좌·대사 deep-link·이벤트 추가. Job 이상 이벤트는 잔여 |
+| **상태** | `[x]` (2026-12-10) — 계좌·대사(2026-11-26)에 이어 **지급 작업 이상** 알림·업체 대시보드 지표 완료 |
 | **현재** | `resolveNotificationPath`: eventType + actionPath 매핑 · 미지원 시 toast |
-| **추가 이벤트 (Admin 수신)** | ~~`BANK_ACCOUNT_CHANGE_REQUESTED`~~ · ~~`PARTNER_RECON_REQUIRED`~~ · `PARTNER_EXCHANGE_JOB_ABNORMAL`(잔여) |
-| **AD-6에서 이관 (2026-12-10)** | 업체 대시보드에 「Job 이상」 지표 없음 — 지급 job `FAILED` · `MANUAL_REVIEW` · `PAUSED` 오래 머무름 · `JOB_TYPE_MISMATCH`(TQ-4) 건수를 업체별로 보여 주고, 생길 때 알림을 보낸다 |
+| **추가 이벤트 (Admin 수신)** | ~~`BANK_ACCOUNT_CHANGE_REQUESTED`~~ · ~~`PARTNER_RECON_REQUIRED`~~ · ~~`PARTNER_EXCHANGE_JOB_ABNORMAL`~~ |
+| **지급 작업 이상 알림** | 워커가 보낸다. ① 작업·거래 종류 불일치로 job `FAILED`(`JOB_TYPE_MISMATCH`) ② 직전 시도도 예외였는데 3번째 이상 시도에서 또 예외(`WORKER_EXCEPTION` — 이 경로는 대사 전환을 타지 않아 알림이 없으면 조용히 반복된다). 사건 키가 (유형, 거래)라 한 거래는 한 번만 알린다. 본문은 사유별 문구 · `payload { partnerId, jobId, reason }` · 이동은 거래 결과 확인 상세 |
+| **업체 대시보드 「지급 작업 이상」 (AD-6에서 이관)** | `GET /admin/dashboards/partners/jobs`(P9, 지금 기준) — 끝나지 않은 거래의 job만 업체별로 멈춤(`FAILED`) · 업체 결과 확인 대기(`MANUAL_REVIEW`) · 오류 반복(최근 시도가 `WORKER_EXCEPTION`이고 3회 이상) · 긴급 중단 보류(`PAUSED`) 건수 + 오래된 순 최대 20건. 화면 ⑨ 섹션, 행을 누르면 손댈 작업 중 가장 오래된 거래 결과 확인 상세로 |
 | **deep-link** | 사용자 계좌 탭 · recon 상세 · partner exchanges |
 | **완료 기준** | 벨 클릭 시 해당 워크벤치로 이동 (실시간 push는 AD-11) |
 
@@ -430,7 +431,7 @@ type PartnerOpsMetrics = {
 |---|---|---|---|
 | `BANK_ACCOUNT_CHANGE_REQUESTED` | ADMIN | USER / bankAccountId | `/users/:userId?tab=accountReview` |
 | `PARTNER_RECON_REQUIRED` | ADMIN | PARTNER_EXCHANGE | `/partners/:pid/exchanges/:eid/recon` |
-| `PARTNER_EXCHANGE_JOB_ABNORMAL` | ADMIN | PARTNER_EXCHANGE 또는 JOB | partner exchanges / recon |
+| `PARTNER_EXCHANGE_JOB_ABNORMAL` | ADMIN | PARTNER_EXCHANGE (거래당 1건) | `/partners/:pid/exchanges/:eid/recon` |
 
 기존 `USER_REGISTRATION_REQUESTED` 경로는 유지.
 

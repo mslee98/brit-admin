@@ -24,7 +24,8 @@ export function resolveNotificationPath(
         return `/users/${encodeURIComponent(referenceId)}?tab=accountReview`
       }
       return '/users/bank-changes'
-    case 'PARTNER_RECON_REQUIRED': {
+    case 'PARTNER_RECON_REQUIRED':
+    case 'PARTNER_EXCHANGE_JOB_ABNORMAL': {
       const partnerId =
         typeof item.payload?.partnerId === 'string'
           ? item.payload.partnerId

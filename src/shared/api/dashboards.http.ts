@@ -10,6 +10,7 @@ import type {
   MemberDashboardTop,
   MemberTopRank,
   PartnerDashboardIntegrity,
+  PartnerDashboardJobs,
   PartnerDashboardLimitedPolicies,
   PartnerDashboardRanking,
   PartnerDashboardReceivables,
@@ -96,6 +97,10 @@ export const dashboardsHttpApi = {
 
   getPartnerReceivables() {
     return httpRequest<PartnerDashboardReceivables>(`${PARTNERS}/receivables`)
+  },
+
+  getPartnerJobs() {
+    return httpRequest<PartnerDashboardJobs>(`${PARTNERS}/jobs`)
   },
 
   getPartnerSeries(params: DashboardSeriesParams & { partnerId?: string }) {

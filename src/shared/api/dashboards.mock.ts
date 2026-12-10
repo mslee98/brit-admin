@@ -22,6 +22,7 @@ import type {
   MemberHealthSignal,
   MemberTopRank,
   PartnerDashboardIntegrity,
+  PartnerDashboardJobs,
   PartnerDashboardLimitedPolicies,
   PartnerDashboardRanking,
   PartnerDashboardReceivables,
@@ -36,7 +37,7 @@ import type {
  * 대시보드 mock — 기간·날짜마다 다른 값이 나오도록 시드 난수를 쓴다 (같은 기간은 늘 같은 값).
  *
  * 영역별 오류 확인: 주소에 `?mockFail=summary,ranking`처럼 API 이름을 붙이면 그 요청만 실패한다.
- * 이름: summary · live · health · breakdowns · series · top · integrity · receivables · ranking · limited
+ * 이름: summary · live · health · breakdowns · series · top · integrity · receivables · jobs · ranking · limited
  */
 
 function failIfRequested(name: string) {
@@ -600,6 +601,79 @@ function partnerIntegrity(): PartnerDashboardIntegrity {
   }
 }
 
+function partnerJobs(): PartnerDashboardJobs {
+  const hoursAgo = (hours: number) =>
+    new Date(Date.now() - hours * 60 * 60 * 1000).toISOString()
+  return {
+    asOf: new Date().toISOString(),
+    total: { failed: 1, manualReview: 1, retrying: 1, paused: 2 },
+    items: [
+      {
+        partnerId: 'p-0002',
+        partnerName: '비마켓',
+        failed: 1,
+        manualReview: 1,
+        retrying: 1,
+        paused: 0,
+        oldestSince: hoursAgo(26),
+        refs: [
+          {
+            exchangeId: 'ex-mock-0101',
+            jobId: 'job-mock-0101',
+            kind: 'FAILED',
+            lastErrorCode: 'JOB_TYPE_MISMATCH',
+            attemptCount: 1,
+            since: hoursAgo(26),
+          },
+          {
+            exchangeId: 'ex-mock-0102',
+            jobId: 'job-mock-0102',
+            kind: 'MANUAL_REVIEW',
+            lastErrorCode: 'RECONCILIATION_REQUIRED',
+            attemptCount: 21,
+            since: hoursAgo(5),
+          },
+          {
+            exchangeId: 'ex-mock-0103',
+            jobId: 'job-mock-0103',
+            kind: 'RETRYING',
+            lastErrorCode: 'WORKER_EXCEPTION',
+            attemptCount: 4,
+            since: hoursAgo(1),
+          },
+        ],
+      },
+      {
+        partnerId: 'p-0003',
+        partnerName: '씨스토어',
+        failed: 0,
+        manualReview: 0,
+        retrying: 0,
+        paused: 2,
+        oldestSince: hoursAgo(3),
+        refs: [
+          {
+            exchangeId: 'ex-mock-0201',
+            jobId: 'job-mock-0201',
+            kind: 'PAUSED',
+            lastErrorCode: 'OUTBOUND_MUTATION_PAUSED',
+            attemptCount: 1,
+            since: hoursAgo(3),
+          },
+          {
+            exchangeId: 'ex-mock-0202',
+            jobId: 'job-mock-0202',
+            kind: 'PAUSED',
+            lastErrorCode: 'OUTBOUND_MUTATION_PAUSED',
+            attemptCount: 1,
+            since: hoursAgo(2),
+          },
+        ],
+      },
+    ],
+  }
+}
+
 function partnerReceivables(): PartnerDashboardReceivables {
   const items = [
     {
@@ -833,6 +907,7 @@ export const dashboardsMockApi = {
     run('summary', () => partnerSummary(params)),
   getPartnerIntegrity: () => run('integrity', partnerIntegrity),
   getPartnerReceivables: () => run('receivables', partnerReceivables),
+  getPartnerJobs: () => run('jobs', partnerJobs),
   getPartnerSeries: (params: DashboardSeriesParams & { partnerId?: string }) =>
     run('series', () => partnerSeries(params)),
   getPartnerRanking: (

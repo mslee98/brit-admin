@@ -11,6 +11,7 @@ import type {
   MemberHealthSignalId,
   MemberTopRank,
   PartnerIntegrityCheckId,
+  PartnerJobAbnormalKind,
   PartnerRankingSort,
   SignalBound,
 } from '@/shared/types/dashboard'
@@ -153,6 +154,19 @@ const INTEGRITY_LABELS: Record<PartnerIntegrityCheckId, string> = {
 
 export function integrityCheckLabel(id: PartnerIntegrityCheckId): string {
   return INTEGRITY_LABELS[id]
+}
+
+// ───────────── 지급 작업 이상 (AD-8) ─────────────
+
+const JOB_ABNORMAL_LABELS: Record<PartnerJobAbnormalKind, string> = {
+  FAILED: '멈춤',
+  MANUAL_REVIEW: '업체 결과 확인 대기',
+  RETRYING: '오류 반복',
+  PAUSED: '긴급 중단 보류',
+}
+
+export function jobAbnormalKindLabel(kind: PartnerJobAbnormalKind): string {
+  return JOB_ABNORMAL_LABELS[kind]
 }
 
 // ───────────── 정렬·순위 ─────────────

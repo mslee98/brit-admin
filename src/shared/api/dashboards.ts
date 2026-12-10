@@ -10,7 +10,7 @@ import type {
 
 const impl = () => (mockApiEnabled() ? dashboardsMockApi : dashboardsHttpApi)
 
-/** 어드민 대시보드 (회원 M1~M6 · 업체 P1~P7) — 읽기 전용 집계 */
+/** 어드민 대시보드 (회원 M1~M6 · 업체 P1~P7·P9) — 읽기 전용 집계 */
 export const dashboardsApi = {
   getMemberSummary: (params: DashboardPeriodParams) =>
     impl().getMemberSummary(params),
@@ -28,6 +28,7 @@ export const dashboardsApi = {
     impl().getPartnerSummary(params),
   getPartnerIntegrity: () => impl().getPartnerIntegrity(),
   getPartnerReceivables: () => impl().getPartnerReceivables(),
+  getPartnerJobs: () => impl().getPartnerJobs(),
   getPartnerSeries: (params: DashboardSeriesParams & { partnerId?: string }) =>
     impl().getPartnerSeries(params),
   getPartnerRanking: (

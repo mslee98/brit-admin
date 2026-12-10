@@ -26,6 +26,14 @@ export function usePartnerReceivables() {
   })
 }
 
+export function usePartnerJobs() {
+  return useQuery({
+    queryKey: [...root, 'jobs'],
+    queryFn: () => dashboardsApi.getPartnerJobs(),
+    ...dashboardQueryOptions,
+  })
+}
+
 export function usePartnerIntegrity() {
   return useQuery({
     queryKey: [...root, 'integrity'],
