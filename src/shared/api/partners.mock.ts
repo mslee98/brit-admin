@@ -14,6 +14,10 @@ import type {
   Partner,
   PartnerClient,
   PartnerClientIssued,
+  PartnerClientUpdated,
+  PartnerWebhookRetryResult,
+  PartnerWebhookTestResult,
+  PartnerClientInFlight,
   PartnerDashboard,
   PartnerFeePolicy,
   PartnerMember,
@@ -454,6 +458,8 @@ export const partnersMockApi = {
       environment: body.environment,
       name: body.name.trim(),
       webhookUrl: body.webhookUrl?.trim() || null,
+      processingModel: 'LEGACY_CONFIRM',
+      operationsBaseUrl: null,
       status: 'ACTIVE',
       scopes: body.scopes,
       origins: body.origins ?? [],
@@ -493,12 +499,124 @@ export const partnersMockApi = {
         body.webhookUrl !== undefined
           ? body.webhookUrl?.trim() || null
           : current.webhookUrl,
+      processingModel: body.processingModel ?? current.processingModel,
+      operationsBaseUrl:
+        body.operationsBaseUrl !== undefined
+          ? body.operationsBaseUrl?.trim() || null
+          : current.operationsBaseUrl,
       scopes: body.scopes ?? current.scopes,
       origins: body.origins ?? current.origins,
       updatedAt: now(),
     }
     clients = clients.map((c) => (c.id === partnerClientId ? updated : c))
-    return updated
+
+    const sameSet = (a: string[], b: string[]) =>
+      a.length === b.length && b.every((v) => a.includes(v))
+    const changedFields: PartnerClientUpdated['changeSummary']['changedFields'] =
+      []
+    if (current.name !== updated.name) changedFields.push('name')
+    if (current.webhookUrl !== updated.webhookUrl) changedFields.push('webhookUrl')
+    if (current.processingModel !== updated.processingModel)
+      changedFields.push('processingModel')
+    if (current.operationsBaseUrl !== updated.operationsBaseUrl)
+      changedFields.push('operationsBaseUrl')
+    if (!sameSet(current.scopes, updated.scopes)) changedFields.push('scopes')
+    if (!sameSet(current.origins, updated.origins)) changedFields.push('origins')
+    const becameOps =
+      updated.processingModel === 'BRIT_OPERATIONS' &&
+      current.processingModel !== 'BRIT_OPERATIONS'
+    const issueOps = body.issueOperationsSigningSecret === true || becameOps
+    const issueWebhook =
+      body.issueWebhookSecret === true ||
+      (Boolean(updated.webhookUrl) && !current.webhookUrl)
+    const issuedSecrets: PartnerClientUpdated['changeSummary']['issuedSecrets'] =
+      []
+    if (issueOps) issuedSecrets.push('OPERATIONS_SIGNING_SECRET')
+    if (issueWebhook) issuedSecrets.push('WEBHOOK_SECRET')
+    const notices: string[] = []
+    if (changedFields.length === 0 && issuedSecrets.length === 0) {
+      notices.push('바뀐 값이 없어요.')
+    }
+    if (changedFields.includes('webhookUrl') && updated.webhookUrl) {
+      notices.push('(샘플) 대기 중이던 Webhook 0건을 새 주소로 보내요.')
+    }
+
+    return {
+      ...updated,
+      apiSecretPlaintext: null,
+      operationsSigningSecretPlaintext: issueOps
+        ? `brt_mock_${crypto.randomUUID()}`
+        : null,
+      webhookSecretPlaintext: issueWebhook
+        ? `brt_mock_${crypto.randomUUID()}`
+        : null,
+      changeSummary: {
+        changedFields,
+        webhookDeliveriesRedirected: 0,
+        webhookDeliveriesSkipped: 0,
+        issuedSecrets,
+        notices,
+      },
+    } satisfies PartnerClientUpdated
+  },
+
+  async getClientInFlight(
+    partnerId: string,
+    partnerClientId: string,
+  ): Promise<PartnerClientInFlight> {
+    await delay()
+    const client = clients.find(
+      (c) => c.id === partnerClientId && c.partnerId === partnerId,
+    )
+    if (!client) {
+      throw new ApiError({
+        statusCode: 404,
+        code: 'PARTNER_CLIENT_NOT_FOUND',
+        message: '업체 Client를 찾을 수 없어요.',
+      })
+    }
+    return {
+      partnerClientId,
+      checkedAt: new Date().toISOString(),
+      inFlightExchangeCount: 0,
+      reconciliationRequiredCount: 0,
+      processingPaymentIntentCount: 0,
+      pendingWebhookDeliveryCount: 0,
+      failedWebhookDeliveryCount: 0,
+      readyToSwitchOperations: true,
+      notices: [],
+      message: '(샘플) 진행 중인 거래가 없어요. 지금 연동 주소를 바꿔도 돼요.',
+    }
+  },
+
+  async testClientWebhook(
+    partnerId: string,
+    partnerClientId: string,
+  ): Promise<PartnerWebhookTestResult> {
+    await delay()
+    const client = clients.find(
+      (c) => c.id === partnerClientId && c.partnerId === partnerId,
+    )
+    if (!client?.webhookUrl) {
+      throw new ApiError({
+        statusCode: 400,
+        code: 'PARTNER_WEBHOOK_URL_NOT_CONFIGURED',
+        message:
+          '업체 Client에 Webhook URL이 없어요. 먼저 Webhook URL을 등록해 주세요.',
+      })
+    }
+    return {
+      ok: true,
+      eventId: crypto.randomUUID(),
+      destinationUrl: client.webhookUrl,
+      httpStatus: 200,
+      durationMs: 120,
+      keyId: 'mock-key',
+      sentPreviousSignature: false,
+      errorCode: null,
+      responseSnippet: null,
+      message: '(샘플) 업체 서버가 200로 응답했어요. 알림을 받을 준비가 됐어요.',
+    }
   },
 
   async rotateClientSecret(
@@ -691,6 +809,14 @@ export const partnersMockApi = {
     _body: ReconActionBody = {},
   ) {
     await delay()
-    return { id: deliveryId, status: 'PENDING' }
+    const result: PartnerWebhookRetryResult = {
+      id: deliveryId,
+      status: 'PENDING',
+      destinationUrl: 'https://shop.example/webhooks/brit',
+      previousDestinationUrl: null,
+      remainingAttempts: 1,
+      message: '(샘플) 현재 Webhook URL로 곧 다시 보내요. (최대 1회 시도)',
+    }
+    return result
   },
 }

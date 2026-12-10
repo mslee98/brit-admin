@@ -1,5 +1,7 @@
 import type {
+  PartnerClientChangedField,
   PartnerClientEnvironment,
+  PartnerClientProcessingModel,
   PartnerClientScopeCode,
   PartnerClientType,
   PartnerFeeTarget,
@@ -92,6 +94,12 @@ export const partnerLabels = {
   clientColScopes: '권한',
   clientColActions: '작업',
   clientRotateSecret: '비밀키 재발급',
+  clientEdit: '수정',
+  clientWebhookTest: '알림 테스트',
+  clientEditTitle: '연동 설정 수정',
+  clientEditDescription:
+    '업체 도메인 이전·알림 주소 변경 때 쓰세요. 바뀐 값만 저장돼요.',
+  clientUpdatedTitle: '연동 설정을 바꿨어요',
   clientRevoke: '폐기',
   clientNotice:
     '연동 ID는 SDK에 넣고, 비밀키 원문은 발급·재발급 시에만 한 번 보여요.',
@@ -196,6 +204,40 @@ export function partnerClientEnvironmentLabel(
     case 'PRODUCTION':
       return '운영'
   }
+}
+
+export function partnerClientProcessingModelLabel(
+  model: PartnerClientProcessingModel,
+): string {
+  switch (model) {
+    case 'LEGACY_CONFIRM':
+      return '업체가 결과 확정 (confirm 호출)'
+    case 'BRIT_OPERATIONS':
+      return 'Brit이 업체 서버 호출 (Operations)'
+  }
+}
+
+export function partnerClientFieldLabel(field: PartnerClientChangedField): string {
+  switch (field) {
+    case 'name':
+      return '이름'
+    case 'webhookUrl':
+      return '알림 URL'
+    case 'processingModel':
+      return '처리 방식'
+    case 'operationsBaseUrl':
+      return 'Operations URL'
+    case 'scopes':
+      return '권한'
+    case 'origins':
+      return '허용 도메인'
+  }
+}
+
+export function partnerClientSecretKindLabel(
+  kind: 'OPERATIONS_SIGNING_SECRET' | 'WEBHOOK_SECRET',
+): string {
+  return kind === 'WEBHOOK_SECRET' ? '알림 서명 키' : 'Operations 서명 키'
 }
 
 export function partnerClientTypeLabel(type: PartnerClientType): string {

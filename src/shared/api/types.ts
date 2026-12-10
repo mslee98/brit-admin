@@ -32,7 +32,23 @@ export class ApiError extends Error {
   }
 }
 
+/** 응답이 늦어 결과를 모르는 상태. 실패로 단정하지 말고 상태를 다시 조회한다. */
+export const REQUEST_TIMEOUT_CODE = 'REQUEST_TIMEOUT'
+/** 서버에 닿지 못함(오프라인·CORS·DNS 등). */
+export const NETWORK_ERROR_CODE = 'NETWORK_ERROR'
+
+export const CODE_MESSAGES_FALLBACK = {
+  REQUEST_TIMEOUT:
+    '응답이 늦어요. 요청이 처리됐을 수 있으니 화면을 새로 불러온 뒤 결과를 확인해 주세요.',
+  NETWORK_ERROR: '서버에 연결하지 못했어요. 네트워크를 확인하고 다시 시도해 주세요.',
+} as const
+
+export function isRequestTimeoutError(error: unknown): boolean {
+  return error instanceof ApiError && error.code === REQUEST_TIMEOUT_CODE
+}
+
 const CODE_MESSAGES: Record<string, string> = {
+  ...CODE_MESSAGES_FALLBACK,
   UNAUTHORIZED: '로그인이 필요하거나 로그인이 만료됐어요.',
   FORBIDDEN: '권한이 없어요.',
   DASHBOARD_INVALID_PERIOD: '볼 수 없는 기간이에요. 미래 날짜인지 확인해 주세요.',

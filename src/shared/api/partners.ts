@@ -65,6 +65,10 @@ export const partnersApi = {
     partnerClientId: string,
     reason: string,
   ) => impl().rotateClientSecret(partnerId, partnerClientId, reason),
+  getClientInFlight: (partnerId: string, partnerClientId: string) =>
+    impl().getClientInFlight(partnerId, partnerClientId),
+  testClientWebhook: (partnerId: string, partnerClientId: string) =>
+    impl().testClientWebhook(partnerId, partnerClientId),
   revokeClient: (
     partnerId: string,
     partnerClientId: string,

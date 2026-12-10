@@ -9,6 +9,10 @@ import type {
   Partner,
   PartnerClient,
   PartnerClientIssued,
+  PartnerClientUpdated,
+  PartnerWebhookRetryResult,
+  PartnerWebhookTestResult,
+  PartnerClientInFlight,
   PartnerDashboard,
   PartnerExchangeListItem,
   PartnerExchangeSearchParams,
@@ -223,12 +227,25 @@ export const partnersHttpApi = {
     partnerClientId: string,
     body: UpdatePartnerClientBody,
   ) {
-    return httpRequest<PartnerClient>(
+    return httpRequest<PartnerClientUpdated>(
       `/admin/partners/${partnerId}/clients/${partnerClientId}`,
       {
         method: 'PATCH',
         body,
       },
+    )
+  },
+
+  getClientInFlight(partnerId: string, partnerClientId: string) {
+    return httpRequest<PartnerClientInFlight>(
+      `/admin/partners/${partnerId}/clients/${partnerClientId}/in-flight`,
+    )
+  },
+
+  testClientWebhook(partnerId: string, partnerClientId: string) {
+    return httpRequest<PartnerWebhookTestResult>(
+      `/admin/partners/${partnerId}/clients/${partnerClientId}/webhook-test`,
+      { method: 'POST' },
     )
   },
 
@@ -335,7 +352,7 @@ export const partnersHttpApi = {
     deliveryId: string,
     body: ReconActionBody = {},
   ) {
-    return httpRequest<{ id: string; status: string }>(
+    return httpRequest<PartnerWebhookRetryResult>(
       `/admin/partners/${partnerId}/webhook-deliveries/${deliveryId}/retry`,
       { method: 'POST', body },
     )

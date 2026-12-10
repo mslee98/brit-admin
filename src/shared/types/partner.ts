@@ -138,6 +138,9 @@ export type PartnerClient = {
   environment: PartnerClientEnvironment
   name: string
   webhookUrl: string | null
+  /** LEGACY_CONFIRM = 업체가 confirm 호출 · BRIT_OPERATIONS = Brit이 업체 Operations API 호출 */
+  processingModel: PartnerClientProcessingModel
+  operationsBaseUrl: string | null
   status: PartnerClientStatus
   scopes: PartnerClientScopeCode[]
   origins: string[]
@@ -146,8 +149,85 @@ export type PartnerClient = {
   updatedAt: string
 }
 
+export type PartnerClientProcessingModel = 'LEGACY_CONFIRM' | 'BRIT_OPERATIONS'
+
+/** 발급·회전 직후에만 원문 키가 한 번 담긴다. */
 export type PartnerClientIssued = PartnerClient & {
   apiSecretPlaintext: string | null
+  operationsSigningSecretPlaintext?: string | null
+  webhookSecretPlaintext?: string | null
+  /** 회전했으면 이전 키가 함께 인정·병행 서명되는 마지막 시각 (24시간 유예) */
+  previousKeyExpiresAt?: string | null
+}
+
+export type PartnerClientChangedField =
+  | 'name'
+  | 'webhookUrl'
+  | 'processingModel'
+  | 'operationsBaseUrl'
+  | 'scopes'
+  | 'origins'
+
+/** PATCH Client 응답의 변경 요약 (brit-api PartnerClientChangeSummaryDto) */
+export type PartnerClientChangeSummary = {
+  changedFields: PartnerClientChangedField[]
+  /** 대기 중 Webhook을 새 URL로 옮긴 건수 */
+  webhookDeliveriesRedirected: number
+  /** Webhook URL 삭제로 전송을 멈춘 대기 건수 */
+  webhookDeliveriesSkipped: number
+  issuedSecrets: Array<'OPERATIONS_SIGNING_SECRET' | 'WEBHOOK_SECRET'>
+  /** 서버가 만든 후속 조치 안내 (해요체) */
+  notices: string[]
+}
+
+export type PartnerClientUpdated = PartnerClientIssued & {
+  changeSummary: PartnerClientChangeSummary
+}
+
+/** POST clients/:id/webhook-test 응답 (진단용, 원장·Delivery 불변) */
+export type PartnerWebhookTestResult = {
+  ok: boolean
+  eventId: string
+  destinationUrl: string
+  httpStatus: number | null
+  durationMs: number
+  keyId: string
+  sentPreviousSignature: boolean
+  errorCode: string | null
+  responseSnippet: string | null
+  /** 서버가 만든 결과 설명 (해요체) */
+  message: string
+}
+
+/** GET clients/:id/in-flight — 연동 주소 전환 전 점검 (조회 시점 스냅샷) */
+export type PartnerClientInFlight = {
+  partnerClientId: string
+  checkedAt: string
+  /** 업체 Operations 응답을 기다리는 Exchange (REQUESTED · ASSET_LOCKED · PARTNER_PROCESSING) */
+  inFlightExchangeCount: number
+  /** 수동 정산 대기 (RECONCILIATION_REQUIRED) */
+  reconciliationRequiredCount: number
+  /** 사용자 승인 후 처리 중인 결제 Intent */
+  processingPaymentIntentCount: number
+  /** 아직 안 보낸 Webhook (PENDING · CLAIMED) */
+  pendingWebhookDeliveryCount: number
+  /** 재시도를 다 쓴 Webhook (FAILED) */
+  failedWebhookDeliveryCount: number
+  /** 진행 중 Exchange · 처리 중 Intent · 수동 정산이 모두 0이면 true */
+  readyToSwitchOperations: boolean
+  /** 서버가 만든 안내 (해요체) */
+  notices: string[]
+  message: string
+}
+
+/** POST webhook-deliveries/:id/retry 응답 */
+export type PartnerWebhookRetryResult = {
+  id: string
+  status: string
+  destinationUrl: string
+  previousDestinationUrl: string | null
+  remainingAttempts: number
+  message: string
 }
 
 export type CreatePartnerClientBody = {
@@ -163,6 +243,12 @@ export type CreatePartnerClientBody = {
 export type UpdatePartnerClientBody = {
   name?: string
   webhookUrl?: string | null
+  processingModel?: PartnerClientProcessingModel
+  operationsBaseUrl?: string | null
+  /** true면 Operations 서명 키를 새로 발급 (이전 키는 24시간 유예 후 만료) */
+  issueOperationsSigningSecret?: boolean
+  /** true면 Webhook 서명 키를 새로 발급 (이전 키는 24시간 유예 후 만료) */
+  issueWebhookSecret?: boolean
   scopes?: PartnerClientScopeCode[]
   origins?: string[]
   reason: string

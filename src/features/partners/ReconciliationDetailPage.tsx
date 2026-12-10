@@ -101,8 +101,13 @@ export function ReconciliationDetailPage() {
   const retryMutation = useMutation({
     mutationFn: (deliveryId: string) =>
       partnersApi.retryWebhook(partnerId, deliveryId, {}),
-    onSuccess: async () => {
-      toast.success(reconLabels.toastRetry)
+    onSuccess: async (result) => {
+      // 서버가 현재 알림 URL로 목적지를 다시 잡는다. 어디로 보내는지 함께 보여 준다.
+      toast.success(
+        result.previousDestinationUrl
+          ? `${reconLabels.toastRetry} 바뀐 알림 주소(${result.destinationUrl})로 보내요.`
+          : `${reconLabels.toastRetry} 보낼 주소: ${result.destinationUrl}`,
+      )
       await invalidate()
     },
     onError: (err) => toast.error(formatApiError(err)),

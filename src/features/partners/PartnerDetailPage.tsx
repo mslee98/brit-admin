@@ -22,9 +22,14 @@ import { PartnerKpiRow } from '@/features/partners/components/PartnerKpiRow'
 import { PartnerSummaryTab } from '@/features/partners/components/PartnerSummaryTab'
 import { AssignPartnerMemberDrawer } from '@/features/partners/drawers/AssignPartnerMemberDrawer'
 import { CreatePartnerClientDrawer } from '@/features/partners/drawers/CreatePartnerClientDrawer'
+import {
+  EditPartnerClientDrawer,
+  PartnerClientUpdateResultDrawer,
+} from '@/features/partners/drawers/EditPartnerClientDrawer'
 import { CreatePartnerFeePolicyDrawer } from '@/features/partners/drawers/CreatePartnerFeePolicyDrawer'
 import { EditPartnerCreditLimitDrawer } from '@/features/partners/drawers/EditPartnerCreditLimitDrawer'
 import { EditPartnerDrawer } from '@/features/partners/drawers/EditPartnerDrawer'
+import { PartnerClientWebhookTestDrawer } from '@/features/partners/drawers/PartnerClientWebhookTestDrawer'
 import { PartnerStatusDrawer } from '@/features/partners/drawers/PartnerStatusDrawers'
 import {
   PARTNER_REASON_CATEGORIES,
@@ -47,6 +52,7 @@ import { formatDateTime } from '@/shared/lib/utils'
 import type {
   PartnerClient,
   PartnerClientIssued,
+  PartnerClientUpdated,
   PartnerFeePolicy,
   PartnerMember,
   PartnerMemberRole,
@@ -108,6 +114,13 @@ export function PartnerDetailPage() {
   const [issuedSecret, setIssuedSecret] = useState<PartnerClientIssued | null>(
     null,
   )
+  const [editClientTarget, setEditClientTarget] = useState<PartnerClient | null>(
+    null,
+  )
+  const [webhookTestTarget, setWebhookTestTarget] =
+    useState<PartnerClient | null>(null)
+  const [clientUpdateResult, setClientUpdateResult] =
+    useState<PartnerClientUpdated | null>(null)
   const [revokeTarget, setRevokeTarget] = useState<PartnerClient | null>(null)
   const [revokeReason, setRevokeReason] = useState(EMPTY_REASON)
   const [revokeError, setRevokeError] = useState('')
@@ -647,6 +660,22 @@ export function PartnerDetailPage() {
                     render: (c) =>
                       c.status === 'ACTIVE' ? (
                         <div className="flex gap-2">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setEditClientTarget(c)}
+                          >
+                            {partnerLabels.clientEdit}
+                          </Button>
+                          {c.webhookUrl ? (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setWebhookTestTarget(c)}
+                            >
+                              {partnerLabels.clientWebhookTest}
+                            </Button>
+                          ) : null}
                           {c.clientType === 'SERVER' ? (
                             <Button
                               variant="ghost"
@@ -723,6 +752,22 @@ export function PartnerDetailPage() {
         partnerId={partner.id}
         onClose={() => setCreateClientOpen(false)}
         onIssued={(issued) => setIssuedSecret(issued)}
+      />
+      <EditPartnerClientDrawer
+        open={Boolean(editClientTarget)}
+        partnerId={partner.id}
+        client={editClientTarget}
+        onClose={() => setEditClientTarget(null)}
+        onUpdated={(result) => setClientUpdateResult(result)}
+      />
+      <PartnerClientWebhookTestDrawer
+        partnerId={partner.id}
+        client={webhookTestTarget}
+        onClose={() => setWebhookTestTarget(null)}
+      />
+      <PartnerClientUpdateResultDrawer
+        result={clientUpdateResult}
+        onClose={() => setClientUpdateResult(null)}
       />
 
       <CreatePartnerFeePolicyDrawer
@@ -812,6 +857,14 @@ export function PartnerDetailPage() {
                     issuedSecret.apiSecretPlaintext ||
                     '웹(SDK)용은 비밀키가 없어요',
                 },
+                ...(issuedSecret.previousKeyExpiresAt
+                  ? [
+                      {
+                        label: '기존 비밀키 만료',
+                        value: `${formatDateTime(issuedSecret.previousKeyExpiresAt)} (그때까지 기존 키도 함께 써요)`,
+                      },
+                    ]
+                  : []),
               ]}
             />
             <DataNotice>
@@ -828,7 +881,7 @@ export function PartnerDetailPage() {
         title="비밀키 재발급"
         description={
           rotateTarget
-            ? `${rotateTarget.clientId}의 기존 비밀키는 즉시 폐기돼요.`
+            ? `${rotateTarget.clientId}의 기존 비밀키는 24시간 동안 함께 쓸 수 있고 그 뒤 만료돼요.`
             : undefined
         }
         onClose={() => setRotateTarget(null)}
@@ -1010,7 +1063,7 @@ export function PartnerDetailPage() {
           confirmAction === 'revoke'
             ? '폐기하면 이 키로는 더 이상 호출할 수 없어요.'
             : confirmAction === 'rotate'
-              ? '기존 비밀키는 즉시 폐기돼요.'
+              ? '새 비밀키를 발급해요. 기존 비밀키는 24시간 뒤 만료되니 그 안에 업체 서버에 반영해 주세요.'
               : confirmAction === 'remove'
                 ? '해당 담당자 연결이 종료돼요.'
                 : confirmAction === 'role'
