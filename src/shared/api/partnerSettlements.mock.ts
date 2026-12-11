@@ -47,6 +47,35 @@ const idempotency = new Map<string, { depositId: string; body: string }>()
 let seeded = false
 let sequence = 0
 
+/** 서버와 같은 송금 식별값 정규화 — TXID는 소문자·0x 없음, 은행 거래번호는 공백 없이 대문자 */
+const normalizeTxHash = (txHash?: string) =>
+  txHash?.trim().toLowerCase().replace(/^0x/, '') ?? ''
+const normalizeBankTransactionId = (bankTransactionId?: string) =>
+  bankTransactionId?.replace(/\s+/g, '').toUpperCase() || null
+
+/** 서버 request_hash처럼 키·배분 순서와 송금 식별값 표기에 관계없이 같은 내용이면 같은 값 */
+const depositRequestKey = (
+  partnerId: string,
+  body: RecordPartnerSettlementDepositBody,
+): string => {
+  const payload: Record<string, unknown> = {
+    ...body,
+    partnerId,
+    txHash: body.txHash === undefined ? null : normalizeTxHash(body.txHash),
+    bankTransactionId: normalizeBankTransactionId(body.bankTransactionId),
+    depositedAt: new Date(body.depositedAt).toISOString(),
+    memo: body.memo?.trim() || null,
+    allocations: [...(body.allocations ?? [])]
+      .sort((a, b) => a.statementId.localeCompare(b.statementId))
+      .map((allocation) => [allocation.statementId, allocation.krwAmount]),
+  }
+  return JSON.stringify(
+    Object.keys(payload)
+      .sort()
+      .map((key) => [key, payload[key] ?? null]),
+  )
+}
+
 const nextId = (prefix: string) => `mock-${prefix}-${++sequence}`
 const nowIso = () => new Date().toISOString()
 const big = (value: string) => BigInt(value)
@@ -604,7 +633,7 @@ export const partnerSettlementsMockApi = {
     requirePartner(partnerId)
     const replay = idempotency.get(idempotencyKey)
     if (replay) {
-      if (replay.body !== JSON.stringify({ partnerId, ...body })) {
+      if (replay.body !== depositRequestKey(partnerId, body)) {
         fail(
           409,
           'IDEMPOTENCY_KEY_CONFLICT',
@@ -620,8 +649,7 @@ export const partnerSettlementsMockApi = {
       const asset = big(whole + fraction.padEnd(6, '0').slice(0, 6))
       const rate = big(rateWhole + rateFraction.padEnd(4, '0').slice(0, 4))
       krwAmount = ((asset * rate) / 10_000_000_000n).toString()
-      // 서버와 같은 TXID 형태 — 소문자, 0x 없음
-      const txHash = body.txHash?.trim().toLowerCase().replace(/^0x/, '') ?? ''
+      const txHash = normalizeTxHash(body.txHash)
       if (
         deposits.some(
           (d) =>
@@ -638,6 +666,22 @@ export const partnerSettlementsMockApi = {
         )
       }
     }
+    const bankTransactionId =
+      body.method === 'BANK_TRANSFER'
+        ? normalizeBankTransactionId(body.bankTransactionId)
+        : null
+    if (
+      bankTransactionId &&
+      deposits.some(
+        (d) => d.status !== 'CANCELED' && d.bankTransactionId === bankTransactionId,
+      )
+    ) {
+      fail(
+        409,
+        'PARTNER_SETTLEMENT_DEPOSIT_DUPLICATE_TRANSFER',
+        '이미 등록된 입금 거래예요.',
+      )
+    }
     const deposit: PartnerSettlementDeposit = {
       id: nextId('deposit'),
       depositNumber: numberOf('PD', new Date()),
@@ -648,17 +692,14 @@ export const partnerSettlementsMockApi = {
       krwAmount,
       depositedAt: body.depositedAt,
       network: body.method === 'USDT' ? (body.network ?? null) : null,
-      txHash:
-        body.method === 'USDT'
-          ? (body.txHash?.trim().toLowerCase().replace(/^0x/, '') ?? null)
-          : null,
+      txHash: body.method === 'USDT' ? normalizeTxHash(body.txHash) || null : null,
       eventIndex: body.method === 'USDT' ? (body.eventIndex ?? 0) : null,
       assetAmount: body.method === 'USDT' ? (body.assetAmount ?? null) : null,
       fromAddress: body.fromAddress ?? null,
       toAddress: body.toAddress ?? null,
       exchangeRate: body.method === 'USDT' ? (body.exchangeRate ?? null) : null,
       depositorName: body.depositorName ?? null,
-      bankTransactionId: body.bankTransactionId ?? null,
+      bankTransactionId,
       memo: body.memo ?? null,
       status: 'CONFIRMED',
       allocatedKrwAmount: '0',
@@ -673,7 +714,7 @@ export const partnerSettlementsMockApi = {
     deposits.push(deposit)
     idempotency.set(idempotencyKey, {
       depositId: deposit.id,
-      body: JSON.stringify({ partnerId, ...body }),
+      body: depositRequestKey(partnerId, body),
     })
     record(partnerId, 'DEPOSIT', deposit.id, 'DEPOSIT_RECORDED', {
       toStatus: 'CONFIRMED',
@@ -813,7 +854,7 @@ export const partnerSettlementsMockApi = {
     }
     return (
       fileBlobs.get(fileId) ??
-      new Blob([`mock evidence: ${file.originalName}`], { type: 'text/plain' })
+      new Blob([`mock evidence: ${file.originalName}`], { type: file.mimeType })
     )
   },
 

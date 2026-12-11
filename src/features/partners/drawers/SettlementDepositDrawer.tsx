@@ -55,6 +55,13 @@ const VIEW: Mode = { kind: 'view' }
 
 /** 새 탭에 연 증빙 object URL을 이만큼 뒤에 해제한다 */
 const EVIDENCE_URL_TTL_MS = 60_000
+/** 서버가 받는 증빙 형식과 같다 — 이 밖의 형식은 브라우저에서 열지 않는다 */
+const EVIDENCE_VIEWABLE_TYPES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'application/pdf',
+])
 
 /** 입금 상세 — 증빙 · 배분 · 이력. 취소·반환은 SYS_ADMIN만 */
 export function SettlementDepositDrawer({
@@ -120,7 +127,14 @@ export function SettlementDepositDrawer({
         deposit.id,
         fileId,
       )
-      const objectUrl = URL.createObjectURL(blob)
+      // 응답 Content-Type을 믿지 않고, 허용한 증빙 형식만 그 형식으로 다시 감싸 연다
+      const type = blob.type.split(';')[0].trim().toLowerCase()
+      if (!EVIDENCE_VIEWABLE_TYPES.has(type)) {
+        tab?.close()
+        toast.error('열 수 없는 파일 형식이에요.')
+        return
+      }
+      const objectUrl = URL.createObjectURL(new Blob([blob], { type }))
       if (tab) {
         tab.location.href = objectUrl
       } else {

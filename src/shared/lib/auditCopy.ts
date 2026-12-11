@@ -53,6 +53,17 @@ const AUDIT_ACTION_LABELS: Record<string, string> = {
   SETTLE_PARTNER_EXCHANGE: '업체 결과로 확정',
   NOTE_PARTNER_EXCHANGE_RECON: '업체 결과 확인 메모',
   RETRY_PARTNER_WEBHOOK_DELIVERY: '업체 알림 재전송',
+
+  // 업체 정산
+  CHANGE_PARTNER_SETTLEMENT_POLICY: '정산 정책 변경',
+  CREATE_PARTNER_SETTLEMENT_STATEMENT: '정산서 만들기',
+  VOID_PARTNER_SETTLEMENT_STATEMENT: '정산서 무효',
+  RECORD_PARTNER_SETTLEMENT_DEPOSIT: '정산 입금 확인',
+  CANCEL_PARTNER_SETTLEMENT_DEPOSIT: '정산 입금 확인 취소',
+  RECORD_PARTNER_SETTLEMENT_REFUND: '정산 입금 반환 기록',
+  ALLOCATE_PARTNER_SETTLEMENT_DEPOSIT: '정산 입금 배분',
+  CANCEL_PARTNER_SETTLEMENT_ALLOCATION: '정산 입금 배분 취소',
+  VIEW_PARTNER_SETTLEMENT_EVIDENCE: '정산 입금 증빙 열람',
 }
 
 export function auditActionLabel(actionType: string): string {

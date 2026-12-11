@@ -370,7 +370,7 @@ export function RecordSettlementDepositDrawer({
               </FormField>
               <FormField
                 label="은행 거래번호 (선택)"
-                hint="넣으면 같은 거래번호로 두 번 등록할 수 없어요."
+                hint="넣으면 같은 거래번호로 두 번 등록할 수 없어요. 공백과 대소문자는 구분하지 않아요."
               >
                 <Input
                   value={bankTransactionId}
