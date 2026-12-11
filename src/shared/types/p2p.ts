@@ -84,6 +84,8 @@ export type AdminTradeDispute = {
   reasonCode: string
   requestedAt: string
   assignedAdminUserId: string | null
+  /** 담당 관리자 이름 — 미배정이면 null */
+  assignedAdminName: string | null
   assignedAt: string | null
 }
 

@@ -159,6 +159,7 @@ function seedDetail(item: AdminTradeListItem): AdminTradeDetail {
             reasonCode: 'SELLER_CONFIRMATION_TIMEOUT',
             requestedAt: item.createdAt,
             assignedAdminUserId: null,
+            assignedAdminName: null,
             assignedAt: null,
           }
         : null,
@@ -400,6 +401,7 @@ export const tradesMockApi = {
         reasonCode: body.reasonCode,
         requestedAt: iso(0),
         assignedAdminUserId: null,
+        assignedAdminName: null,
         assignedAt: null,
       },
       events: [

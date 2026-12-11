@@ -328,7 +328,7 @@ export function TradeDetailPage() {
                     {
                       label: '담당자',
                       value: trade.dispute.assignedAdminUserId
-                        ? `담당 ${trade.dispute.assignedAdminUserId.slice(0, 8)}…`
+                        ? (trade.dispute.assignedAdminName ?? '이름 없음')
                         : '미배정',
                     },
                   ]}
