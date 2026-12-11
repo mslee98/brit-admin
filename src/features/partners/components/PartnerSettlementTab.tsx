@@ -23,6 +23,7 @@ import {
   settlementDepositMethodLabel,
   settlementDepositStatusLabel,
   settlementDepositStatusTone,
+  isDueDateDeferred,
   settlementGenerationTypeLabel,
   settlementPolicySourceLabel,
   settlementStatementStatusLabel,
@@ -261,7 +262,14 @@ export function PartnerSettlementTab({
                   {
                     key: 'due',
                     header: '입금 기한',
-                    render: (row) => formatDateTime(row.dueAt),
+                    render: (row) =>
+                      isDueDateDeferred(row) ? (
+                        <span title={`원래 기한 ${formatDateTime(row.originalDueAt)}`}>
+                          {formatDateTime(row.dueAt)} · 미뤄짐
+                        </span>
+                      ) : (
+                        formatDateTime(row.dueAt)
+                      ),
                   },
                 ]}
               />

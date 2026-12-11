@@ -107,10 +107,24 @@ export function settlementStatementStatusTone(
   return STATEMENT_STATUS[status].tone
 }
 
+const GENERATION_TYPES: Record<PartnerSettlementGenerationType, string> = {
+  SCHEDULED: '자동',
+  MANUAL: '수동',
+  INITIAL: '최초 정산',
+}
+
 export function settlementGenerationTypeLabel(
   type: PartnerSettlementGenerationType,
 ): string {
-  return type === 'SCHEDULED' ? '자동' : '수동'
+  return GENERATION_TYPES[type]
+}
+
+/** 늦게 발행해 실제 기한을 원래 기한보다 미뤘는지 */
+export function isDueDateDeferred(statement: {
+  dueAt: string
+  originalDueAt: string
+}): boolean {
+  return statement.dueAt !== statement.originalDueAt
 }
 
 const VOID_REASONS: Record<PartnerSettlementVoidReason, string> = {

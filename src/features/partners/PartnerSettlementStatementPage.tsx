@@ -27,6 +27,7 @@ import {
   describeSettlementPolicy,
   formatSettlementPeriod,
   settlementAllocationStatusLabel,
+  isDueDateDeferred,
   settlementGenerationTypeLabel,
   settlementStatementStatusLabel,
   settlementStatementStatusTone,
@@ -199,7 +200,9 @@ export function PartnerSettlementStatementPage() {
               },
               {
                 label: '입금 기한',
-                value: `기간 끝 + ${snapshot.paymentDueDays ?? '?'}일 (${formatDateTime(statement.dueAt)})`,
+                value: isDueDateDeferred(statement)
+                  ? `${formatDateTime(statement.dueAt)} · 늦게 발행해 기한을 미뤘어요 (원래 기한 ${formatDateTime(statement.originalDueAt)})`
+                  : `기간 끝 + ${snapshot.paymentDueDays ?? '?'}일 (${formatDateTime(statement.dueAt)})`,
               },
             ]}
           />

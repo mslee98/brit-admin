@@ -38,7 +38,8 @@ const deposits: PartnerSettlementDeposit[] = []
 const files: Array<PartnerSettlementDepositFile & { depositId: string }> = []
 const allocations: PartnerSettlementAllocation[] = []
 const events: Array<PartnerSettlementEvent & { partnerId: string }> = []
-const idempotency = new Map<string, string>()
+/** Idempotency-Key → 입금 id·본문 (서버 request_hash처럼 본문이 다르면 409) */
+const idempotency = new Map<string, { depositId: string; body: string }>()
 let seeded = false
 let sequence = 0
 
@@ -105,6 +106,7 @@ function seedStatement(
     periodStart: start.toISOString(),
     periodEnd: end.toISOString(),
     dueAt: new Date(end.getTime() + 3 * DAY).toISOString(),
+    originalDueAt: new Date(end.getTime() + 3 * DAY).toISOString(),
     generationType: 'SCHEDULED',
     currentCount: current.length,
     currentAmount: sum(current),
@@ -594,7 +596,16 @@ export const partnerSettlementsMockApi = {
     await delay()
     requirePartner(partnerId)
     const replay = idempotency.get(idempotencyKey)
-    if (replay) return depositDetail(depositOf(partnerId, replay))
+    if (replay) {
+      if (replay.body !== JSON.stringify({ partnerId, ...body })) {
+        fail(
+          409,
+          'IDEMPOTENCY_KEY_CONFLICT',
+          '동일한 Idempotency-Key로 다른 내용의 요청이 이미 있어요.',
+        )
+      }
+      return depositDetail(depositOf(partnerId, replay.depositId))
+    }
     let krwAmount = body.krwAmount ?? '0'
     if (body.method === 'USDT') {
       const [whole, fraction = ''] = (body.assetAmount ?? '0').split('.')
@@ -653,7 +664,10 @@ export const partnerSettlementsMockApi = {
       createdAt: nowIso(),
     }
     deposits.push(deposit)
-    idempotency.set(idempotencyKey, deposit.id)
+    idempotency.set(idempotencyKey, {
+      depositId: deposit.id,
+      body: JSON.stringify({ partnerId, ...body }),
+    })
     record(partnerId, 'DEPOSIT', deposit.id, 'DEPOSIT_RECORDED', {
       toStatus: 'CONFIRMED',
     })

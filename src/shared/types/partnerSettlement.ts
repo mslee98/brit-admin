@@ -17,7 +17,8 @@ export type PartnerSettlementStatementStatus =
   | 'PAID'
   | 'VOID'
 
-export type PartnerSettlementGenerationType = 'SCHEDULED' | 'MANUAL'
+/** INITIAL = 정산 적용 전 미정산 수수료를 따로 묶은 최초 정산 */
+export type PartnerSettlementGenerationType = 'SCHEDULED' | 'MANUAL' | 'INITIAL'
 
 export type PartnerSettlementVoidReason =
   | 'DUPLICATE'
@@ -96,7 +97,10 @@ export type PartnerSettlementStatement = {
   periodStart: string
   /** 제외 경계 */
   periodEnd: string
+  /** 실제 입금 기한 — 늦게 발행했으면 원래 기한보다 뒤 */
   dueAt: string
+  /** 원래 입금 기한 = 기간 끝 + 입금 기한 일수 */
+  originalDueAt: string
   generationType: PartnerSettlementGenerationType
   currentCount: number
   currentAmount: string
