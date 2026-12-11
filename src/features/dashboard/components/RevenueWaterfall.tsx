@@ -1,4 +1,4 @@
-import { formatWon } from '@/features/dashboard/lib/format'
+import { formatWon } from '@/shared/lib/utils'
 import type { PartnerDashboardSummary } from '@/shared/types/dashboard'
 
 /**

@@ -1,16 +1,4 @@
-import { formatCoinAmount } from '@/shared/lib/utils'
 import type { DashboardBucket } from '@/shared/types/dashboard'
-
-/** "41,150원" — bigint 문자열 그대로 자릿수만. Coin 금액도 원으로 적는다 (D-8: 1 Coin = 1원) */
-export function formatWon(amount: string | number | null | undefined): string {
-  const text = formatCoinAmount(amount)
-  return text === '—' ? text : `${text}원`
-}
-
-/** "128건" */
-export function formatCount(count: number | null | undefined): string {
-  return count == null ? '—' : `${count.toLocaleString('ko-KR')}건`
-}
 
 /** 추이 칸 키 → 축 글자: 일·주 "12.9", 월 "12월" (1월이면 "2027.1") */
 export function bucketKeyLabel(bucket: DashboardBucket, key: string): string {

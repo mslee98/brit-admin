@@ -1,8 +1,8 @@
 import { FunnelBar, WidgetCard } from '@/design-system'
 import { SectionState } from '@/features/dashboard/components/SectionState'
-import { formatWon } from '@/features/dashboard/lib/format'
 import { usePartnerSummary } from '@/features/dashboard/lib/partnerQueries'
 import { useDashboardPeriodContext } from '@/features/dashboard/lib/period'
+import { formatWon } from '@/shared/lib/utils'
 
 /** ⑦ 전환율 — 업체가 만든 요청(Intent)이 승인·완료까지 간 비율 */
 export function PartnerIntentsSection() {

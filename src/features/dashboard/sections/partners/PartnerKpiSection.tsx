@@ -1,7 +1,7 @@
 import { Badge, KpiCard } from '@/design-system'
 import { SectionState } from '@/features/dashboard/components/SectionState'
 import { dashboardLabels, formatPercentBps } from '@/features/dashboard/lib/dashboardCopy'
-import { daysSince, formatWon } from '@/features/dashboard/lib/format'
+import { daysSince } from '@/features/dashboard/lib/format'
 import {
   comparisonLabel,
   useDashboardPeriodContext,
@@ -10,6 +10,7 @@ import {
   usePartnerReceivables,
   usePartnerSummary,
 } from '@/features/dashboard/lib/partnerQueries'
+import { formatWon } from '@/shared/lib/utils'
 
 /** ① 수익 — 발생 수수료 · 실효 요율 · 전환 원금 · 받을 돈(지금 기준) */
 export function PartnerKpiSection() {

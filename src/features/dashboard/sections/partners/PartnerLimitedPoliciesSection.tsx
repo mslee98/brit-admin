@@ -2,7 +2,6 @@ import { Badge, DataTable, WidgetCard } from '@/design-system'
 import { ScrollX } from '@/features/dashboard/components/ScrollX'
 import { SectionState } from '@/features/dashboard/components/SectionState'
 import { dashboardLabels } from '@/features/dashboard/lib/dashboardCopy'
-import { formatWon } from '@/features/dashboard/lib/format'
 import { usePartnerLimitedPolicies } from '@/features/dashboard/lib/partnerQueries'
 import { useDashboardPeriodContext } from '@/features/dashboard/lib/period'
 import {
@@ -10,6 +9,7 @@ import {
   partnerExchangeTypeLabel,
 } from '@/features/partners/lib/partnersCopy'
 import { computeDelta } from '@/shared/lib/delta'
+import { formatWon } from '@/shared/lib/utils'
 import type { LimitedPolicyItem } from '@/shared/types/dashboard'
 import { useNavigate } from 'react-router-dom'
 

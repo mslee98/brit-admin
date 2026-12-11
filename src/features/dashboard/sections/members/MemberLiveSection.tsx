@@ -1,9 +1,8 @@
 import { Badge, WidgetCard } from '@/design-system'
 import { SectionState } from '@/features/dashboard/components/SectionState'
 import { dashboardLabels, IN_PROGRESS_LABELS } from '@/features/dashboard/lib/dashboardCopy'
-import { formatWon } from '@/features/dashboard/lib/format'
 import { useMemberLive } from '@/features/dashboard/lib/memberQueries'
-import { cn } from '@/shared/lib/utils'
+import { cn, formatWon } from '@/shared/lib/utils'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 

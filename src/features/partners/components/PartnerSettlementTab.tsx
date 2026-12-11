@@ -11,7 +11,6 @@ import {
   Section,
   Select,
 } from '@/design-system'
-import { formatCount, formatWon } from '@/features/dashboard/lib/format'
 import { ChangeSettlementPolicyDrawer } from '@/features/partners/drawers/ChangeSettlementPolicyDrawer'
 import { CreateSettlementStatementDrawer } from '@/features/partners/drawers/CreateSettlementStatementDrawer'
 import { RecordSettlementDepositDrawer } from '@/features/partners/drawers/RecordSettlementDepositDrawer'
@@ -33,7 +32,7 @@ import {
   partnerSettlementQueryKey,
   partnerSettlementsApi,
 } from '@/shared/api/partnerSettlements'
-import { formatDateTime } from '@/shared/lib/utils'
+import { formatCount, formatDateTime, formatWon } from '@/shared/lib/utils'
 import type { PartnerSettlementStatementStatus } from '@/shared/types/partnerSettlement'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'

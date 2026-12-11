@@ -51,6 +51,8 @@ export const partnerSettlementsApi = {
   ) => impl().allocate(partnerId, depositId, allocations),
   attachFiles: (partnerId: string, depositId: string, files: File[]) =>
     impl().attachFiles(partnerId, depositId, files),
+  downloadFile: (partnerId: string, depositId: string, fileId: string) =>
+    impl().downloadFile(partnerId, depositId, fileId),
   cancelDeposit: (partnerId: string, depositId: string, reason: string) =>
     impl().cancelDeposit(partnerId, depositId, reason),
   recordRefund: (

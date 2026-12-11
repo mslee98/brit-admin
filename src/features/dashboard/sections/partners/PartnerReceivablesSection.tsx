@@ -4,8 +4,8 @@ import {
   dashboardLabels,
   settlementCycleLabel,
 } from '@/features/dashboard/lib/dashboardCopy'
-import { formatWon } from '@/features/dashboard/lib/format'
 import { usePartnerReceivables } from '@/features/dashboard/lib/partnerQueries'
+import { formatWon } from '@/shared/lib/utils'
 import { useNavigate } from 'react-router-dom'
 
 /**

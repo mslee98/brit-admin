@@ -15,7 +15,6 @@ import {
   Textarea,
   useToast,
 } from '@/design-system'
-import { formatWon } from '@/features/dashboard/lib/format'
 import { SettlementEventList } from '@/features/partners/components/SettlementEventList'
 import {
   settlementAllocationStatusLabel,
@@ -29,6 +28,7 @@ import {
   SETTLEMENT_EVIDENCE_ACCEPT,
   evidenceError,
 } from '@/features/partners/lib/settlementInput'
+import { useOpenSettlementStatements } from '@/features/partners/lib/useOpenSettlementStatements'
 import {
   partnerSettlementQueryKey,
   partnerSettlementsApi,
@@ -36,7 +36,7 @@ import {
 import { formatApiError } from '@/shared/api/types'
 import { isSysAdmin } from '@/shared/auth/session'
 import { toDateTimeInput } from '@/shared/lib/dateRange'
-import { formatDateTime } from '@/shared/lib/utils'
+import { formatDateTime, formatWon } from '@/shared/lib/utils'
 import type {
   PartnerSettlementAllocation,
   PartnerSettlementDepositDetail,
@@ -52,6 +52,9 @@ type Mode =
   | { kind: 'refund' }
 
 const VIEW: Mode = { kind: 'view' }
+
+/** 새 탭에 연 증빙 object URL을 이만큼 뒤에 해제한다 */
+const EVIDENCE_URL_TTL_MS = 60_000
 
 /** 입금 상세 — 증빙 · 배분 · 이력. 취소·반환은 SYS_ADMIN만 */
 export function SettlementDepositDrawer({
@@ -99,23 +102,36 @@ export function SettlementDepositDrawer({
   })
   const deposit = depositQuery.data
 
-  const openStatementsQuery = useQuery({
-    queryKey: [...partnerSettlementQueryKey(partnerId), 'open-statements'],
-    queryFn: async () => {
-      const [issued, partial] = await Promise.all([
-        partnerSettlementsApi.listStatements(partnerId, { status: 'ISSUED', size: 100 }),
-        partnerSettlementsApi.listStatements(partnerId, {
-          status: 'PARTIALLY_PAID',
-          size: 100,
-        }),
-      ])
-      return [...issued.items, ...partial.items].sort((a, b) =>
-        a.periodEnd.localeCompare(b.periodEnd),
-      )
-    },
-    enabled: mode.kind === 'allocate',
-  })
+  const openStatementsQuery = useOpenSettlementStatements(
+    partnerId,
+    mode.kind === 'allocate',
+  )
   const target = openStatementsQuery.data?.find((s) => s.id === statementId)
+
+  /**
+   * 비공개 증빙 — 인증 붙여 받아서 새 탭으로 연다. 팝업 차단을 피하려고 탭을 먼저 연다.
+   */
+  const openEvidence = async (fileId: string) => {
+    if (!deposit) return
+    const tab = window.open('', '_blank')
+    try {
+      const blob = await partnerSettlementsApi.downloadFile(
+        partnerId,
+        deposit.id,
+        fileId,
+      )
+      const objectUrl = URL.createObjectURL(blob)
+      if (tab) {
+        tab.location.href = objectUrl
+      } else {
+        window.open(objectUrl, '_blank', 'noopener')
+      }
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), EVIDENCE_URL_TTL_MS)
+    } catch (err) {
+      tab?.close()
+      toast.error(formatApiError(err))
+    }
+  }
 
   const refresh = async () => {
     await queryClient.invalidateQueries({
@@ -337,14 +353,13 @@ export function SettlementDepositDrawer({
                 <ul className="space-y-1">
                   {deposit.files.map((file) => (
                     <li key={file.id} className="text-sm">
-                      <a
-                        href={file.url}
-                        target="_blank"
-                        rel="noreferrer"
+                      <button
+                        type="button"
                         className="text-brand underline"
+                        onClick={() => void openEvidence(file.id)}
                       >
                         {file.originalName}
-                      </a>
+                      </button>
                       <span className="ml-2 text-xs text-text-secondary">
                         {Math.ceil(file.sizeBytes / 1024).toLocaleString('ko-KR')}KB ·{' '}
                         {formatDateTime(file.createdAt)}
@@ -382,6 +397,26 @@ export function SettlementDepositDrawer({
               </div>
               {filesError ? <p className="text-xs text-danger">{filesError}</p> : null}
             </section>
+
+            {deposit.refunds.length > 0 ? (
+              <section className="space-y-2">
+                <h3 className="text-sm font-semibold text-text">반환 기록</h3>
+                <ul className="space-y-1">
+                  {deposit.refunds.map((refund) => (
+                    <li key={refund.id} className="text-sm">
+                      <span className="font-medium text-text">
+                        {formatWon(refund.krwAmount)}
+                      </span>
+                      <span className="ml-2 text-xs text-text-secondary">
+                        {formatDateTime(refund.refundedAt)}
+                        {refund.reference ? ` · ${refund.reference}` : ''} ·{' '}
+                        {refund.reason}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
 
             <section className="space-y-2">
               <h3 className="text-sm font-semibold text-text">이력</h3>

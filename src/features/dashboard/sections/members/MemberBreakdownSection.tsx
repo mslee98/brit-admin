@@ -7,9 +7,9 @@ import {
   formatDuration,
   type BreakdownKind,
 } from '@/features/dashboard/lib/dashboardCopy'
-import { formatWon } from '@/features/dashboard/lib/format'
 import { useMemberBreakdowns } from '@/features/dashboard/lib/memberQueries'
 import { useDashboardPeriodContext } from '@/features/dashboard/lib/period'
+import { formatWon } from '@/shared/lib/utils'
 import { useState } from 'react'
 
 /** ⑥ 사유·결말 — 탭으로 바꿔 보고, 아래 줄에 분쟁 처리 시간 */

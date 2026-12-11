@@ -11,7 +11,6 @@ import {
   Textarea,
   useToast,
 } from '@/design-system'
-import { formatWon } from '@/features/dashboard/lib/format'
 import {
   USDT_NETWORKS,
   settlementDepositMethodLabel,
@@ -27,19 +26,21 @@ import {
   isNonNegativeInt,
   usdtToKrw,
 } from '@/features/partners/lib/settlementInput'
+import { useOpenSettlementStatements } from '@/features/partners/lib/useOpenSettlementStatements'
 import {
   partnerSettlementQueryKey,
   partnerSettlementsApi,
 } from '@/shared/api/partnerSettlements'
 import { formatApiError } from '@/shared/api/types'
 import { toDateTimeInput } from '@/shared/lib/dateRange'
+import { formatWon } from '@/shared/lib/utils'
 import type {
   PartnerSettlementDepositMethod,
   PartnerSettlementStatement,
   RecordPartnerSettlementDepositBody,
   UsdtNetwork,
 } from '@/shared/types/partnerSettlement'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 
 type Allocation = { checked: boolean; amount: string }
@@ -105,25 +106,7 @@ export function RecordSettlementDepositDrawer({
     setError('')
   }, [open])
 
-  const openStatementsQuery = useQuery({
-    queryKey: [...partnerSettlementQueryKey(partnerId), 'open-statements'],
-    queryFn: async () => {
-      const [issued, partial] = await Promise.all([
-        partnerSettlementsApi.listStatements(partnerId, {
-          status: 'ISSUED',
-          size: 100,
-        }),
-        partnerSettlementsApi.listStatements(partnerId, {
-          status: 'PARTIALLY_PAID',
-          size: 100,
-        }),
-      ])
-      return [...issued.items, ...partial.items].sort((a, b) =>
-        a.periodEnd.localeCompare(b.periodEnd),
-      )
-    },
-    enabled: open,
-  })
+  const openStatementsQuery = useOpenSettlementStatements(partnerId, open)
   const openStatements = openStatementsQuery.data ?? []
 
   const recognizedKrw =

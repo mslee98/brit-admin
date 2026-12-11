@@ -55,6 +55,17 @@ export function formatCoinAmount(amount: string | number | null | undefined): st
 }
 
 /** 짧은 수 표기 (차트 축·좁은 칸) — 1만 이상 "4.1만", 1억 이상 "1.2억" */
+/** "41,150원" — bigint 문자열 그대로 자릿수만. Coin 금액도 원으로 적는다 (D-8: 1 Coin = 1원) */
+export function formatWon(amount: string | number | null | undefined): string {
+  const text = formatCoinAmount(amount)
+  return text === '—' ? text : `${text}원`
+}
+
+/** "128건" */
+export function formatCount(count: number | null | undefined): string {
+  return count == null ? '—' : `${count.toLocaleString('ko-KR')}건`
+}
+
 export function formatCompactNumber(value: number): string {
   const abs = Math.abs(value)
   if (abs >= 100_000_000) return `${+(value / 100_000_000).toFixed(1)}억`

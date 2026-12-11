@@ -19,7 +19,6 @@ import {
   Textarea,
   useToast,
 } from '@/design-system'
-import { formatCount, formatWon } from '@/features/dashboard/lib/format'
 import { SettlementEventList } from '@/features/partners/components/SettlementEventList'
 import { partnerExchangeTypeLabel } from '@/features/partners/lib/partnersCopy'
 import {
@@ -39,7 +38,7 @@ import {
 } from '@/shared/api/partnerSettlements'
 import { formatApiError } from '@/shared/api/types'
 import { isSysAdmin } from '@/shared/auth/session'
-import { formatDateTime } from '@/shared/lib/utils'
+import { formatCount, formatDateTime, formatWon } from '@/shared/lib/utils'
 import type {
   PartnerSettlementPolicy,
   PartnerSettlementVoidReason,

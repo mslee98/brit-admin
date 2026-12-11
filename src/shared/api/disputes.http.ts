@@ -1,4 +1,4 @@
-import { httpRequest } from '@/shared/api/httpClient'
+import { FILE_REQUEST_TIMEOUT_MS, httpRequest } from '@/shared/api/httpClient'
 import type { PageResult } from '@/shared/api/types'
 import type {
   AdminDisputeDetail,
@@ -77,23 +77,12 @@ export const disputesHttpApi = {
     )
   },
 
-  async uploadEvidence(disputeId: string, file: File) {
-    const { getAccessToken } = await import('@/shared/auth/session')
-    const { getApiBaseUrl } = await import('@/shared/api/httpClient')
+  uploadEvidence(disputeId: string, file: File) {
     const form = new FormData()
     form.append('file', file)
-    const token = getAccessToken()
-    const res = await fetch(
-      `${getApiBaseUrl()}/admin/disputes/${disputeId}/evidence`,
-      {
-        method: 'POST',
-        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-        body: form,
-      },
+    return httpRequest<AdminDisputeMessage>(
+      `/admin/disputes/${disputeId}/evidence`,
+      { method: 'POST', body: form, timeoutMs: FILE_REQUEST_TIMEOUT_MS },
     )
-    if (!res.ok) {
-      throw new Error(`HTTP ${res.status}`)
-    }
-    return (await res.json()) as AdminDisputeMessage
   },
 }

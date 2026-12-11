@@ -12,7 +12,6 @@ import {
   formatPercentBps,
   RANKING_SORT_OPTIONS,
 } from '@/features/dashboard/lib/dashboardCopy'
-import { formatWon } from '@/features/dashboard/lib/format'
 import { usePartnerRanking } from '@/features/dashboard/lib/partnerQueries'
 import { useDashboardPeriodContext } from '@/features/dashboard/lib/period'
 import { RateCell } from '@/features/partners/components/RateCell'
@@ -21,7 +20,7 @@ import {
   partnerStatusLabel,
 } from '@/features/partners/lib/partnersCopy'
 import { useListParams } from '@/shared/hooks/useListParams'
-import { formatCompactNumber } from '@/shared/lib/utils'
+import { formatCompactNumber, formatWon } from '@/shared/lib/utils'
 import type {
   CountAmount,
   PartnerRankingFigures,

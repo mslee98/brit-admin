@@ -27,10 +27,15 @@ type RequestOptions = {
   skipRefresh?: boolean
   /** 응답 대기 상한(ms). 기본 DEFAULT_REQUEST_TIMEOUT_MS. */
   timeoutMs?: number
+  /** 'blob'이면 본문을 Blob으로 돌려준다 (파일 내려받기) */
+  responseType?: 'json' | 'blob'
 }
 
 /** 응답이 이 시간 안에 오지 않으면 REQUEST_TIMEOUT으로 끊는다. 무한 로딩을 막기 위한 상한이다. */
 export const DEFAULT_REQUEST_TIMEOUT_MS = 15_000
+
+/** 파일 업로드·내려받기 응답 대기 상한(ms) — 최대 10MB × 5개를 생각한 값 */
+export const FILE_REQUEST_TIMEOUT_MS = 60_000
 
 let refreshPromise: Promise<void> | null = null
 
@@ -57,12 +62,15 @@ export async function httpRequest<T>(
     empty = false,
     skipRefresh = false,
     timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,
+    responseType = 'json',
   } = options
+  // multipart는 브라우저가 boundary를 붙인 Content-Type을 직접 정한다
+  const isFormData = body instanceof FormData
 
   const doFetch = async (): Promise<Response> => {
     const headers: Record<string, string> = { ...extraHeaders }
 
-    if (body !== undefined) {
+    if (body !== undefined && !isFormData) {
       headers['Content-Type'] = 'application/json'
     }
 
@@ -83,7 +91,11 @@ export async function httpRequest<T>(
         {
           method,
           headers,
-          body: body !== undefined ? JSON.stringify(body) : undefined,
+          body: isFormData
+            ? body
+            : body !== undefined
+              ? JSON.stringify(body)
+              : undefined,
           signal: controller.signal,
         },
       )
@@ -143,6 +155,10 @@ export async function httpRequest<T>(
       throw await toApiError(res)
     }
     return undefined as T
+  }
+
+  if (responseType === 'blob' && res.ok) {
+    return (await res.blob()) as T
   }
 
   const text = await res.text()

@@ -1,13 +1,13 @@
 import { KpiCard } from '@/design-system'
 import { SectionState } from '@/features/dashboard/components/SectionState'
 import { formatPercentBps } from '@/features/dashboard/lib/dashboardCopy'
-import { formatCount, formatWon } from '@/features/dashboard/lib/format'
 import { useMemberSummary } from '@/features/dashboard/lib/memberQueries'
 import {
   comparisonLabel,
   listRangeQuery,
   useDashboardPeriodContext,
 } from '@/features/dashboard/lib/period'
+import { formatCount, formatWon } from '@/shared/lib/utils'
 
 /**
  * ① 핵심 수치 — 완료 · 수요 · 공급 · 실패 · 분쟁.

@@ -1,6 +1,5 @@
-import { getApiBaseUrl, httpRequest } from '@/shared/api/httpClient'
-import { ApiError, type ApiErrorBody, type PageResult } from '@/shared/api/types'
-import { getAccessToken } from '@/shared/auth/session'
+import { FILE_REQUEST_TIMEOUT_MS, httpRequest } from '@/shared/api/httpClient'
+import type { PageResult } from '@/shared/api/types'
 import type {
   ChangePartnerSettlementPolicyBody,
   PartnerSettlementAllocation,
@@ -123,26 +122,21 @@ export const partnerSettlementsHttpApi = {
     )
   },
 
-  /** multipart — httpRequest는 JSON 전용이라 직접 보낸다 */
-  async attachFiles(partnerId: string, depositId: string, files: File[]) {
+  attachFiles(partnerId: string, depositId: string, files: File[]) {
     const form = new FormData()
     for (const file of files) form.append('files', file)
-    const token = getAccessToken()
-    const res = await fetch(
-      `${getApiBaseUrl()}${base(partnerId)}/settlement-deposits/${depositId}/files`,
-      {
-        method: 'POST',
-        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-        body: form,
-      },
+    return httpRequest<PartnerSettlementDepositDetail>(
+      `${base(partnerId)}/settlement-deposits/${depositId}/files`,
+      { method: 'POST', body: form, timeoutMs: FILE_REQUEST_TIMEOUT_MS },
     )
-    if (!res.ok) {
-      const body = (await res.json().catch(() => null)) as ApiErrorBody | null
-      throw new ApiError(
-        body ?? { statusCode: res.status, message: `HTTP ${res.status}` },
-      )
-    }
-    return (await res.json()) as PartnerSettlementDepositDetail
+  },
+
+  /** 비공개 증빙 — 인증 붙여 Blob으로 받는다 */
+  downloadFile(partnerId: string, depositId: string, fileId: string) {
+    return httpRequest<Blob>(
+      `${base(partnerId)}/settlement-deposits/${depositId}/files/${fileId}`,
+      { responseType: 'blob', timeoutMs: FILE_REQUEST_TIMEOUT_MS },
+    )
   },
 
   cancelDeposit(partnerId: string, depositId: string, reason: string) {

@@ -9,10 +9,11 @@ import type {
   PartnerSettlementDepositDetail,
   PartnerSettlementDepositFile,
   PartnerSettlementDepositSearchParams,
+  PartnerSettlementEntityType,
   PartnerSettlementEvent,
   PartnerSettlementEventAction,
-  PartnerSettlementEntityType,
   PartnerSettlementPolicy,
+  PartnerSettlementRefund,
   PartnerSettlementStatement,
   PartnerSettlementStatementDetail,
   PartnerSettlementStatementItem,
@@ -38,6 +39,9 @@ const deposits: PartnerSettlementDeposit[] = []
 const files: Array<PartnerSettlementDepositFile & { depositId: string }> = []
 const allocations: PartnerSettlementAllocation[] = []
 const events: Array<PartnerSettlementEvent & { partnerId: string }> = []
+const refunds: Array<PartnerSettlementRefund & { depositId: string }> = []
+/** 비공개 증빙 내용 — 서버처럼 id로만 내려받는다 */
+const fileBlobs = new Map<string, Blob>()
 /** Idempotency-Key → 입금 id·본문 (서버 request_hash처럼 본문이 다르면 409) */
 const idempotency = new Map<string, { depositId: string; body: string }>()
 let seeded = false
@@ -332,6 +336,9 @@ function depositDetail(deposit: PartnerSettlementDeposit): PartnerSettlementDepo
       .filter((f) => f.depositId === deposit.id)
       .map(({ depositId: _depositId, ...rest }) => rest),
     allocations: own.map(withNumbers),
+    refunds: refunds
+      .filter((r) => r.depositId === deposit.id)
+      .map(({ depositId: _depositId, ...rest }) => rest),
     events: events
       .filter((e) => ids.has(e.entityId))
       .map(({ partnerId: _partnerId, ...rest }) => rest),
@@ -705,10 +712,12 @@ export const partnerSettlementsMockApi = {
     requirePartner(partnerId)
     const deposit = depositOf(partnerId, depositId)
     for (const file of uploads) {
+      const id = nextId('file')
+      fileBlobs.set(id, file)
       files.push({
-        id: nextId('file'),
+        id,
         depositId,
-        url: URL.createObjectURL(file),
+        url: `/admin/partners/${partnerId}/settlement-deposits/${depositId}/files/${id}`,
         mimeType: file.type,
         originalName: file.name,
         sizeBytes: file.size,
@@ -772,12 +781,40 @@ export const partnerSettlementsMockApi = {
     deposit.refundedKrwAmount = (
       big(deposit.refundedKrwAmount) + big(body.krwAmount)
     ).toString()
+    refunds.push({
+      id: nextId('refund'),
+      depositId,
+      krwAmount: body.krwAmount,
+      refundedAt: new Date(body.refundedAt).toISOString(),
+      reference: body.reference?.trim() || null,
+      reason: body.reason,
+      recordedByUserId: MOCK_ADMIN,
+      createdAt: nowIso(),
+    })
     refreshDeposit(deposit)
     record(partnerId, 'DEPOSIT', depositId, 'DEPOSIT_REFUND_RECORDED', {
       reason: body.reason,
       afterData: { krwAmount: body.krwAmount, reference: body.reference ?? null },
     })
     return depositDetail(deposit)
+  },
+
+  async downloadFile(
+    partnerId: string,
+    depositId: string,
+    fileId: string,
+  ): Promise<Blob> {
+    await delay()
+    requirePartner(partnerId)
+    depositOf(partnerId, depositId)
+    const file = files.find((f) => f.id === fileId && f.depositId === depositId)
+    if (!file) {
+      fail(404, 'PARTNER_SETTLEMENT_EVIDENCE_NOT_FOUND', '증빙 파일을 찾을 수 없어요.')
+    }
+    return (
+      fileBlobs.get(fileId) ??
+      new Blob([`mock evidence: ${file.originalName}`], { type: 'text/plain' })
+    )
   },
 
   async cancelAllocation(

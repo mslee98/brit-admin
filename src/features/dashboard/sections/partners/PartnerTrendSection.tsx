@@ -1,10 +1,10 @@
 import { SegmentedControl, WidgetCard } from '@/design-system'
 import { TrendChart, type TrendSeries } from '@/design-system/TrendChart'
 import { SectionState } from '@/features/dashboard/components/SectionState'
-import { bucketKeyLabel, formatCount, formatWon } from '@/features/dashboard/lib/format'
+import { bucketKeyLabel } from '@/features/dashboard/lib/format'
 import { usePartnerSeries } from '@/features/dashboard/lib/partnerQueries'
 import { useDashboardPeriodContext } from '@/features/dashboard/lib/period'
-import { formatCompactNumber } from '@/shared/lib/utils'
+import { formatCompactNumber, formatCount, formatWon } from '@/shared/lib/utils'
 import { useState } from 'react'
 
 type Metric = 'fee' | 'gross' | 'count'

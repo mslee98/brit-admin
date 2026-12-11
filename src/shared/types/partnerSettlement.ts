@@ -170,6 +170,7 @@ export type PartnerSettlementStatementDetail = PartnerSettlementStatement & {
 
 export type PartnerSettlementDepositFile = {
   id: string
+  /** 관리자 다운로드 API 경로 (`/v1` 뒤, 인증 필요). 공개 URL이 아니라 `downloadFile`로 받는다 */
   url: string
   mimeType: string
   originalName: string
@@ -210,9 +211,22 @@ export type PartnerSettlementDeposit = {
   createdAt: string
 }
 
+/** 실제 자금 반환 1건 */
+export type PartnerSettlementRefund = {
+  id: string
+  krwAmount: string
+  refundedAt: string
+  /** 송금 식별값 */
+  reference: string | null
+  reason: string
+  recordedByUserId: string
+  createdAt: string
+}
+
 export type PartnerSettlementDepositDetail = PartnerSettlementDeposit & {
   files: PartnerSettlementDepositFile[]
   allocations: PartnerSettlementAllocation[]
+  refunds: PartnerSettlementRefund[]
   events: PartnerSettlementEvent[]
 }
 

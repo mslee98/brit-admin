@@ -5,10 +5,10 @@ import {
   isCountRank,
   TOP_RANK_OPTIONS,
 } from '@/features/dashboard/lib/dashboardCopy'
-import { formatCount, formatWon } from '@/features/dashboard/lib/format'
 import { useMemberTop } from '@/features/dashboard/lib/memberQueries'
 import { useDashboardPeriodContext } from '@/features/dashboard/lib/period'
 import { useListParams } from '@/shared/hooks/useListParams'
+import { formatCount, formatWon } from '@/shared/lib/utils'
 import type { MemberTopRank } from '@/shared/types/dashboard'
 import { useNavigate } from 'react-router-dom'
 
