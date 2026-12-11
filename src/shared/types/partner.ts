@@ -417,6 +417,7 @@ export type ReconciliationDetail = {
     attemptType: string
     result: string
     partnerStatus: string | null
+    partnerTransactionId: string | null
     httpStatus: number | null
     errorCode: string | null
     errorMessage: string | null

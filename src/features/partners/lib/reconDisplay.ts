@@ -80,6 +80,35 @@ export function reconJobStatusLabel(status: string | null | undefined): string {
   }
 }
 
+/** 자동 처리 작업의 마지막 오류 (partner_exchange_jobs.last_error_code — 워커가 쓰는 값만) */
+export function reconJobErrorLabel(code: string | null | undefined): string {
+  switch (code) {
+    case 'RECONCILIATION_REQUIRED':
+      return '업체 결과와 Brit 기록이 맞지 않아 확인 필요'
+    case 'EXTERNAL_UNKNOWN':
+      return '업체 결과를 알 수 없음'
+    case 'EXTERNAL_NOT_FOUND':
+      return '업체에 거래 기록 없음'
+    case 'PARTNER_PROCESSING':
+      return '업체 처리 중'
+    case 'CREDIT_PENDING':
+      return '업체 호출 전'
+    case 'OUTBOUND_MUTATION_PAUSED':
+      return '업체 호출 긴급 중단으로 보류'
+    case 'WORKER_EXCEPTION':
+      return '자동 처리 중 예외 발생'
+    case 'JOB_TYPE_MISMATCH':
+      return '작업 종류가 전환 상태와 맞지 않음'
+    case 'EXCHANGE_NOT_FOUND':
+      return '전환 기록을 찾지 못함'
+    case null:
+    case undefined:
+      return '—'
+    default:
+      return '기타 오류'
+  }
+}
+
 /** 업체 호출 1회 결과 (PartnerExchangeAttemptResult) */
 export function reconAttemptResultLabel(result: string): string {
   switch (result) {

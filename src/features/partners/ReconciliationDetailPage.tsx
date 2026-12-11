@@ -26,6 +26,7 @@ import {
   reconAttemptTypeLabel,
   reconDeliveryStatusLabel,
   reconIntentStatusLabel,
+  reconJobErrorLabel,
   reconJobStatusLabel,
   reconNoteActionLabel,
 } from '@/features/partners/lib/reconDisplay'
@@ -289,6 +290,12 @@ export function ReconciliationDetailPage() {
                     row.partnerStatus ? externalResultLabel(row.partnerStatus) : '—',
                 },
                 {
+                  // 요약의 업체 거래 ID와 다르면 증빙 불일치로 결과 확인에 넘어온 것이다
+                  key: 'partnerTx',
+                  header: reconLabels.attemptPartnerTransactionId,
+                  render: (row) => row.partnerTransactionId ?? '—',
+                },
+                {
                   key: 'http',
                   header: 'HTTP',
                   render: (row) => row.httpStatus ?? '—',
@@ -320,7 +327,7 @@ export function ReconciliationDetailPage() {
                   },
                   {
                     label: reconLabels.jobError,
-                    value: detail.job.lastErrorCode ?? '—',
+                    value: reconJobErrorLabel(detail.job.lastErrorCode),
                   },
                 ]}
               />

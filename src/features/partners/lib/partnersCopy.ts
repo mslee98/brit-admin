@@ -501,6 +501,7 @@ export const reconLabels = {
   attemptType: '유형',
   attemptResult: '결과',
   attemptPartnerStatus: '업체 상태',
+  attemptPartnerTransactionId: '업체 거래 ID',
   attemptStarted: '시작',
   jobEmpty: '자동 처리 작업이 없어요.',
   jobAttempts: '시도',
