@@ -26,4 +26,6 @@ export type AdminOpsSummary = {
   pendingBankAccountChanges: number
   reconQueueCount: number
   timedOutTrades: number
+  /** 종료되지 않은 고객센터 상담 수 */
+  openInquiries: number
 }

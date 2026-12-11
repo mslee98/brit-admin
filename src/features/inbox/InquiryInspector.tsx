@@ -3,6 +3,7 @@ import { CustomerInspector } from '@/features/inbox/CustomerInspector'
 import {
   supportEscalatedLabel,
   supportOpsStatusLabel,
+  supportSourceLabel,
   supportStatusLabel,
   supportTopicLabel,
 } from '@/features/inbox/inquiryCopy'
@@ -34,7 +35,7 @@ export function InquiryInspector({ conversation }: Props) {
         <dl className="space-y-1.5 text-sm">
           <Row label="주제" value={supportTopicLabel(conversation.topic)} />
           <Row label="리프" value={conversation.leafId ?? '—'} />
-          <Row label="유입" value={conversation.source ?? '—'} />
+          <Row label="유입" value={supportSourceLabel(conversation.source)} />
           <Row
             label="상태"
             value={supportStatusLabel(conversation.status)}

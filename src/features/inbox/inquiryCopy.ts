@@ -70,6 +70,22 @@ export function supportEscalatedLabel(target: SupportEscalatedTo): string {
   }
 }
 
+/** 상담을 연 화면 — 앱(brit-front `SupportContactSource`)이 보내는 값 */
+const SUPPORT_SOURCE_LABELS: Record<string, string> = {
+  home: '앱 홈',
+  'account-recovery': '계정 찾기',
+  'pin-reset': 'PIN 재설정',
+  'transaction-detail': '거래 상세',
+  'support-hub': '고객센터',
+  'support-guide': '이용 안내',
+}
+
+export function supportSourceLabel(source: string | null | undefined): string {
+  if (!source) return '—'
+  // 모르는 값은 원문을 보이지 않고 묶는다
+  return SUPPORT_SOURCE_LABELS[source] ?? '기타'
+}
+
 export function isOpenSupportStatus(status: SupportConversationStatus): boolean {
   return status !== 'CLOSED'
 }

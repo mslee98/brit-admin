@@ -12,6 +12,7 @@ const emptySummary = (): AdminOpsSummary => ({
   pendingBankAccountChanges: 0,
   reconQueueCount: 0,
   timedOutTrades: 0,
+  openInquiries: 0,
 })
 
 export const opsSummaryApi = {

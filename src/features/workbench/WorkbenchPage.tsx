@@ -44,7 +44,7 @@ function tabCount(
     case 'dispute':
       return summary.openDisputes
     case 'inquiry':
-      return null
+      return summary.openInquiries
     case 'registration':
       return summary.pendingRegistrations
     case 'bank':
