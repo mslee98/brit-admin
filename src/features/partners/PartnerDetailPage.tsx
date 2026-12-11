@@ -17,6 +17,7 @@ import {
   type ReasonFieldValue,
   useToast,
 } from '@/design-system'
+import { PartnerClientHistory } from '@/features/partners/components/PartnerClientHistory'
 import { PartnerExchangesTab } from '@/features/partners/components/PartnerExchangesTab'
 import { PartnerFeeAccrualsTab } from '@/features/partners/components/PartnerFeeAccrualsTab'
 import { PartnerKpiRow } from '@/features/partners/components/PartnerKpiRow'
@@ -37,6 +38,7 @@ import {
   PARTNER_REASON_CATEGORIES,
   formatFeeRateBps,
   partnerClientEnvironmentLabel,
+  partnerClientFieldLabel,
   partnerClientScopeLabel,
   partnerClientStatusLabel,
   partnerClientTypeLabel,
@@ -660,17 +662,20 @@ export function PartnerDetailPage() {
                   {
                     key: 'env',
                     header: partnerLabels.clientColEnv,
+                    className: 'whitespace-nowrap',
                     render: (c) =>
                       partnerClientEnvironmentLabel(c.environment),
                   },
                   {
                     key: 'type',
                     header: partnerLabels.clientColType,
+                    className: 'whitespace-nowrap',
                     render: (c) => partnerClientTypeLabel(c.clientType),
                   },
                   {
                     key: 'status',
                     header: partnerLabels.clientColStatus,
+                    className: 'whitespace-nowrap',
                     render: (c) => partnerClientStatusLabel(c.status),
                   },
                   {
@@ -680,6 +685,35 @@ export function PartnerDetailPage() {
                       c.scopes
                         .map((scope) => partnerClientScopeLabel(scope))
                         .join(', '),
+                  },
+                  {
+                    key: 'addresses',
+                    header: partnerLabels.clientColAddresses,
+                    className: 'min-w-64',
+                    render: (c) => (
+                      <span className="block space-y-0.5 text-xs">
+                        <span className="block break-all">
+                          <span className="text-text-tertiary">
+                            {partnerClientFieldLabel('webhookUrl')}{' '}
+                          </span>
+                          {c.webhookUrl ?? '없음'}
+                        </span>
+                        {c.processingModel === 'BRIT_OPERATIONS' ? (
+                          <span className="block break-all">
+                            <span className="text-text-tertiary">
+                              {partnerClientFieldLabel('operationsBaseUrl')}{' '}
+                            </span>
+                            {c.operationsBaseUrl ?? '없음'}
+                          </span>
+                        ) : null}
+                        <span className="block break-all">
+                          <span className="text-text-tertiary">
+                            {partnerClientFieldLabel('origins')}{' '}
+                          </span>
+                          {c.origins.length > 0 ? c.origins.join(', ') : '없음'}
+                        </span>
+                      </span>
+                    ),
                   },
                   {
                     key: 'actions',
@@ -735,6 +769,16 @@ export function PartnerDetailPage() {
                 ]}
               />
             )}
+            {(clientsQuery.data ?? []).length > 0 ? (
+              <div className="space-y-4 pt-2">
+                <h3 className="text-sm font-semibold text-text">
+                  {partnerLabels.clientHistoryTitle}
+                </h3>
+                {(clientsQuery.data ?? []).map((c) => (
+                  <PartnerClientHistory key={c.id} client={c} />
+                ))}
+              </div>
+            ) : null}
           </div>
         </Section>
       ) : null}

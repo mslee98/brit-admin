@@ -150,7 +150,7 @@ export function reconDeliveryStatusLabel(status: string): string {
   }
 }
 
-/** 충전 요청(결제 의도) 상태 (PartnerPaymentIntentStatus) */
+/** 전환(충전·환전) 요청 상태 (PartnerPaymentIntentStatus) */
 export function reconIntentStatusLabel(status: string | null | undefined): string {
   switch (status) {
     case 'CREATED':
