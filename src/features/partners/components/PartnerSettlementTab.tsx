@@ -45,11 +45,14 @@ const PAGE_SIZE = 20
  */
 export function PartnerSettlementTab({
   partnerId,
-  canWrite,
+  canChangePolicy,
 }: {
   partnerId: string
-  /** 종료 업체는 조회만 */
-  canWrite: boolean
+  /**
+   * 종료 업체는 정책만 못 바꾼다. 남은 미납은 받아야 하니
+   * 정산서 만들기·입금 등록·배분은 그대로 연다 (서버 스케줄러도 종료 업체를 계속 정산한다).
+   */
+  canChangePolicy: boolean
 }) {
   const [policyOpen, setPolicyOpen] = useState(false)
   const [createStatementOpen, setCreateStatementOpen] = useState(false)
@@ -96,7 +99,7 @@ export function PartnerSettlementTab({
         title="정산 정책"
         description="수수료를 어떤 기간으로 묶어 정산서를 만들지 정해요. 수수료율은 「수수료 정책」 탭에서 정해요."
         actions={
-          canWrite && policy ? (
+          canChangePolicy && policy ? (
             <Button size="sm" variant="secondary" onClick={() => setPolicyOpen(true)}>
               정책 변경
             </Button>
@@ -138,15 +141,13 @@ export function PartnerSettlementTab({
         title="정산서"
         description="당기는 이번 기간에 발생한 수수료, 이월은 그 전에 발생했지만 아직 정산서에 없던 수수료예요."
         actions={
-          canWrite ? (
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => setCreateStatementOpen(true)}
-            >
-              정산서 만들기
-            </Button>
-          ) : null
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => setCreateStatementOpen(true)}
+          >
+            정산서 만들기
+          </Button>
         }
       >
         <div className="space-y-3">
@@ -279,11 +280,9 @@ export function PartnerSettlementTab({
         title="입금"
         description="BRIT 법인 계좌·지갑으로 들어온 입금이에요. 미배분은 아직 정산서에 넣지 않은 금액(초과 입금 포함)이에요."
         actions={
-          canWrite ? (
-            <Button size="sm" onClick={() => setRecordDepositOpen(true)}>
-              입금 등록
-            </Button>
-          ) : null
+          <Button size="sm" onClick={() => setRecordDepositOpen(true)}>
+            입금 등록
+          </Button>
         }
       >
         {depositsQuery.isLoading ? (

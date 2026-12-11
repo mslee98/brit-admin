@@ -602,13 +602,14 @@ export const partnerSettlementsMockApi = {
       const asset = big(whole + fraction.padEnd(6, '0').slice(0, 6))
       const rate = big(rateWhole + rateFraction.padEnd(4, '0').slice(0, 4))
       krwAmount = ((asset * rate) / 10_000_000_000n).toString()
-      const txHash = body.txHash?.toLowerCase().replace(/^0x/, '') ?? ''
+      // 서버와 같은 TXID 형태 — 소문자, 0x 없음
+      const txHash = body.txHash?.trim().toLowerCase().replace(/^0x/, '') ?? ''
       if (
         deposits.some(
           (d) =>
             d.status !== 'CANCELED' &&
             d.network === body.network &&
-            d.txHash?.replace(/^0x/, '') === txHash &&
+            d.txHash === txHash &&
             d.eventIndex === (body.eventIndex ?? 0),
         )
       ) {
@@ -629,7 +630,10 @@ export const partnerSettlementsMockApi = {
       krwAmount,
       depositedAt: body.depositedAt,
       network: body.method === 'USDT' ? (body.network ?? null) : null,
-      txHash: body.method === 'USDT' ? (body.txHash?.toLowerCase() ?? null) : null,
+      txHash:
+        body.method === 'USDT'
+          ? (body.txHash?.trim().toLowerCase().replace(/^0x/, '') ?? null)
+          : null,
       eventIndex: body.method === 'USDT' ? (body.eventIndex ?? 0) : null,
       assetAmount: body.method === 'USDT' ? (body.assetAmount ?? null) : null,
       fromAddress: body.fromAddress ?? null,

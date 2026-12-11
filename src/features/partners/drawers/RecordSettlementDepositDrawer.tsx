@@ -294,6 +294,7 @@ export function RecordSettlementDepositDrawer({
               </FormField>
               <FormField
                 label="TXID"
+                hint="앞의 0x는 있어도 없어도 같은 거래로 봐요."
                 error={
                   txHash && !TX_HASH_PATTERN.test(txHash.trim())
                     ? 'TXID 형식이 아니에요. 16진수 32~100자예요.'

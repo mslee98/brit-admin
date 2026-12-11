@@ -528,7 +528,7 @@ export function PartnerDetailPage() {
       {tab === 'settlement' ? (
         <PartnerSettlementTab
           partnerId={partnerId}
-          canWrite={partner.status !== 'TERMINATED'}
+          canChangePolicy={partner.status !== 'TERMINATED'}
         />
       ) : null}
 

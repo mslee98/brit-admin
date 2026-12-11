@@ -381,9 +381,9 @@ export function PartnerSettlementStatementPage() {
         title="정산서를 무효로 바꿀까요?"
         description={`${statement.statementNumber} · ${settlementVoidReasonLabel(reasonCode)}`}
         outcomes={[
-          `수수료 ${formatCount(statement.items.filter((i) => !i.releasedAt).length)}이 풀려서 다음 정산서에 이월돼요.`,
-          '정산서와 항목 기록은 지워지지 않고 「무효」로 남아요.',
-          '되돌릴 수 없어요. 같은 기간은 수동으로 다시 만들 수 있어요.',
+          `수수료 ${formatCount(statement.items.filter((i) => !i.releasedAt).length)}이 풀려서 다음 기간 정산서에 이월돼요.`,
+          '이 기간은 자동으로 다시 만들지 않아요. 같은 기간으로 다시 묶으려면 「정산서 만들기」에서 이 기간 끝을 넣어 주세요.',
+          '정산서와 항목 기록은 지워지지 않고 「무효」로 남아요. 무효는 되돌릴 수 없어요.',
         ]}
         confirmLabel="무효 처리"
         onClose={() => setConfirmOpen(false)}
