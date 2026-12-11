@@ -179,6 +179,18 @@ export function ApprovalsPage() {
                           {formatAccountNumber(r.bankAccount)}
                         </p>
                       </div>
+                    ) : r.bankRejection ? (
+                      // 계좌만 반려된 건 — 사용자가 새 계좌를 내야 다시 심사할 수 있다
+                      <div>
+                        <p className="text-sm text-warning">
+                          계좌 반려 · 재제출 대기
+                        </p>
+                        {r.bankRejection.rejectionReason ? (
+                          <p className="text-sm text-text-tertiary">
+                            {r.bankRejection.rejectionReason}
+                          </p>
+                        ) : null}
+                      </div>
                     ) : (
                       <span className="text-sm text-warning">계좌 미비</span>
                     ),

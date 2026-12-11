@@ -58,13 +58,17 @@ export function processingItemsFromUserStatus(
     bankStatus?: UserBankAccountStatus
     /** 계좌 변경 신청(PENDING + replaces) — deriveBankStatus로 흉내 내지 않음 */
     pendingBankAccountChange?: boolean
+    /** 가입 심사 중 계좌만 반려돼 사용자 재제출을 기다림 */
+    awaitingBankResubmission?: boolean
   },
 ): UserProcessingItem[] {
   const items: UserProcessingItem[] = []
   if (status === 'PENDING') {
     items.push({
       id: 'join-pending',
-      label: '가입 승인 대기',
+      label: extras?.awaitingBankResubmission
+        ? '계좌 반려 · 사용자 재제출 대기'
+        : '가입 승인 대기',
       action: { kind: 'tab', tab: 'accountReview' },
     })
   }
@@ -106,6 +110,7 @@ export function processingReasonsFromUserStatus(
     walletStatus?: WalletStatus
     bankStatus?: UserBankAccountStatus
     pendingBankAccountChange?: boolean
+    awaitingBankResubmission?: boolean
   },
 ): string[] {
   return processingItemsFromUserStatus(status, extras).map((item) => item.label)
@@ -116,6 +121,8 @@ export function userListProcessingReasons(row: AdminUserListItem): string[] {
     walletStatus: row.walletStatus,
     bankStatus: row.bankStatus ?? undefined,
     pendingBankAccountChange: row.pendingBankAccountChange,
+    // 가입 대기인데 계좌 상태가 없으면 가입 계좌가 반려된 경우뿐이다(API 상세와 같은 판단)
+    awaitingBankResubmission: row.status === 'PENDING' && row.bankStatus == null,
   })
 }
 
@@ -173,6 +180,9 @@ export function deriveTradeEligibility(input: {
 }
 
 export function approvalResultLabel(user: AdminUserDetail): string {
+  if (user.status === 'PENDING' && user.registrationBankRejection) {
+    return '계좌 반려 · 재제출 대기'
+  }
   if (user.status === 'PENDING') return '심사 대기'
   if (user.status === 'REJECTED') return '반려'
   if (user.approvedAt) return '승인'

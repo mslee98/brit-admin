@@ -112,6 +112,7 @@ export function UserDetailPage() {
     walletStatus,
     bankStatus,
     pendingBankAccountChange: Boolean(opsSnapshot?.pendingBankAccount),
+    awaitingBankResubmission: user.registrationBankRejection != null,
   })
 
   const tabItems = TABS.map((item) => {

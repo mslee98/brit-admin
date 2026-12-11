@@ -102,6 +102,7 @@ function toApprovalListItem(u: AdminUserDetail): UserApprovalListItem {
   return {
     ...toListItem(u),
     bankAccount: bankAccounts[u.id] ?? null,
+    bankRejection: u.registrationBankRejection,
   }
 }
 

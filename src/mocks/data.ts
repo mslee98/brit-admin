@@ -69,6 +69,7 @@ const mockAdminUsersSeed: Omit<
     suspendedByUserId: null,
     withdrawnAt: null,
     withdrawalReason: null,
+    registrationBankRejection: null,
     roles: ['USER'],
   },
   {
@@ -94,6 +95,7 @@ const mockAdminUsersSeed: Omit<
     suspendedByUserId: null,
     withdrawnAt: null,
     withdrawalReason: null,
+    registrationBankRejection: null,
     roles: ['USER'],
   },
   {
@@ -119,6 +121,7 @@ const mockAdminUsersSeed: Omit<
     suspendedByUserId: null,
     withdrawnAt: null,
     withdrawalReason: null,
+    registrationBankRejection: null,
     roles: ['USER'],
   },
   {
@@ -144,6 +147,7 @@ const mockAdminUsersSeed: Omit<
     suspendedByUserId: null,
     withdrawnAt: null,
     withdrawalReason: null,
+    registrationBankRejection: null,
     roles: ['USER'],
   },
   {
@@ -169,6 +173,7 @@ const mockAdminUsersSeed: Omit<
     suspendedByUserId: 'admin-1',
     withdrawnAt: null,
     withdrawalReason: null,
+    registrationBankRejection: null,
     roles: ['USER'],
   },
   {
@@ -194,6 +199,7 @@ const mockAdminUsersSeed: Omit<
     suspendedByUserId: null,
     withdrawnAt: null,
     withdrawalReason: null,
+    registrationBankRejection: null,
     roles: ['USER'],
   },
   {
@@ -219,6 +225,7 @@ const mockAdminUsersSeed: Omit<
     suspendedByUserId: null,
     withdrawnAt: null,
     withdrawalReason: null,
+    registrationBankRejection: null,
     roles: ['USER'],
   },
 ]

@@ -62,7 +62,15 @@ export type AdminUserDetail = AdminUserListItem & {
   suspendedByUserId: string | null
   withdrawnAt: string | null
   withdrawalReason: string | null
+  /** 가입 심사 중 계좌만 반려돼 재제출을 기다리면 반려 정보 */
+  registrationBankRejection: RegistrationBankRejection | null
   roles?: UserRole[]
+}
+
+/** RegistrationBankRejectionDto — 계좌만 반려된 가입 심사 */
+export type RegistrationBankRejection = {
+  rejectionReason: string | null
+  rejectedAt: string | null
 }
 
 /** UserApprovalBankAccountDto */
@@ -86,6 +94,8 @@ export type UserApprovalListItem = {
   name: string
   nickname: string | null
   bankAccount: UserApprovalBankAccount | null
+  /** 계좌만 반려돼 재제출을 기다리면 반려 정보 */
+  bankRejection: RegistrationBankRejection | null
 }
 
 /** UserApprovalDetailDto */

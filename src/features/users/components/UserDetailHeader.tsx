@@ -94,7 +94,9 @@ export function UserDetailHeader({
               to={`/users/approvals?review=${user.id}`}
               className="inline-flex h-9 items-center justify-center rounded-ds-sm bg-brand px-3.5 text-sm font-medium text-white hover:bg-brand-hover"
             >
-              가입 승인에서 심사
+              {user.registrationBankRejection
+                ? '반려 내용 보기'
+                : '가입 승인에서 심사'}
             </Link>
           ) : null}
           <ActionMenu
