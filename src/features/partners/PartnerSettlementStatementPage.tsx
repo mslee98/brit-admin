@@ -80,7 +80,7 @@ export function PartnerSettlementStatementPage() {
   const statement = statementQuery.data
   if (!statement) {
     return (
-      <div>
+      <div className="p-[var(--space-page)]">
         {back}
         <p className="mt-4 text-sm text-text-secondary">
           {statementQuery.isError
@@ -98,7 +98,7 @@ export function PartnerSettlementStatementPage() {
   const snapshot = statement.policySnapshot as Partial<PartnerSettlementPolicy>
 
   return (
-    <div>
+    <div className="p-[var(--space-page)]">
       {back}
       <PageHeader
         title={`정산서 ${statement.statementNumber}`}

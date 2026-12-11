@@ -24,10 +24,9 @@ export function PartnerDashboardPage() {
         <PartnerJobsSection />
         <SplitRow left={<PartnerTrendSection />} right={<PartnerIntentsSection />} />
         <PartnerRankingSection />
-        <SplitRow
-          left={<PartnerLimitedPoliciesSection />}
-          right={<PartnerReceivablesSection />}
-        />
+        {/* 표 열이 많아 반반으로 나누면 잘린다 — 한 줄씩 넓게 둔다 */}
+        <PartnerLimitedPoliciesSection />
+        <PartnerReceivablesSection />
       </div>
     </PartnerDashboardGate>
   )
